@@ -11,7 +11,7 @@ from flask import (Flask, render_template, request, redirect, url_for,
                    session, jsonify, send_from_directory, abort, Response)
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
-from sqlalchemy import event, inspect, text
+from sqlalchemy import event, inspect, text, or_
 from sqlalchemy.engine import Engine
 
 app = Flask(__name__)
@@ -40,7 +40,7 @@ class User(db.Model):
     name = db.Column(db.String(80), nullable=False)
     password = db.Column(db.String(200), nullable=False)
     bio = db.Column(db.String(200), default='')
-    avatar = db.Column(db.Text, default='') # Base64
+    avatar = db.Column(db.Text, default='')
     last_seen = db.Column(db.Float, default=0.0)
     public_key = db.Column(db.Text, default='')
 
@@ -148,16 +148,26 @@ def serialize_msg(m):
             'content': m.content, 'file_name': m.file_name, 'timestamp': m.timestamp,
             'created_at': m.created_at, 'read_at': m.read_at or 0.0, 'is_secret': m.is_secret}
 
-def _build_conversations(me):
+def _build_conversations(me, active_oid=None):
     contact_ids = get_my_contacts(me.id)
     users = User.query.filter(User.id.in_(contact_ids)).all() if contact_ids else []
+    
+    # ВАЖНО: добавляем активного пользователя в список, даже если с ним нет переписки
+    if active_oid:
+        existing_ids = {u.id for u in users}
+        if active_oid not in existing_ids:
+            active_user = db.session.get(User, active_oid)
+            if active_user: users.append(active_user)
+    
     convs = []
     for u in users:
         unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0).count()
         convs.append({'type': 'user', 'id': u.id, 'title': u.name, 'avatar': u.avatar, 'sub': u.bio or ('@'+u.username), 'online': is_online(u), 'unread': unread})
+    
     my_groups = (db.session.query(Chat).join(ChatMember, ChatMember.chat_id == Chat.id).filter(ChatMember.user_id == me.id).all())
     for g in my_groups:
         convs.append({'type': 'group', 'id': g.id, 'title': g.title, 'avatar': '', 'sub': 'Групповой чат', 'online': False, 'unread': 0})
+    
     convs.sort(key=lambda c: (not c['online'], -c['unread'], c['title'].lower()))
     return convs
 
@@ -204,7 +214,8 @@ def chat():
         if other: other_key = other.public_key
 
     return render_template('chat.html', me=me, other=other, group=group, mode=mode, 
-                           conversations=_build_conversations(me), now=time.time(), other_key=other_key)
+                           conversations=_build_conversations(me, active_oid=oid), 
+                           now=time.time(), other_key=other_key)
 
 @app.route('/api/save_pubkey', methods=['POST'])
 def save_pubkey():
@@ -213,12 +224,23 @@ def save_pubkey():
     if me: me.public_key = request.json.get('key', ''); db.session.commit()
     return jsonify({'ok': True})
 
+# ================= УЛУЧШЕННЫЙ ПОИСК =================
 @app.route('/api/search_users')
 def api_search_users():
     if 'uid' not in session: return jsonify({'ok': False}), 401
-    q = (request.args.get('q') or '').strip().lower()
-    users = User.query.filter(User.username.ilike(f'%{q}%'), User.id != session['uid']).limit(10).all()
-    return jsonify({'ok': True, 'users': [{'id': u.id, 'username': u.username, 'name': u.name, 'avatar': u.avatar} for u in users]})
+    q = (request.args.get('q') or '').strip()
+    if len(q) < 1: return jsonify({'ok': True, 'users': []})
+    
+    # Ищем и по логину, и по имени
+    users = User.query.filter(
+        or_(User.username.ilike(f'%{q}%'), User.name.ilike(f'%{q}%')),
+        User.id != session['uid']
+    ).limit(15).all()
+    
+    return jsonify({'ok': True, 'users': [
+        {'id': u.id, 'username': u.username, 'name': u.name, 'avatar': u.avatar, 'online': is_online(u)} 
+        for u in users
+    ]})
 
 @app.route('/api/conversations')
 def api_conversations():
