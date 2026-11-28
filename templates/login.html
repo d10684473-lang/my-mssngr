@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Ramplez | Secure Access</title>
+<title>Вход | Ramplez</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
   :root { --bg: #09090b; --panel: rgba(24,24,27,0.8); --border: rgba(255,255,255,0.1); --text: #fff; --accent: #6366f1; }
@@ -22,10 +22,10 @@
 </head>
 <body>
 <div class="card">
-  <h1>RAMPLEZ 🛡️</h1>
+  <h1>RAMPLEZ</h1>
   {% if error %}<div class="error">{{ error }}</div>{% endif %}
   <form method="POST">
-    <input type="text" name="username" placeholder="Позывной (@username)" required autocomplete="off">
+    <input type="text" name="username" placeholder="Логин (@username)" required autocomplete="off">
     <input type="text" name="name" placeholder="Имя (необязательно)">
     <input type="password" name="password" placeholder="Пароль" required>
     <button type="submit" name="action" value="login">ВОЙТИ</button>
