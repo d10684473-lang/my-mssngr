@@ -6,31 +6,68 @@
 <title>Вход | Ramplez</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #09090b; --panel: rgba(24,24,27,0.8); --border: rgba(255,255,255,0.1); --text: #fff; --accent: #6366f1; }
+  :root { --bg: #09090b; --panel: rgba(24,24,27,0.7); --border: rgba(255,255,255,0.1); --text: #fff; --accent: #6366f1; }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
-  body { margin: 0; height: 100dvh; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--text); background-image: radial-gradient(circle at 50% 0%, rgba(99,102,241,0.15), transparent 50%); }
-  .card { background: var(--panel); backdrop-filter: blur(20px); padding: 40px; border-radius: 24px; border: 1px solid var(--border); width: 100%; max-width: 380px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5); animation: slideUp 0.5s ease-out; }
-  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
-  h1 { font-size: 32px; font-weight: 800; margin-bottom: 30px; letter-spacing: -1px; color: var(--accent); }
-  input { width: 100%; padding: 16px; margin-bottom: 15px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 12px; color: #fff; font-size: 15px; outline: none; transition: 0.2s; }
-  input:focus { border-color: var(--accent); }
-  button { width: 100%; padding: 16px; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; background: var(--accent); color: #fff; margin-top: 10px; transition: 0.2s; }
-  button:hover { background: #4f46e5; }
-  .btn-sec { background: transparent; color: var(--text); border: 1px solid var(--border); }
-  .error { color: #ef4444; font-size: 14px; margin-bottom: 15px; background: rgba(239,68,68,0.1); padding: 10px; border-radius: 8px; }
+  body { margin: 0; height: 100dvh; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--text); overflow: hidden; position: relative; }
+  
+  /* Анимированный фон */
+  .bg { position: absolute; inset: 0; background: radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 40%), radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.15) 0%, transparent 40%); z-index: -1; animation: pulseBg 10s infinite alternate; }
+  @keyframes pulseBg { 0% { opacity: 0.5; } 100% { opacity: 1; } }
+  
+  .card { background: var(--panel); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); padding: 40px; border-radius: 32px; border: 1px solid var(--border); width: 100%; max-width: 380px; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,0.6); animation: slideUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; z-index: 1; }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+  
+  h1 { font-size: 36px; font-weight: 800; margin-bottom: 25px; background: linear-gradient(90deg, #fff, #a1a1aa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1.5px; }
+  
+  .tabs { display: flex; background: rgba(0,0,0,0.3); border-radius: 16px; padding: 6px; margin-bottom: 25px; }
+  .tab { flex: 1; padding: 12px; border: none; background: transparent; color: #a1a1aa; font-size: 15px; font-weight: 600; border-radius: 12px; cursor: pointer; transition: 0.3s; }
+  .tab.active { background: var(--accent); color: #fff; box-shadow: 0 4px 15px rgba(99,102,241,0.3); }
+  
+  .error { color: #ef4444; font-size: 14px; margin-bottom: 15px; background: rgba(239,68,68,0.1); padding: 10px; border-radius: 10px; }
+  
+  .input-group { position: relative; margin-bottom: 15px; }
+  .input-group input { width: 100%; padding: 16px; background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 14px; color: #fff; font-size: 15px; outline: none; transition: 0.2s; }
+  .input-group input:focus { border-color: var(--accent); }
+  
+  .btn-main { width: 100%; padding: 16px; border: none; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; background: var(--accent); color: #fff; margin-top: 10px; transition: 0.2s; }
+  .btn-main:hover { background: #4f46e5; transform: translateY(-2px); }
 </style>
 </head>
 <body>
+<div class="bg"></div>
 <div class="card">
   <h1>RAMPLEZ</h1>
+  
+  <div class="tabs">
+    <button type="button" class="tab active" onclick="switchTab('login')" id="tab-login">Вход</button>
+    <button type="button" class="tab" onclick="switchTab('register')" id="tab-register">Регистрация</button>
+  </div>
+
   {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  
   <form method="POST">
-    <input type="text" name="username" placeholder="Логин (@username)" required autocomplete="off">
-    <input type="text" name="name" placeholder="Имя (необязательно)">
-    <input type="password" name="password" placeholder="Пароль" required>
-    <button type="submit" name="action" value="login">ВОЙТИ</button>
-    <button type="submit" name="action" value="register" class="btn-sec">РЕГИСТРАЦИЯ</button>
+    <input type="hidden" name="action" id="formAction" value="login">
+    <div class="input-group" id="nameGroup" style="display:none;">
+      <input type="text" name="name" placeholder="Ваше имя" autocomplete="off">
+    </div>
+    <div class="input-group">
+      <input type="text" name="username" placeholder="Логин (@username)" required autocomplete="off">
+    </div>
+    <div class="input-group">
+      <input type="password" name="password" placeholder="Пароль" required>
+    </div>
+    <button type="submit" class="btn-main" id="submitBtn">Войти</button>
   </form>
 </div>
+
+<script>
+  function switchTab(mode) {
+    document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+    document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+    document.getElementById('nameGroup').style.display = mode === 'register' ? 'block' : 'none';
+    document.getElementById('formAction').value = mode;
+    document.getElementById('submitBtn').textContent = mode === 'register' ? 'Создать аккаунт' : 'Войти';
+  }
+</script>
 </body>
 </html>
