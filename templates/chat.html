@@ -1,347 +1,186 @@
 <!DOCTYPE html>
-<html lang="ru" class="dark">
+<html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0e1621">
-<title>Ramplez</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ramplez Secure</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #0e1621; --sidebar: #17212b; --border: #242f3d;
-    --text: #ffffff; --muted: #7f91a4; --accent: #3b82f6;
-    --my-msg: #2b5278; --other-msg: #182533; --hover: #202b36;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; overflow: hidden; }
-  
-  ::-webkit-scrollbar { width: 6px; }
-  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-
-  /* SIDEBAR */
-  .sidebar { width: 340px; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; z-index: 10; }
-  .side-head { padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; }
-  .logo { font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
-  .icon-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 20px; padding: 8px; border-radius: 50%; transition: 0.2s; display: flex; align-items: center; justify-content: center; text-decoration: none; }
-  .icon-btn:hover { background: var(--hover); color: var(--text); }
-  
-  .search-box { padding: 10px 15px; }
-  .search-box input { width: 100%; padding: 12px 16px; border-radius: 10px; border: none; background: var(--hover); color: var(--text); outline: none; font-size: 14px; }
-
-  .chat-list { flex: 1; overflow-y: auto; padding: 8px; }
-  .chat-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: var(--text); cursor: pointer; transition: 0.1s; margin-bottom: 2px; }
-  .chat-item:hover { background: var(--hover); }
-  .chat-item.active { background: var(--accent); color: #fff; }
-  .chat-item.active .chat-sub { color: rgba(255,255,255,0.8); }
-  
-  .avatar { width: 50px; height: 50px; border-radius: 50%; background: #2b5278; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 20px; flex-shrink: 0; position: relative; }
-  .avatar.online::after { content: ''; position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; background: #10b981; border: 2px solid var(--sidebar); border-radius: 50%; }
-  .chat-info { flex: 1; min-width: 0; }
-  .chat-name { font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; margin-bottom: 4px; }
-  .chat-sub { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-  /* MAIN */
-  .main { flex: 1; display: flex; flex-direction: column; background: var(--bg); min-width: 0; }
-  .chat-head { padding: 12px 20px; background: var(--sidebar); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
-  .chat-head .avatar { width: 42px; height: 42px; font-size: 18px; }
-  .status-line { font-size: 13px; color: var(--accent); margin-top: 2px; }
-  .status-line.online { color: #10b981; }
-  
-  .messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
-  .messages-inner { max-width: 800px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 8px; }
-
-  .msg-row { display: flex; flex-direction: column; max-width: 70%; animation: fadeIn 0.15s ease-out; }
-  .msg-row.mine { align-self: flex-end; align-items: flex-end; }
-  .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
-
-  .bubble { padding: 10px 14px; border-radius: 16px; line-height: 1.4; position: relative; word-break: break-word; font-size: 15px; }
-  .mine .bubble { background: var(--my-msg); color: #fff; border-bottom-right-radius: 4px; }
-  .theirs .bubble { background: var(--other-msg); color: var(--text); border-bottom-left-radius: 4px; }
-  
-  .msg-foot { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 11px; margin-top: 4px; opacity: 0.7; }
-  .msg-foot .read { color: #10b981; letter-spacing: -2px; }
-
-  /* COMPOSER */
-  .composer { padding: 15px 20px; background: var(--sidebar); border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
-  .composer-inner { max-width: 800px; margin: 0 auto; width: 100%; display: flex; align-items: center; gap: 10px; background: var(--hover); border-radius: 20px; padding: 5px 12px; }
-  .composer textarea { flex: 1; background: transparent; border: none; color: var(--text); outline: none; font-size: 15px; resize: none; max-height: 100px; padding: 8px 0; font-family: inherit; }
-  .send-btn { background: var(--accent); color: #fff; border: none; border-radius: 50%; width: 36px; height: 36px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; }
-
-  /* MODALS & SEARCH RESULTS */
-  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(2px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
-  .modal.show { display: flex; }
-  .modal-card { background: var(--sidebar); border: 1px solid var(--border); width: 100%; max-width: 400px; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-  .modal-card h3 { font-size: 18px; text-align: center; }
-  .modal-card input { width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--bg); color: var(--text); outline: none; }
-  .btn { padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; border: none; text-align: center; text-decoration: none; font-size: 15px; }
-  .btn-p { background: var(--accent); color: #fff; }
-  .btn-s { background: var(--hover); color: var(--text); }
-  
-  .search-result-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; cursor: pointer; text-decoration: none; color: var(--text); }
-  .search-result-item:hover { background: var(--hover); }
-
-  @media (max-width: 768px) {
-    .sidebar { width: 100%; display: {{ 'none' if mode else 'flex' }}; }
-    .main { display: {{ 'flex' if mode else 'none' }}; }
-    .msg-row { max-width: 85%; }
-  }
+  :root { --bg: #000; --panel: #111; --text: #0f0; --accent: #050; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Share Tech Mono', monospace; height: 100dvh; display: flex; flex-direction: column; }
+  .header { padding: 15px; border-bottom: 1px solid var(--text); display: flex; justify-content: space-between; }
+  .messages { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { padding: 10px; border: 1px solid var(--text); max-width: 80%; word-break: break-all; }
+  .mine { align-self: flex-end; background: var(--accent); }
+  .theirs { align-self: flex-start; }
+  .secret { border-color: #f00; color: #f00; } /* Секретные сообщения красные */
+  .composer { padding: 15px; border-top: 1px solid var(--text); display: flex; gap: 10px; }
+  input { flex: 1; background: transparent; border: 1px solid var(--text); color: var(--text); padding: 10px; outline: none; font-family: inherit; }
+  button { background: var(--text); color: #000; border: none; padding: 10px 20px; cursor: pointer; font-weight: bold; }
+  .burn-btn { background: #f00; color: #fff; }
+  .burn-btn.active { background: #f00; animation: pulse 1s infinite; }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
 </style>
 </head>
 <body>
 
-<script>
-  const CSRF_TOKEN = "{{ session.get('csrf_token', '') }}";
-  const _fetch = window.fetch.bind(window);
-  window.fetch = (url, opts = {}) => {
-    const m = (opts.method || 'GET').toUpperCase();
-    if (m !== 'GET' && m !== 'HEAD') {
-      opts.headers = new Headers(opts.headers || {});
-      opts.headers.set('X-CSRFToken', CSRF_TOKEN);
-    }
-    return _fetch(url, opts);
-  };
-</script>
-
-<div class="sidebar" id="sidebar">
-  <div class="side-head">
-    <span class="logo">ramplez</span>
-    <div style="display:flex; gap:5px;">
-      <button class="icon-btn" onclick="document.getElementById('profileModal').classList.add('show')">⚙️</button>
-    </div>
-  </div>
-  
-  <div class="search-box">
-    <input type="text" id="searchInput" placeholder="Поиск по @username..." oninput="searchUsers(this.value)">
-    <div id="searchResults" style="margin-top:10px; display:none;"></div>
-  </div>
-
-  <div class="chat-list" id="chatList">
-    {% for c in conversations %}
-    <a href="/chat?{{ 'g=' if c.type == 'group' else 'u=' }}{{ c.id }}" class="chat-item {{ 'active' if (mode == 'group' and group.id == c.id) or (mode == 'personal' and other.id == c.id) else '' }}">
-      <div class="avatar {{ 'online' if c.online else '' }}">{{ c.title[0]|upper }}</div>
-      <div class="chat-info">
-        <div class="chat-name">{{ c.title }}</div>
-        <div class="chat-sub">{{ c.sub }}</div>
-      </div>
-    </a>
-    {% endfor %}
-  </div>
+<div class="header">
+  <div>КАНАЛ: {{ other.name if other else 'ОЖИДАНИЕ' }}</div>
+  <div>СТАТУС: ЗАЩИЩЕН 🔐</div>
 </div>
 
-<div class="main" id="mainPanel">
-  {% if mode %}
-  <div class="chat-head">
-    <a href="/chat" class="icon-btn">←</a>
-    <div class="avatar {{ 'online' if mode == 'personal' and other.last_seen > now - 30 else '' }}">{{ (other.name if mode == 'personal' else group.title)[0]|upper }}</div>
-    <div style="flex:1;">
-      <div style="font-weight:600; font-size:16px;">{{ other.name if mode == 'personal' else group.title }}</div>
-      <!-- ИСПРАВЛЕНО: Теперь now существует -->
-      <div class="status-line {{ 'online' if mode == 'personal' and other.last_seen > now - 30 else '' }}" id="typingStatus">
-        {{ 'в сети' if mode == 'personal' and other.last_seen > now - 30 else 'Групповой чат' if mode == 'group' else 'не в сети' }}
-      </div>
-    </div>
-  </div>
+<div class="messages" id="msgs"></div>
 
-  <div class="messages" id="messagesBox"><div class="messages-inner" id="messagesInner"></div></div>
-
-  <div class="composer">
-    <div class="composer-inner">
-      <textarea id="msgInput" rows="1" placeholder="Сообщение..." oninput="handleTyping(this)" onkeydown="if(event.key==='Enter' && !event.shiftKey) sendMessage(event)"></textarea>
-      <button class="send-btn" onclick="sendMessage(event)">➤</button>
-    </div>
-  </div>
-  {% else %}
-  <div style="margin: auto; text-align: center; color: var(--muted);">
-    <h1 style="font-size: 40px; margin-bottom:10px;">💬</h1>
-    <h2>Выберите чат</h2>
-  </div>
-  {% endif %}
-</div>
-
-<!-- MODAL PROFILE -->
-<div class="modal" id="profileModal">
-  <div class="modal-card">
-    <h3>Профиль</h3>
-    <div style="text-align:center; color:var(--muted); font-size:14px; margin-bottom:10px;">Текущий логин: @{{ me.username }}</div>
-    <input type="text" id="profUsername" value="{{ me.username }}" placeholder="Новый @username">
-    <input type="text" id="profName" value="{{ me.name }}" placeholder="Имя">
-    <input type="text" id="profBio" value="{{ me.bio }}" placeholder="О себе">
-    <button class="btn btn-p" onclick="saveProfile()">Сохранить</button>
-    <a href="/logout" class="btn btn-s">Выйти</a>
-    <button class="btn btn-s" onclick="document.getElementById('profileModal').classList.remove('show')">Закрыть</button>
-  </div>
+<div class="composer">
+  <button id="burnBtn" class="burn-btn" onclick="toggleBurn()">🔥 СЖЕЧЬ</button>
+  <input id="input" placeholder="Введите секретные данные..." onkeydown="if(event.key==='Enter') send()">
+  <button onclick="send()">ОТПРАВИТЬ</button>
 </div>
 
 <script>
   const ME_ID = {{ me.id }};
-  const MODE = "{{ mode or '' }}";
-  const CHAT_ID = {{ (other.id if mode == 'personal' and other else (group.id if mode == 'group' and group else 0)) }};
+  const OTHER_ID = {{ other.id if other else 0 }};
+  const OTHER_PUB_KEY = "{{ other_key }}";
+  const CSRF = "{{ session.get('csrf_token', '') }}";
   
-  const messagesBox = document.getElementById('messagesBox');
-  const messagesInner = document.getElementById('messagesInner');
-  const renderedMsgs = new Set();
+  let myPrivateKey = null;
+  let burnMode = false;
+  const rendered = new Set();
 
-  // ================= ГЛОБАЛЬНЫЙ РЕАЛТАЙМ =================
-  const es = new EventSource('/stream');
-  es.addEventListener('new_message', e => {
-    const m = JSON.parse(e.data);
+  // 1. ГЕНЕРАЦИЯ КЛЮЧЕЙ
+  async function initCrypto() {
+    let priv = localStorage.getItem('mil_priv');
+    let pub = localStorage.getItem('mil_pub');
     
-    if ((MODE === 'personal' && (m.sender_id === CHAT_ID || m.receiver_id === CHAT_ID)) || (MODE === 'group' && m.receiver_id === -CHAT_ID)) {
-      appendMsg(m);
-      if (!document.hidden && m.sender_id !== ME_ID) fetch('/poll/' + m.sender_id);
-    } else if (!MODE) {
-      fetchConversations();
-      if (document.hidden && m.sender_id !== ME_ID && Notification.permission === 'granted') new Notification(m.sender_name, { body: m.content });
-    } else {
-      fetchConversations();
+    if (!priv || !pub) {
+      const pair = await window.crypto.subtle.generateKey(
+        { name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1,0,1]), hash: "SHA-256" },
+        true, ["encrypt", "decrypt"]
+      );
+      const expPriv = await window.crypto.subtle.exportKey("jwk", pair.privateKey);
+      const expPub = await window.crypto.subtle.exportKey("jwk", pair.publicKey);
+      
+      priv = JSON.stringify(expPriv);
+      pub = btoa(JSON.stringify(expPub));
+      
+      localStorage.setItem('mil_priv', priv);
+      localStorage.setItem('mil_pub', pub);
+      
+      fetch('/api/save_pubkey', {
+        method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+        body: JSON.stringify({ key: pub })
+      });
     }
-  });
-
-  es.addEventListener('typing', () => {
-    if (MODE === 'personal' && CHAT_ID) {
-      const el = document.getElementById('typingStatus');
-      if (el) { el.textContent = 'печатает...'; el.classList.remove('online'); setTimeout(pollHistory, 3500); }
-    }
-  });
-
-  // ================= ОТРИСОВКА =================
-  let lastDate = null;
-  function appendMsg(m) {
-    if(renderedMsgs.has(m.id)) return;
-    renderedMsgs.add(m.id);
-
-    const dStr = m.created_at > 0 ? new Date(m.created_at * 1000).toDateString() : null;
-    if (dStr && dStr !== lastDate) {
-      const sep = document.createElement('div');
-      sep.style.cssText = 'align-self:center; background:var(--hover); color:var(--muted); font-size:12px; padding:4px 12px; border-radius:12px; margin:15px 0; font-weight:600;';
-      sep.textContent = new Date(m.created_at * 1000).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-      messagesInner.appendChild(sep);
-      lastDate = dStr;
-    }
-
-    const isMine = m.sender_id === ME_ID;
-    const row = document.createElement('div');
-    row.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
-    row.id = 'msg-' + m.id;
-
-    let contentHtml = `<div>${m.content.replace(/\n/g, '<br>')}</div>`;
-    const time = m.timestamp;
-    const readStatus = isMine ? (m.read_at > 0 ? '<span class="read">✓✓</span>' : '<span>✓</span>') : '';
     
-    row.innerHTML = `
-      <div class="bubble">
-        ${contentHtml}
-        <div class="msg-foot"><span>${time}</span> ${readStatus}</div>
-      </div>
-    `;
-
-    const isAtBottom = messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 100;
-    messagesInner.appendChild(row);
-    if (isAtBottom) messagesBox.scrollTop = messagesBox.scrollHeight;
+    // Импортируем приватный ключ для расшифровки
+    const jwk = JSON.parse(priv);
+    myPrivateKey = await window.crypto.subtle.importKey("jwk", jwk, { name: "RSA-OAEP", hash: "SHA-256" }, true, ["decrypt"]);
   }
 
-  // ================= ОТПРАВКА =================
-  async function sendMessage(e) {
-    if(e) e.preventDefault();
-    const input = document.getElementById('msgInput');
+  // 2. ШИФРОВАНИЕ (AES-GCM + RSA)
+  async function encryptText(text) {
+    if (!OTHER_PUB_KEY) return text;
+    
+    // Генерируем одноразовый AES ключ
+    const aesKey = await window.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+    
+    // Шифруем текст
+    const cipher = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, aesKey, new TextEncoder().encode(text));
+    
+    // Шифруем AES ключ публичным RSA ключом собеседника
+    const pubJwk = JSON.parse(atob(OTHER_PUB_KEY));
+    const pubKey = await window.crypto.subtle.importKey("jwk", pubJwk, { name: "RSA-OAEP", hash: "SHA-256" }, true, ["encrypt"]);
+    const rawAes = await window.crypto.subtle.exportKey("raw", aesKey);
+    const encAes = await window.crypto.subtle.encrypt({ name: "RSA-OAEP" }, pubKey, rawAes);
+    
+    // Упаковываем в строку
+    return "MIL:" + btoa(JSON.stringify({
+      i: btoa(String.fromCharCode(...iv)),
+      k: btoa(String.fromCharCode(...new Uint8Array(encAes))),
+      d: btoa(String.fromCharCode(...new Uint8Array(cipher)))
+    }));
+  }
+
+  // 3. РАСШИФРОВКА
+  async function decryptText(cipherText) {
+    if (!cipherText.startsWith("MIL:")) return cipherText;
+    try {
+      const p = JSON.parse(atob(cipherText.replace("MIL:", "")));
+      const iv = new Uint8Array(atob(p.i).split('').map(c=>c.charCodeAt(0)));
+      const encAes = new Uint8Array(atob(p.k).split('').map(c=>c.charCodeAt(0)));
+      const data = new Uint8Array(atob(p.d).split('').map(c=>c.charCodeAt(0)));
+      
+      const rawAes = await window.crypto.subtle.decrypt({ name: "RSA-OAEP" }, myPrivateKey, encAes);
+      const aesKey = await window.crypto.subtle.importKey("raw", rawAes, { name: "AES-GCM" }, false, ["decrypt"]);
+      const dec = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, aesKey, data);
+      return new TextDecoder().decode(dec);
+    } catch(e) {
+      return "[ОШИБКА: КЛЮЧ НЕ СОВПАДАЕТ]";
+    }
+  }
+
+  // 4. ОТПРАВКА
+  function toggleBurn() {
+    burnMode = !burnMode;
+    document.getElementById('burnBtn').classList.toggle('active', burnMode);
+  }
+
+  async function send() {
+    const input = document.getElementById('input');
     const text = input.value.trim();
     if(!text) return;
-
-    const tempId = 'tmp_' + Date.now();
-    appendMsg({ id: tempId, sender_id: ME_ID, msg_type: 'text', content: text, timestamp: new Date().toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'}), created_at: Date.now()/1000, read_at: 0 });
-    input.value = ''; input.style.height = 'auto';
-
-    const payload = { content: text };
-    if (MODE === 'group') payload.gid = CHAT_ID; else payload.oid = CHAT_ID;
-
-    try {
-      const res = await fetch(MODE === 'group' ? '/send_group' : '/send', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
-      const data = await res.json();
-      if(data.ok) {
-        document.getElementById('msg-' + tempId)?.remove();
-        renderedMsgs.delete(tempId);
-        appendMsg(data.message);
-      }
-    } catch(err) {}
-  }
-
-  // ================= ОПРОС =================
-  async function pollHistory() {
-    if(!CHAT_ID) return;
-    try {
-      const res = await fetch(MODE === 'group' ? '/poll_group/' + CHAT_ID : '/poll/' + CHAT_ID);
-      const data = await res.json();
-      if (data.ok) {
-        data.messages.forEach(m => { if (!renderedMsgs.has(m.id)) appendMsg(m); });
-        const statusEl = document.getElementById('typingStatus');
-        if (statusEl && MODE === 'personal') {
-          if (data.typing) { statusEl.textContent = 'печатает...'; statusEl.classList.remove('online'); }
-          else { statusEl.textContent = data.other_online ? 'в сети' : 'не в сети'; statusEl.classList.toggle('online', !!data.other_online); }
-        }
-      }
-    } catch(e) {}
-  }
-
-  if(CHAT_ID) {
-    pollHistory();
-    setInterval(() => { if (!document.hidden) pollHistory(); }, 2000);
-  }
-
-  // ================= УТИЛИТЫ =================
-  function fetchConversations() {
-    fetch('/api/conversations').then(r => r.json()).then(d => {
-      if(d.ok) {
-        const list = document.getElementById('chatList');
-        list.innerHTML = d.conversations.map(c => `
-          <a href="/chat?${c.type === 'group' ? 'g=' : 'u='}${c.id}" class="chat-item">
-            <div class="avatar ${c.online ? 'online' : ''}">${c.title[0].toUpperCase()}</div>
-            <div class="chat-info">
-              <div class="chat-name">${c.title} ${c.unread > 0 ? `<span style="background:#ef4444;color:#fff;padding:2px 6px;border-radius:10px;font-size:11px;">${c.unread}</span>` : ''}</div>
-              <div class="chat-sub">${c.sub}</div>
-            </div>
-          </a>
-        `).join('');
-      }
+    input.value = '';
+    
+    const encrypted = await encryptText(text);
+    const payload = { oid: OTHER_ID, content: encrypted, is_secret: burnMode ? 1 : 0 };
+    
+    // Оптимистичный рендер (показываем сразу)
+    appendMsg({ id: 'tmp'+Date.now(), sender_id: ME_ID, content: text, is_secret: burnMode, timestamp: new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}) });
+    
+    fetch('/send', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+      body: JSON.stringify(payload)
+    }).then(r=>r.json()).then(d => {
+      if(d.ok) { burnMode = false; document.getElementById('burnBtn').classList.remove('active'); }
     });
   }
 
-  let typingTimeout;
-  function handleTyping(el) {
-    el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 100) + 'px';
-    clearTimeout(typingTimeout);
-    typingTimeout = setTimeout(() => { fetch(MODE === 'group' ? '/typing_group/' + CHAT_ID : '/typing/' + CHAT_ID, { method: 'POST' }).catch(()=>{}); }, 500);
+  // 5. РЕНДЕР
+  async function appendMsg(m) {
+    if(rendered.has(m.id)) return;
+    rendered.add(m.id);
+
+    let display = m.content;
+    if(m.id.toString().startsWith('tmp') === false) {
+       display = await decryptText(m.content);
+    }
+
+    const div = document.createElement('div');
+    div.className = `msg ${m.sender_id === ME_ID ? 'mine' : 'theirs'} ${m.is_secret ? 'secret' : ''}`;
+    div.innerHTML = `<div>${m.is_secret ? '🔥 ' : ''}${display}</div><div style="font-size:10px;margin-top:5px;text-align:right;">${m.timestamp}</div>`;
+    
+    if(m.burned) {
+       div.innerHTML = `<div style="color:#f00;font-style:italic;">[СООБЩЕНИЕ УНИЧТОЖЕНО]</div>`;
+    }
+
+    document.getElementById('msgs').appendChild(div);
+    document.getElementById('msgs').scrollTop = document.getElementById('msgs').scrollHeight;
   }
 
-  async function saveProfile() {
-    const payload = {
-      username: document.getElementById('profUsername').value,
-      name: document.getElementById('profName').value,
-      bio: document.getElementById('profBio').value
-    };
-    const res = await fetch('/update_settings', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
-    const data = await res.json();
-    if (data.ok) location.reload();
-    else alert(data.error);
+  // 6. ПОЛУЧЕНИЕ
+  async function poll() {
+    if(!OTHER_ID) return;
+    fetch('/poll/' + OTHER_ID).then(r=>r.json()).then(d => {
+      if(d.ok) d.messages.forEach(appendMsg);
+    });
   }
 
-  let searchTimer;
-  async function searchUsers(q) {
-    clearTimeout(searchTimer);
-    const resBox = document.getElementById('searchResults'), listBox = document.getElementById('chatList');
-    if(!q.trim()) { resBox.style.display = 'none'; listBox.style.display = 'block'; return; }
-    searchTimer = setTimeout(async () => {
-      listBox.style.display = 'none'; resBox.style.display = 'block'; resBox.innerHTML = 'Поиск...';
-      try {
-        const r = await fetch('/api/search_users?q=' + encodeURIComponent(q));
-        const d = await r.json();
-        if(d.ok && d.users.length) {
-          resBox.innerHTML = d.users.map(u => `<a href="/chat?u=${u.id}" class="search-result-item"><div class="avatar" style="width:40px;height:40px;font-size:16px;">${u.name[0].toUpperCase()}</div><div><div style="font-weight:600;">${u.name}</div><div style="font-size:12px;color:var(--muted);">@${u.username}</div></div></a>`).join('');
-        } else resBox.innerHTML = '<div style="text-align:center;color:var(--muted);margin-top:10px;">Никого</div>';
-      } catch(e) {}
-    }, 300);
-  }
+  // ЗАПУСК
+  initCrypto().then(() => {
+    if(OTHER_ID) { poll(); setInterval(poll, 2000); }
+  });
+
 </script>
 </body>
 </html>
