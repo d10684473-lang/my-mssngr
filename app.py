@@ -11,7 +11,7 @@ from flask import (Flask, render_template, request, redirect, url_for,
                    session, jsonify, send_from_directory, abort, Response)
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
-from sqlalchemy import event, inspect, text, or_
+from sqlalchemy import event, inspect, text, or_  # ВАЖНО: добавлен or_
 from sqlalchemy.engine import Engine
 
 app = Flask(__name__)
@@ -152,7 +152,6 @@ def _build_conversations(me, active_oid=None):
     contact_ids = get_my_contacts(me.id)
     users = User.query.filter(User.id.in_(contact_ids)).all() if contact_ids else []
     
-    # ВАЖНО: добавляем активного пользователя в список, даже если с ним нет переписки
     if active_oid:
         existing_ids = {u.id for u in users}
         if active_oid not in existing_ids:
@@ -224,14 +223,13 @@ def save_pubkey():
     if me: me.public_key = request.json.get('key', ''); db.session.commit()
     return jsonify({'ok': True})
 
-# ================= УЛУЧШЕННЫЙ ПОИСК =================
 @app.route('/api/search_users')
 def api_search_users():
     if 'uid' not in session: return jsonify({'ok': False}), 401
     q = (request.args.get('q') or '').strip()
-    if len(q) < 1: return jsonify({'ok': True, 'users': []})
+    if not q: return jsonify({'ok': True, 'users': []})
     
-    # Ищем и по логину, и по имени
+    # Ищем всех, КРОМЕ себя
     users = User.query.filter(
         or_(User.username.ilike(f'%{q}%'), User.name.ilike(f'%{q}%')),
         User.id != session['uid']
