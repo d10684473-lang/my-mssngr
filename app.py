@@ -18,7 +18,7 @@ from sqlalchemy.engine import Engine
 app = Flask(__name__)
 
 # ===================== КОНФИГ =====================
-app.secret_key = os.environ.get('SECRET_KEY', 'military-zero-knowledge-2026')
+app.secret_key = os.environ.get('SECRET_KEY', 'ramplez-secret-2026')
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///ramplez.db?timeout=30'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER', 'uploads')
@@ -57,12 +57,12 @@ class Message(db.Model):
     sender_id = db.Column(db.Integer, nullable=False)
     receiver_id = db.Column(db.Integer, nullable=False, index=True)
     msg_type = db.Column(db.String(20), default='text')
-    content = db.Column(db.Text, nullable=False) # Зашифрованный текст
+    content = db.Column(db.Text, nullable=False) # Шифротекст
     file_name = db.Column(db.String(200), default='')
     timestamp = db.Column(db.String(10), default='')
     created_at = db.Column(db.Float, default=0.0, index=True)
     read_at = db.Column(db.Float, default=0.0)
-    is_secret = db.Column(db.Integer, default=0) # Сжечь после прочтения
+    is_secret = db.Column(db.Integer, default=0) # Burn After Reading
 
 class Chat(db.Model):
     __tablename__ = 'chat'
@@ -89,8 +89,7 @@ with app.app_context():
             cols = [c['name'] for c in insp.get_columns('message')]
             if 'is_secret' not in cols: db.session.execute(text('ALTER TABLE "message" ADD COLUMN is_secret INTEGER DEFAULT 0'))
         db.session.commit()
-    except Exception as e:
-        db.session.rollback()
+    except Exception as e: db.session.rollback()
 
 # ===================== ЗАЩИТА ОТ КЕША =====================
 @app.after_request
@@ -112,7 +111,7 @@ def _csrf_protect():
     if not token or not sent or not hmac.compare_digest(token, sent):
         return jsonify({'ok': False, 'error': 'csrf'}), 403
 
-# ===================== SSE =====================
+# ===================== SSE (МГНОВЕННЫЕ СООБЩЕНИЯ) =====================
 _sse_subscribers = {}
 _sse_lock = threading.Lock()
 
@@ -137,8 +136,7 @@ def stream():
                 try:
                     event, data = q.get(timeout=2.0)
                     yield f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
-                except queue.Empty:
-                    yield ": ping\n\n"
+                except queue.Empty: yield ": ping\n\n"
         except GeneratorExit: pass
         finally:
             with _sse_lock:
@@ -170,7 +168,7 @@ def _build_conversations(me):
         convs.append({'type': 'user', 'id': u.id, 'title': u.name, 'sub': u.bio or ('@'+u.username), 'online': is_online(u), 'unread': unread})
     my_groups = (db.session.query(Chat).join(ChatMember, ChatMember.chat_id == Chat.id).filter(ChatMember.user_id == me.id).all())
     for g in my_groups:
-        convs.append({'type': 'group', 'id': g.id, 'title': g.title, 'sub': 'Защищенный канал', 'online': False, 'unread': 0})
+        convs.append({'type': 'group', 'id': g.id, 'title': g.title, 'sub': 'Групповой чат', 'online': False, 'unread': 0})
     return convs
 
 # ===================== AUTH =====================
@@ -185,7 +183,7 @@ def index():
         name = request.form.get('name', '').strip() or username
         try:
             if action == 'register':
-                if User.query.filter_by(username=username).first(): error = 'Позывной занят'
+                if User.query.filter_by(username=username).first(): error = 'Логин занят'
                 else:
                     u = User(username=username, name=name, password=generate_password_hash(password))
                     db.session.add(u); db.session.commit()
@@ -193,7 +191,7 @@ def index():
             else:
                 u = User.query.filter_by(username=username).first()
                 if u and check_password_hash(u.password, password): session['uid'] = u.id; return redirect(url_for('chat'))
-                error = 'Доступ запрещен'
+                error = 'Неверный логин или пароль'
         except: db.session.rollback(); error = 'Ошибка БД'
     return render_template('login.html', error=error)
 
@@ -211,8 +209,7 @@ def chat():
     gid, oid = request.args.get('g', type=int), request.args.get('u', type=int)
     mode, other, group, other_key = None, None, None, ""
     
-    if gid and is_member(me.id, gid): 
-        group = db.session.get(Chat, gid); mode = 'group'
+    if gid and is_member(me.id, gid): group = db.session.get(Chat, gid); mode = 'group'
     elif oid: 
         other = db.session.get(User, oid); mode = 'personal' if other and other.id != me.id else None
         if other: other_key = other.public_key
@@ -242,13 +239,14 @@ def update_settings():
     me = db.session.get(User, session['uid'])
     if me:
         if 'name' in data: me.name = str(data['name']).strip()
+        if 'bio' in data: me.bio = str(data['bio']).strip()
         db.session.commit()
     return jsonify({'ok': True})
 
 @app.route('/create_group', methods=['POST'])
 def create_group():
     if 'uid' not in session: return jsonify({'ok': False}), 401
-    g = Chat(title=request.json.get('title', 'Канал'), owner_id=session['uid'], created_at=time.time())
+    g = Chat(title=request.json.get('title', 'Группа'), owner_id=session['uid'], created_at=time.time())
     db.session.add(g); db.session.commit()
     db.session.add(ChatMember(chat_id=g.id, user_id=session['uid'])); db.session.commit()
     return jsonify({'ok': True, 'gid': g.id})
@@ -290,7 +288,7 @@ def poll(oid):
     unread = Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0).all()
     for m in unread:
         m.read_at = now
-        if m.is_secret: db.session.delete(m) # САМОУНИЧТОЖЕНИЕ
+        if m.is_secret: db.session.delete(m) # СЖЕЧЬ
     db.session.commit()
 
     msgs = Message.query.filter(((Message.sender_id == uid) & (Message.receiver_id == oid)) | ((Message.sender_id == oid) & (Message.receiver_id == uid))).order_by(Message.id.asc()).all()
