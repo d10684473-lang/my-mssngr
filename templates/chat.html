@@ -4,12 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0c">
-<title>Ramplez | Premium Chat</title>
+<title>Ramplez</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  /* СТИЛИ ОСТАЮТСЯ ПРЕЖНИМИ (чтобы не раздувать ответ, я вставил только ключевые изменения) */
   :root { --bg: #0a0a0c; --sidebar-bg: rgba(20, 20, 25, 0.7); --panel-bg: rgba(30, 30, 35, 0.8); --border: rgba(255, 255, 255, 0.08); --text-main: #f8fafc; --text-muted: #94a3b8; --accent: #6366f1; --accent-hover: #4f46e5; --accent-glow: rgba(99, 102, 241, 0.4); --msg-mine: linear-gradient(135deg, #6366f1, #8b5cf6); --msg-theirs: #1e1e24; --danger: #ef4444; --success: #10b981; }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
   body { background: var(--bg); color: var(--text-main); height: 100dvh; display: flex; overflow: hidden; background-image: radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 40%), radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.03) 0%, transparent 40%); }
@@ -41,7 +39,7 @@
   .main-panel { flex: 1; display: flex; flex-direction: column; position: relative; }
   .chat-header { padding: 15px 25px; background: var(--sidebar-bg); backdrop-filter: blur(30px); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 15px; z-index: 10; }
   .chat-title { font-size: 18px; font-weight: 700; }
-  .chat-status { font-size: 13px; color: var(--accent); font-weight: 500; margin-top: 2px; display: flex; align-items: center; gap: 5px; }
+  .chat-status { font-size: 13px; color: var(--accent); font-weight: 500; margin-top: 2px; }
   .chat-status.online { color: var(--success); }
   
   .messages-container { flex: 1; overflow-y: auto; padding: 25px; display: flex; flex-direction: column; gap: 15px; scroll-behavior: smooth; }
@@ -58,9 +56,6 @@
   .msg-row.secret .bubble::before { content: '🔥 '; }
   .msg-footer { display: flex; align-items: center; justify-content: flex-end; gap: 5px; font-size: 11px; margin-top: 6px; opacity: 0.7; font-weight: 500; }
   .read-icon { color: var(--success); font-weight: bold; }
-  .bubble img { max-width: 250px; border-radius: 14px; display: block; margin-bottom: 8px; cursor: pointer; }
-  .bubble audio { max-width: 250px; height: 40px; display: block; margin-bottom: 8px; }
-  .bubble a { color: inherit; text-decoration: underline; word-break: break-all; }
 
   .composer { padding: 20px 25px; background: var(--sidebar-bg); backdrop-filter: blur(30px); border-top: 1px solid var(--border); z-index: 10; }
   .composer-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: flex-end; gap: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 8px 12px; border-radius: 24px; transition: 0.3s; }
@@ -72,17 +67,22 @@
   .secret-btn.active { background: var(--danger); color: #fff; animation: pulse-danger 1.5s infinite; }
   @keyframes pulse-danger { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.7); } 70% { box-shadow: 0 0 0 10px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
   .send-btn { background: var(--accent); border: none; color: #fff; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: 0.2s; box-shadow: 0 4px 15px var(--accent-glow); flex-shrink: 0; }
-  .send-btn:hover { transform: scale(1.05); background: var(--accent-hover); }
+
+  /* СТИЛИ ДЛЯ ПОИСКА */
+  .search-results { margin-top: 10px; display: none; flex-direction: column; gap: 5px; }
+  .search-result { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; text-decoration: none; color: var(--text-main); transition: 0.2s; cursor: pointer; }
+  .search-result:hover { background: rgba(255,255,255,0.05); }
+  .search-result .avatar { width: 40px; height: 40px; font-size: 15px; }
+  .empty-search { text-align: center; color: var(--text-muted); font-size: 13px; padding: 20px; background: rgba(0,0,0,0.2); border-radius: 12px; }
 
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; opacity: 0; transition: opacity 0.3s; }
   .modal.show { display: flex; opacity: 1; }
-  .modal-card { background: var(--panel-bg); border: 1px solid var(--border); width: 100%; max-width: 420px; border-radius: 28px; padding: 30px; display: flex; flex-direction: column; gap: 18px; transform: translateY(20px) scale(0.95); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 30px 60px rgba(0,0,0,0.6); }
-  .modal.show .modal-card { transform: none; }
+  .modal-card { background: var(--panel-bg); border: 1px solid var(--border); width: 100%; max-width: 420px; border-radius: 28px; padding: 30px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 30px 60px rgba(0,0,0,0.6); }
   .modal-title { font-size: 22px; font-weight: 800; text-align: center; letter-spacing: -0.5px; }
   .input-group { display: flex; flex-direction: column; gap: 6px; }
   .input-group label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
   .input-group input { padding: 14px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 14px; color: #fff; font-size: 15px; outline: none; transition: 0.3s; }
-  .input-group input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  .input-group input:focus { border-color: var(--accent); }
   .btn-primary { background: var(--accent); color: #fff; border: none; padding: 15px; border-radius: 14px; font-weight: 700; font-size: 15px; cursor: pointer; transition: 0.2s; }
   .btn-primary:hover { background: var(--accent-hover); }
   .btn-secondary { background: transparent; color: var(--text-main); border: 1px solid var(--border); padding: 15px; border-radius: 14px; font-weight: 600; font-size: 15px; cursor: pointer; transition: 0.2s; text-align: center; text-decoration: none; }
@@ -118,9 +118,9 @@
   
   <div class="me-panel" onclick="document.getElementById('profileModal').classList.add('show')">
     {% if me.avatar %}
-      <img src="{{ me.avatar }}" class="avatar" id="myAvatar" alt="avatar">
+      <img src="{{ me.avatar }}" class="avatar" alt="avatar">
     {% else %}
-      <div class="avatar" id="myAvatar">{{ me.name[0]|upper }}</div>
+      <div class="avatar">{{ me.name[0]|upper }}</div>
     {% endif %}
     <div style="flex: 1; min-width: 0;">
       <div style="font-weight: 700; font-size: 16px;">{{ me.name }}</div>
@@ -130,31 +130,42 @@
   </div>
 
   <div class="search-bar">
-    <input type="text" class="search-input" id="searchInput" placeholder="Поиск людей..." oninput="searchUsers(this.value)">
-    <div id="searchResults" style="margin-top: 10px; display: none;"></div>
+    <input type="text" class="search-input" id="searchInput" placeholder="Поиск (имя или @логин)..." oninput="searchUsers(this.value)" autocomplete="off">
+    <!-- Блок результатов поиска -->
+    <div class="search-results" id="searchResults"></div>
   </div>
 
+  <!-- Список чатов -->
   <div class="chat-list" id="chatList">
-    <!-- Сюда будут подгружаться чаты через JS -->
+    {% for c in conversations %}
+    <a href="/chat?{{ 'g=' if c.type == 'group' else 'u=' }}{{ c.id }}" class="chat-item {{ 'active' if (mode == 'group' and group.id == c.id) or (mode == 'personal' and other.id == c.id) else '' }}">
+      {% if c.avatar %}
+        <img src="{{ c.avatar }}" class="avatar {{ 'online' if c.online else '' }}">
+      {% else %}
+        <div class="avatar {{ 'online' if c.online else '' }}">{{ c.title[0]|upper }}</div>
+      {% endif %}
+      <div class="chat-info">
+        <div class="chat-name">{{ c.title }}</div>
+        <div class="chat-sub">{{ c.sub }}</div>
+      </div>
+      {% if c.unread > 0 %}
+      <div class="unread-badge">{{ c.unread }}</div>
+      {% endif %}
+    </a>
+    {% endfor %}
   </div>
 </div>
 
 <div class="main-panel" id="mainPanel">
   {% if mode %}
   <div class="chat-header">
-    <a href="/chat" class="icon-btn" style="display: {{ 'flex' if mode else 'none' }}; text-decoration: none;">←</a>
+    <a href="/chat" class="icon-btn" style="display: {{ 'flex' if mode else 'none' }}; text-decoration: none; color: var(--text-main); font-size: 20px; padding: 8px;">←</a>
     <div class="avatar {{ 'online' if mode == 'personal' and other.last_seen > now - 30 else '' }}">{{ (other.name if mode == 'personal' else group.title)[0]|upper }}</div>
     <div>
       <div class="chat-title">{{ other.name if mode == 'personal' else group.title }}</div>
       <div class="chat-status {{ 'online' if mode == 'personal' and other.last_seen > now - 30 else '' }}">
         {{ 'В сети' if mode == 'personal' and other.last_seen > now - 30 else 'Был(а) недавно' }}
       </div>
-    </div>
-    <div class="header-actions">
-      {% if mode == 'personal' %}
-      <button class="icon-btn" onclick="startCall(false)">📞</button>
-      <button class="icon-btn" onclick="startCall(true)">📹</button>
-      {% endif %}
     </div>
   </div>
 
@@ -166,7 +177,7 @@
     <div class="composer-inner">
       <input type="file" id="fileInput" hidden onchange="uploadFile(this)">
       <button class="action-btn" onclick="document.getElementById('fileInput').click()">📎</button>
-      <textarea id="msgInput" rows="1" placeholder="Введите сообщение..." oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight, 150)+'px'" onkeydown="if(event.key==='Enter' && !event.shiftKey) sendMessage(event)"></textarea>
+      <textarea id="msgInput" rows="1" placeholder="Сообщение..." oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight, 150)+'px'" onkeydown="if(event.key==='Enter' && !event.shiftKey) sendMessage(event)"></textarea>
       <button class="action-btn secret-btn" id="secretBtn" onclick="toggleSecret()" title="Секретное сообщение">🔥</button>
       <button class="send-btn" onclick="sendMessage(event)">➤</button>
     </div>
@@ -174,25 +185,22 @@
   {% else %}
   <div style="margin: auto; text-align: center; padding: 20px;">
     <div style="font-size: 80px; margin-bottom: 20px; opacity: 0.5;">💬</div>
-    <h1 style="font-size: 32px; font-weight: 800; letter-spacing: -1px;">Ramplez Premium</h1>
-    <p style="color: var(--text-muted); font-size: 16px; margin-top: 10px;">Выберите чат для начала общения</p>
+    <h1 style="font-size: 32px; font-weight: 800; letter-spacing: -1px;">Ramplez</h1>
+    <p style="color: var(--text-muted); font-size: 16px; margin-top: 10px;">Выберите чат или найдите друга</p>
   </div>
   {% endif %}
 </div>
 
-<!-- МОДАЛКА ПРОФИЛЯ (С ЗАГРУЗКОЙ ФОТО) -->
+<!-- МОДАЛКА ПРОФИЛЯ -->
 <div class="modal" id="profileModal">
   <div class="modal-card">
-    <h2 class="modal-title">Настройки профиля</h2>
-    
+    <h2 class="modal-title">Профиль</h2>
     <div style="display:flex; align-items:center; justify-content:center; margin-bottom:10px;">
         <img id="avatarPreview" class="avatar" style="width:80px; height:80px; border-radius:50%; object-fit:cover; display:{{ 'block' if me.avatar else 'none' }};" src="{{ me.avatar }}">
         <div id="avatarPlaceholder" class="avatar" style="width:80px; height:80px; border-radius:50%; display:{{ 'none' if me.avatar else 'flex' }}; font-size:30px;">{{ me.name[0]|upper }}</div>
     </div>
-    
     <input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="processAvatar(this)">
-    <button class="btn-secondary" onclick="document.getElementById('avatarInput').click()">Загрузить фото</button>
-    
+    <button class="btn-secondary" onclick="document.getElementById('avatarInput').click()">📷 Загрузить фото</button>
     <div class="input-group">
       <label>Имя</label>
       <input type="text" id="profName" value="{{ me.name }}">
@@ -201,7 +209,6 @@
       <label>О себе</label>
       <input type="text" id="profBio" value="{{ me.bio }}">
     </div>
-    
     <button class="btn-primary" onclick="saveProfile()">Сохранить</button>
     <a href="/logout" class="btn-secondary" style="color: var(--danger); border-color: rgba(239,68,68,0.3);">Выйти</a>
     <button class="btn-secondary" onclick="document.getElementById('profileModal').classList.remove('show')">Отмена</button>
@@ -216,12 +223,58 @@
   
   let isSecretMode = false;
   let myPrivateKey = null;
-  let selectedMsg = null;
-  let replyToMsg = null;
   let newAvatarBase64 = '';
   const rendered = new Set();
   const msgsContainer = document.getElementById('msgsContainer');
   const msgsInner = document.getElementById('msgsInner');
+
+  // ================= ИДЕАЛЬНЫЙ ПОИСК =================
+  let searchTimer;
+  async function searchUsers(q) {
+    clearTimeout(searchTimer);
+    const resBox = document.getElementById('searchResults');
+    const listBox = document.getElementById('chatList');
+    
+    q = q.trim();
+    
+    // Если поле пустое - показываем чаты, скрываем поиск
+    if(!q) { 
+      resBox.style.display = 'none'; 
+      listBox.style.display = 'block'; 
+      return; 
+    }
+    
+    // Если начали печатать - скрываем чаты, показываем поиск
+    searchTimer = setTimeout(async () => {
+      listBox.style.display = 'none'; 
+      resBox.style.display = 'flex';
+      resBox.innerHTML = '<div class="empty-search">Поиск...</div>';
+      
+      try {
+        const r = await fetch('/api/search_users?q=' + encodeURIComponent(q));
+        const d = await r.json();
+        
+        if(d.ok && d.users.length > 0) {
+          resBox.innerHTML = d.users.map(u => `
+            <a href="/chat?u=${u.id}" class="search-result">
+              ${u.avatar 
+                ? `<img src="${u.avatar}" class="avatar ${u.online ? 'online' : ''}">` 
+                : `<div class="avatar ${u.online ? 'online' : ''}">${u.name[0].toUpperCase()}</div>`
+              }
+              <div style="flex:1; min-width:0;">
+                <div style="font-weight:600; font-size:14px;">${u.name}</div>
+                <div style="font-size:12px; color:var(--text-muted);">@${u.username}</div>
+              </div>
+            </a>
+          `).join('');
+        } else {
+          resBox.innerHTML = '<div class="empty-search">🔍 Никого не найдено<br><span style="font-size:11px; opacity:0.7;">Убедитесь, что друг зарегистрирован</span></div>';
+        }
+      } catch(e) {
+        resBox.innerHTML = '<div class="empty-search">Ошибка соединения</div>';
+      }
+    }, 300);
+  }
 
   // ================= ЗАГРУЗКА АВАТАРА =================
   function processAvatar(input) {
@@ -259,30 +312,6 @@
     const res = await fetch('/update_settings', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
     if(res.ok) location.reload();
   }
-
-  // ================= ДИНАМИЧЕСКАЯ ЗАГРУЗКА ЧАТОВ =================
-  async function fetchConversations() {
-    try {
-      const res = await fetch('/api/conversations');
-      const data = await res.json();
-      if(data.ok) {
-        const chatList = document.getElementById('chatList');
-        chatList.innerHTML = data.conversations.map(c => `
-          <a href="/chat?${c.type==='group'?'g':'u'}=${c.id}" class="chat-item ${CHAT_ID===c.id?'active':''}">
-            ${c.avatar ? `<img src="${c.avatar}" class="avatar">` : `<div class="avatar ${c.online?'online':''}">${c.title[0].toUpperCase()}</div>`}
-            <div class="chat-info">
-              <div class="chat-name">${c.title}</div>
-              <div class="chat-sub">${c.sub}</div>
-            </div>
-            ${c.unread > 0 ? `<div class="unread-badge">${c.unread}</div>` : ''}
-          </a>
-        `).join('');
-      }
-    } catch(e) {}
-  }
-  
-  // Загружаем чаты при старте
-  fetchConversations();
 
   // ================= КРИПТОГРАФИЯ =================
   async function initCrypto() {
@@ -323,7 +352,7 @@
       const aesKey = await window.crypto.subtle.importKey("raw", rawAes, { name: "AES-GCM" }, false, ["decrypt"]);
       const dec = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, aesKey, data);
       return new TextDecoder().decode(dec);
-    } catch(e) { return "[Ошибка дешифровки]"; }
+    } catch(e) { return "[Ошибка]"; }
   }
 
   // ================= ОТПРАВКА / РЕНДЕР =================
@@ -354,7 +383,6 @@
         document.getElementById('msg-' + tempId)?.remove();
         rendered.delete(tempId);
         appendMsg(data.message);
-        fetchConversations(); // Обновляем сайдбар (последнее сообщение)
       }
     } catch(err) {}
     
@@ -377,25 +405,18 @@
     const readStatus = isMine ? (m.read_at > 0 ? '<span class="read-icon">✓✓</span>' : '<span style="opacity:0.5;">✓</span>') : '';
     
     let contentHtml = '';
-    if(m.msg_type === 'image') contentHtml = `<img src="${display}" onclick="window.open('${display}')">`;
-    else if(m.msg_type === 'audio') contentHtml = `<audio controls src="${display}"></audio>`;
-    else if(m.msg_type === 'file') contentHtml = `<a href="${display}" download>📄 ${m.file_name}</a>`;
+    if(m.msg_type === 'image') contentHtml = `<img src="${display}" style="max-width:250px; border-radius:14px; display:block; margin-bottom:8px;" onclick="window.open('${display}')">`;
+    else if(m.msg_type === 'audio') contentHtml = `<audio controls src="${display}" style="max-width:250px;"></audio>`;
+    else if(m.msg_type === 'file') contentHtml = `<a href="${display}" download style="color:inherit;">📄 ${m.file_name}</a>`;
     else contentHtml = `<div>${display.replace(/\n/g,'<br>')}</div>`;
 
-    div.innerHTML = `
-      <div class="bubble">
-        ${contentHtml}
-        <div class="msg-footer">${time} ${readStatus}</div>
-      </div>
-      ${m.reaction ? `<div class="msg-reaction">${m.reaction}</div>` : ''}
-    `;
+    div.innerHTML = `<div class="bubble">${contentHtml}<div class="msg-footer">${time} ${readStatus}</div></div>`;
 
     const isBottom = msgsContainer.scrollHeight - msgsContainer.scrollTop - msgsContainer.clientHeight < 150;
     msgsInner.appendChild(div);
     if(isBottom) msgsContainer.scrollTop = msgsContainer.scrollHeight;
   }
 
-  // ================= СЕТЬ =================
   async function loadHistory() {
     if(!CHAT_ID) return;
     try {
@@ -412,22 +433,13 @@
     });
   }
 
-  // ГЛАВНЫЙ СЛУШАТЕЛЬ SSE
   const es = new EventSource('/stream');
   es.addEventListener('new_message', e => {
     const m = JSON.parse(e.data);
-    
-    // Если это сообщение для текущего открытого чата
     if ((!IS_GROUP && (m.sender_id === CHAT_ID || m.receiver_id === CHAT_ID)) || (IS_GROUP && m.receiver_id === -CHAT_ID)) {
       appendMsg(m);
-    } 
-    // Иначе обновляем список чатов (чтобы новый чат появился сразу)
-    else {
-      fetchConversations();
     }
   });
-
-  // ... (ОСТАЛЬНОЙ КОД ДЛЯ ЗВОНКОВ И ПОИСКА ОСТАЕТСЯ БЕЗ ИЗМЕНЕНИЙ) ...
 </script>
 </body>
 </html>
