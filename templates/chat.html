@@ -2,55 +2,315 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Ramplez Secure</title>
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<title>Ramplez | Secure Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #000; --panel: #111; --text: #0f0; --accent: #050; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Share Tech Mono', monospace; height: 100dvh; display: flex; flex-direction: column; }
-  .header { padding: 15px; border-bottom: 1px solid var(--text); display: flex; justify-content: space-between; }
-  .messages { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
-  .msg { padding: 10px; border: 1px solid var(--text); max-width: 80%; word-break: break-all; }
-  .mine { align-self: flex-end; background: var(--accent); }
-  .theirs { align-self: flex-start; }
-  .secret { border-color: #f00; color: #f00; } /* Секретные сообщения красные */
-  .composer { padding: 15px; border-top: 1px solid var(--text); display: flex; gap: 10px; }
-  input { flex: 1; background: transparent; border: 1px solid var(--text); color: var(--text); padding: 10px; outline: none; font-family: inherit; }
-  button { background: var(--text); color: #000; border: none; padding: 10px 20px; cursor: pointer; font-weight: bold; }
-  .burn-btn { background: #f00; color: #fff; }
-  .burn-btn.active { background: #f00; animation: pulse 1s infinite; }
-  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+  /* ================= ПРЕМИАЛЬНАЯ ЦВЕТОВАЯ ПАЛИТРА ================= */
+  :root {
+    --bg: #09090b; /* Глубокий черный */
+    --surface: rgba(24, 24, 27, 0.7); /* Стекло */
+    --surface-hover: rgba(39, 39, 42, 0.8);
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f4f4f5;
+    --text-muted: #a1a1aa;
+    --accent: #6366f1; /* Индиго */
+    --accent-glow: rgba(99, 102, 241, 0.4);
+    --msg-mine: linear-gradient(135deg, #6366f1, #8b5cf6); /* Градиент для своих */
+    --msg-theirs: #27272a;
+    --danger: #ef4444;
+    --success: #10b981;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; overflow: hidden; background-image: radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.08), transparent 25%), radial-gradient(circle at 85% 30%, rgba(16, 185, 129, 0.05), transparent 25%); }
+  
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+  /* ================= САЙДБАР ================= */
+  .sidebar { width: 360px; background: var(--surface); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; z-index: 20; box-shadow: 10px 0 30px rgba(0,0,0,0.3); }
+  
+  .side-header { padding: 25px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+  .logo-text { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; background: linear-gradient(to right, #fff, #a1a1aa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.5px; }
+  .secure-badge { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; background: rgba(16, 185, 129, 0.1); color: var(--success); padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.2); font-weight: 700; }
+  
+  .me-panel { padding: 20px; display: flex; align-items: center; gap: 15px; cursor: pointer; transition: 0.3s; margin: 10px; border-radius: 16px; }
+  .me-panel:hover { background: var(--surface-hover); }
+  .avatar { width: 50px; height: 50px; border-radius: 14px; background: var(--border); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; color: #fff; position: relative; overflow: hidden; }
+  .avatar.online::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 12px; height: 12px; background: var(--success); border: 2px solid var(--bg); border-radius: 50%; box-shadow: 0 0 10px var(--success); }
+  
+  .search-bar { padding: 0 20px 20px; }
+  .search-input { width: 100%; padding: 14px 20px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 16px; color: var(--text); font-size: 14px; outline: none; transition: 0.3s; }
+  .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
+
+  .chat-list { flex: 1; overflow-y: auto; padding: 10px; }
+  .chat-item { display: flex; align-items: center; gap: 15px; padding: 15px; border-radius: 18px; text-decoration: none; color: var(--text); transition: 0.2s; margin-bottom: 5px; cursor: pointer; border: 1px solid transparent; }
+  .chat-item:hover { background: var(--surface-hover); border-color: var(--border); }
+  .chat-item.active { background: rgba(99, 102, 241, 0.1); border-color: rgba(99, 102, 241, 0.3); }
+  .chat-item.active .chat-name { color: var(--accent); }
+
+  /* ================= ОСНОВНОЙ ЧАТ ================= */
+  .main-panel { flex: 1; display: flex; flex-direction: column; position: relative; z-index: 10; }
+  
+  .chat-header { padding: 20px 30px; background: var(--surface); backdrop-filter: blur(25px); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 20px; z-index: 10; }
+  .chat-title { font-size: 20px; font-weight: 700; }
+  .chat-subtitle { font-size: 13px; color: var(--success); font-weight: 500; display: flex; align-items: center; gap: 5px; }
+  .chat-subtitle::before { content: '🔒'; font-size: 10px; }
+  
+  .header-actions { margin-left: auto; display: flex; gap: 15px; }
+  .icon-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text); width: 44px; height: 44px; border-radius: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: 0.2s; }
+  .icon-btn:hover { background: var(--surface-hover); transform: translateY(-2px); }
+
+  .messages-container { flex: 1; overflow-y: auto; padding: 30px; display: flex; flex-direction: column; gap: 15px; scroll-behavior: smooth; }
+  .messages-inner { max-width: 900px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 15px; }
+
+  .date-divider { align-self: center; background: var(--surface); padding: 6px 16px; border-radius: 20px; font-size: 12px; color: var(--text-muted); border: 1px solid var(--border); font-weight: 600; margin: 15px 0; backdrop-filter: blur(10px); }
+
+  .msg-row { display: flex; flex-direction: column; max-width: 75%; animation: slideIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; }
+  .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+  .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: none; } }
+
+  .bubble { padding: 15px 20px; border-radius: 22px; font-size: 15px; line-height: 1.5; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.1); word-break: break-word; }
+  .mine .bubble { background: var(--msg-mine); color: #fff; border-bottom-right-radius: 6px; }
+  .theirs .bubble { background: var(--msg-theirs); color: var(--text); border-bottom-left-radius: 6px; border: 1px solid var(--border); }
+  
+  /* СЕКРЕТНЫЕ СООБЩЕНИЯ */
+  .msg-row.secret .bubble { border: 2px solid var(--danger); background: rgba(239, 68, 68, 0.1); color: #ffb3b3; box-shadow: 0 0 20px rgba(239, 68, 68, 0.2); }
+  .msg-row.secret.mine .bubble { background: rgba(239, 68, 68, 0.2); color: #fff; }
+  .msg-row.secret .bubble::before { content: '🔥 '; }
+
+  .msg-footer { display: flex; align-items: center; justify-content: flex-end; gap: 5px; font-size: 11px; margin-top: 8px; opacity: 0.7; font-weight: 500; }
+  .read-icon { color: var(--success); font-weight: bold; }
+
+  /* Вложения */
+  .bubble img { max-width: 250px; border-radius: 14px; display: block; margin-bottom: 8px; cursor: pointer; }
+  .bubble audio { max-width: 250px; height: 40px; display: block; margin-bottom: 8px; }
+
+  /* ================= ВВОД СООБЩЕНИЯ ================= */
+  .composer { padding: 25px 30px; background: var(--surface); backdrop-filter: blur(25px); border-top: 1px solid var(--border); z-index: 10; }
+  .composer-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: flex-end; gap: 15px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 10px 15px; border-radius: 24px; transition: 0.3s; }
+  .composer-inner:focus-within { border-color: var(--accent); box-shadow: 0 0 20px var(--accent-glow); }
+  
+  .composer textarea { flex: 1; background: transparent; border: none; color: var(--text); font-size: 16px; resize: none; max-height: 150px; padding: 10px 0; outline: none; font-family: inherit; }
+  
+  .action-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 10px; border-radius: 12px; font-size: 20px; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+  .action-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  
+  .secret-btn { color: var(--danger); }
+  .secret-btn.active { background: var(--danger); color: #fff; animation: pulse-danger 1.5s infinite; }
+  @keyframes pulse-danger { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.7); } 70% { box-shadow: 0 0 0 15px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+
+  .send-btn { background: var(--accent); border: none; color: #fff; width: 48px; height: 48px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: 0.2s; box-shadow: 0 5px 15px var(--accent-glow); }
+  .send-btn:hover { transform: scale(1.05); background: #4f46e5; }
+  .send-btn:active { transform: scale(0.95); }
+
+  /* ================= МОДАЛЬНЫЕ ОКНА (GLASSMORPHISM) ================= */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; opacity: 0; transition: opacity 0.3s; }
+  .modal.show { display: flex; opacity: 1; }
+  .modal-card { background: var(--surface); border: 1px solid var(--border); width: 100%; max-width: 450px; border-radius: 30px; padding: 35px; display: flex; flex-direction: column; gap: 20px; transform: translateY(20px) scale(0.95); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 30px 60px rgba(0,0,0,0.6); }
+  .modal.show .modal-card { transform: none; }
+  .modal-title { font-size: 24px; font-weight: 800; text-align: center; letter-spacing: -0.5px; }
+  
+  .input-group { display: flex; flex-direction: column; gap: 8px; }
+  .input-group label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+  .input-group input { padding: 16px; background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 16px; color: #fff; font-size: 16px; outline: none; transition: 0.3s; }
+  .input-group input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
+
+  .btn-primary { background: var(--accent); color: #fff; border: none; padding: 16px; border-radius: 16px; font-weight: 700; font-size: 16px; cursor: pointer; transition: 0.2s; }
+  .btn-primary:hover { background: #4f46e5; transform: translateY(-2px); }
+  .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); padding: 16px; border-radius: 16px; font-weight: 600; font-size: 16px; cursor: pointer; transition: 0.2s; }
+  .btn-secondary:hover { background: var(--surface-hover); }
+
+  /* ================= ЗВОНКИ ================= */
+  .call-overlay { display: none; position: fixed; inset: 0; background: #000; z-index: 10000; flex-direction: column; }
+  .call-overlay.show { display: flex; }
+  .call-video-container { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #remoteVideo { width: 100%; height: 100%; object-fit: cover; }
+  #localVideo { position: absolute; top: 30px; right: 30px; width: 140px; height: 190px; object-fit: cover; border-radius: 20px; border: 2px solid var(--accent); z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  
+  .call-header { position: absolute; top: 40px; left: 0; right: 0; text-align: center; z-index: 10; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+  .call-header h2 { font-size: 32px; font-weight: 700; }
+  .call-header p { color: var(--success); font-size: 16px; margin-top: 5px; font-weight: 500; }
+  
+  .call-controls { position: absolute; bottom: 50px; left: 0; right: 0; display: flex; justify-content: center; gap: 30px; z-index: 10; }
+  .call-btn { width: 70px; height: 70px; border-radius: 50%; border: none; font-size: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; transition: 0.2s; backdrop-filter: blur(10px); }
+  .btn-mute { background: rgba(255,255,255,0.2); }
+  .btn-mute.active { background: var(--danger); }
+  .btn-end { background: var(--danger); box-shadow: 0 10px 20px rgba(239,68,68,0.4); }
+  .btn-end:hover { transform: scale(1.1); }
+  #unmuteBtn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 100; display: none; padding: 20px 30px; background: var(--accent); color: #fff; border: none; border-radius: 50px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 10px 30px var(--accent-glow); }
+
+  @media (max-width: 768px) {
+    .sidebar { width: 100%; display: {{ 'none' if mode else 'flex' }}; }
+    .main-panel { display: {{ 'flex' if mode else 'none' }}; }
+    .chat-header { padding: 15px; }
+    .messages-container { padding: 15px; }
+    .msg-row { max-width: 85%; }
+    .composer { padding: 15px; }
+  }
 </style>
 </head>
 <body>
 
-<div class="header">
-  <div>КАНАЛ: {{ other.name if other else 'ОЖИДАНИЕ' }}</div>
-  <div>СТАТУС: ЗАЩИЩЕН 🔐</div>
+<script>
+  // Инициализация
+  const CSRF = "{{ session.get('csrf_token', '') }}";
+  
+  // Аудио контекст для мобильных устройств
+  let audioCtx;
+  document.addEventListener('click', () => {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+  }, { once: true });
+
+  // CSRF Обертка
+  const _fetch = window.fetch;
+  window.fetch = function(url, opts) {
+    opts = opts || {};
+    if ((opts.method || 'GET').toUpperCase() !== 'GET') {
+      opts.headers = new Headers(opts.headers || {});
+      opts.headers.set('X-CSRFToken', CSRF);
+    }
+    return _fetch(url, opts);
+  };
+</script>
+
+<!-- САЙДБАР -->
+<div class="sidebar">
+  <div class="side-header">
+    <div class="logo-text">Ramplez</div>
+    <div class="secure-badge">E2EE</div>
+  </div>
+  
+  <div class="me-panel" onclick="document.getElementById('profileModal').classList.add('show')">
+    <div class="avatar">{{ me.name[0]|upper }}</div>
+    <div>
+      <div style="font-weight: 700; font-size: 16px;">{{ me.name }}</div>
+      <div style="font-size: 13px; color: var(--text-muted);">@{{ me.username }}</div>
+    </div>
+    <div style="margin-left: auto; color: var(--text-muted);">⚙️</div>
+  </div>
+
+  <div class="search-bar">
+    <input type="text" class="search-input" id="searchInput" placeholder="Поиск защищенных каналов..." oninput="searchUsers(this.value)">
+    <div id="searchResults" style="margin-top: 10px; display: none;"></div>
+  </div>
+
+  <div class="chat-list" id="chatList">
+    {% for c in conversations %}
+    <a href="/chat?{{ 'g=' if c.type == 'group' else 'u=' }}{{ c.id }}" class="chat-item {{ 'active' if (mode == 'group' and group.id == c.id) or (mode == 'personal' and other.id == c.id) else '' }}">
+      <div class="avatar {{ 'online' if c.online else '' }}">{{ c.title[0]|upper }}</div>
+      <div style="flex: 1; min-width: 0;">
+        <div class="chat-name" style="font-weight: 600; font-size: 15px; margin-bottom: 3px;">{{ c.title }}</div>
+        <div style="font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ c.sub }}</div>
+      </div>
+      {% if c.unread > 0 %}
+      <div style="background: var(--accent); color: #fff; font-size: 11px; font-weight: bold; padding: 4px 8px; border-radius: 10px;">{{ c.unread }}</div>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </div>
 </div>
 
-<div class="messages" id="msgs"></div>
+<!-- ОСНОВНОЙ ЧАТ -->
+<div class="main-panel">
+  {% if mode %}
+  <div class="chat-header">
+    <a href="/chat" class="icon-btn" style="display: {{ 'flex' if mode else 'none' }}; text-decoration: none;">←</a>
+    <div class="avatar {{ 'online' if mode == 'personal' and other.last_seen > now - 30 else '' }}">{{ (other.name if mode == 'personal' else group.title)[0]|upper }}</div>
+    <div>
+      <div class="chat-title">{{ other.name if mode == 'personal' else group.title }}</div>
+      <div class="chat-subtitle">{{ 'В сети' if mode == 'personal' and other.last_seen > now - 30 else 'Канал защищен' }}</div>
+    </div>
+    <div class="header-actions">
+      {% if mode == 'personal' %}
+      <button class="icon-btn" onclick="startCall(false)" title="Аудиозвонок">📞</button>
+      <button class="icon-btn" onclick="startCall(true)" title="Видеозвонок">📹</button>
+      {% endif %}
+    </div>
+  </div>
 
-<div class="composer">
-  <button id="burnBtn" class="burn-btn" onclick="toggleBurn()">🔥 СЖЕЧЬ</button>
-  <input id="input" placeholder="Введите секретные данные..." onkeydown="if(event.key==='Enter') send()">
-  <button onclick="send()">ОТПРАВИТЬ</button>
+  <div class="messages-container" id="msgsContainer">
+    <div class="messages-inner" id="msgsInner"></div>
+  </div>
+
+  <div class="composer">
+    <div class="composer-inner">
+      <input type="file" id="fileInput" hidden onchange="uploadFile(this)">
+      <button class="action-btn" onclick="document.getElementById('fileInput').click()">📎</button>
+      <button class="action-btn secret-btn" id="secretBtn" onclick="toggleSecret()" title="Режим самоуничтожения">🔥</button>
+      <textarea id="msgInput" rows="1" placeholder="Введите сообщение..." oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight, 150)+'px'" onkeydown="if(event.key==='Enter' && !event.shiftKey) sendMessage(event)"></textarea>
+      <button class="send-btn" onclick="sendMessage(event)">➤</button>
+    </div>
+  </div>
+  {% else %}
+  <div style="margin: auto; text-align: center;">
+    <div style="font-size: 80px; margin-bottom: 20px;">🛡️</div>
+    <h1 style="font-size: 32px; font-weight: 800; letter-spacing: -1px;">Ramplez Intelligence</h1>
+    <p style="color: var(--text-muted); font-size: 16px; margin-top: 10px;">Выберите канал для защищенной связи</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- МОДАЛКА ПРОФИЛЯ -->
+<div class="modal" id="profileModal">
+  <div class="modal-card">
+    <h2 class="modal-title">Настройки профиля</h2>
+    <div class="input-group">
+      <label>Позывной (@username)</label>
+      <input type="text" id="profUsername" value="{{ me.username }}">
+    </div>
+    <div class="input-group">
+      <label>Имя</label>
+      <input type="text" id="profName" value="{{ me.name }}">
+    </div>
+    <button class="btn-primary" onclick="saveProfile()">Сохранить изменения</button>
+    <a href="/logout" class="btn-secondary" style="text-align: center; text-decoration: none; color: var(--danger); border-color: rgba(239,68,68,0.3);">Выйти из системы</a>
+    <button class="btn-secondary" onclick="document.getElementById('profileModal').classList.remove('show')">Отмена</button>
+  </div>
+</div>
+
+<!-- ЗВОНКИ -->
+<div class="call-overlay" id="callOverlay">
+  <div class="call-video-container">
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideo" autoplay playsinline muted></video>
+    <button id="unmuteBtn">🔈 Включить звук</button>
+  </div>
+  <div class="call-header">
+    <h2 id="callPeerName">Собеседник</h2>
+    <p id="callStatus">Защищенное соединение...</p>
+  </div>
+  <div class="call-controls">
+    <button class="call-btn btn-mute" id="muteBtn" onclick="toggleMute()">🎤</button>
+    <button class="call-btn btn-end" onclick="endCall()">📞</button>
+  </div>
 </div>
 
 <script>
+  // ================= ПЕРЕМЕННЫЕ =================
   const ME_ID = {{ me.id }};
-  const OTHER_ID = {{ other.id if other else 0 }};
-  const OTHER_PUB_KEY = "{{ other_key }}";
-  const CSRF = "{{ session.get('csrf_token', '') }}";
+  const CHAT_ID = {{ (other.id if mode == 'personal' and other else (group.id if mode == 'group' and group else 0)) }};
+  const IS_GROUP = "{{ mode }}" === "group";
+  const OTHER_PUB_KEY = "{{ other_key }}"; 
   
+  let isSecretMode = false;
   let myPrivateKey = null;
-  let burnMode = false;
   const rendered = new Set();
+  const msgsContainer = document.getElementById('msgsContainer');
+  const msgsInner = document.getElementById('msgsInner');
 
-  // 1. ГЕНЕРАЦИЯ КЛЮЧЕЙ
+  // ================= КРИПТОГРАФИЯ (E2EE) =================
   async function initCrypto() {
-    let priv = localStorage.getItem('mil_priv');
-    let pub = localStorage.getItem('mil_pub');
+    let priv = localStorage.getItem('ramplez_priv');
+    let pub = localStorage.getItem('ramplez_pub');
     
     if (!priv || !pub) {
       const pair = await window.crypto.subtle.generateKey(
@@ -63,50 +323,40 @@
       priv = JSON.stringify(expPriv);
       pub = btoa(JSON.stringify(expPub));
       
-      localStorage.setItem('mil_priv', priv);
-      localStorage.setItem('mil_pub', pub);
+      localStorage.setItem('ramplez_priv', priv);
+      localStorage.setItem('ramplez_pub', pub);
       
-      fetch('/api/save_pubkey', {
-        method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
-        body: JSON.stringify({ key: pub })
-      });
+      await fetch('/api/save_pubkey', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ key: pub }) });
     }
     
-    // Импортируем приватный ключ для расшифровки
     const jwk = JSON.parse(priv);
     myPrivateKey = await window.crypto.subtle.importKey("jwk", jwk, { name: "RSA-OAEP", hash: "SHA-256" }, true, ["decrypt"]);
   }
 
-  // 2. ШИФРОВАНИЕ (AES-GCM + RSA)
   async function encryptText(text) {
     if (!OTHER_PUB_KEY) return text;
-    
-    // Генерируем одноразовый AES ключ
-    const aesKey = await window.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
-    const iv = window.crypto.getRandomValues(new Uint8Array(12));
-    
-    // Шифруем текст
-    const cipher = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, aesKey, new TextEncoder().encode(text));
-    
-    // Шифруем AES ключ публичным RSA ключом собеседника
-    const pubJwk = JSON.parse(atob(OTHER_PUB_KEY));
-    const pubKey = await window.crypto.subtle.importKey("jwk", pubJwk, { name: "RSA-OAEP", hash: "SHA-256" }, true, ["encrypt"]);
-    const rawAes = await window.crypto.subtle.exportKey("raw", aesKey);
-    const encAes = await window.crypto.subtle.encrypt({ name: "RSA-OAEP" }, pubKey, rawAes);
-    
-    // Упаковываем в строку
-    return "MIL:" + btoa(JSON.stringify({
-      i: btoa(String.fromCharCode(...iv)),
-      k: btoa(String.fromCharCode(...new Uint8Array(encAes))),
-      d: btoa(String.fromCharCode(...new Uint8Array(cipher)))
-    }));
+    try {
+      const aesKey = await window.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
+      const iv = window.crypto.getRandomValues(new Uint8Array(12));
+      const cipher = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, aesKey, new TextEncoder().encode(text));
+      
+      const pubJwk = JSON.parse(atob(OTHER_PUB_KEY));
+      const pubKey = await window.crypto.subtle.importKey("jwk", pubJwk, { name: "RSA-OAEP", hash: "SHA-256" }, true, ["encrypt"]);
+      const rawAes = await window.crypto.subtle.exportKey("raw", aesKey);
+      const encAes = await window.crypto.subtle.encrypt({ name: "RSA-OAEP" }, pubKey, rawAes);
+      
+      return "🔒MIL:" + btoa(JSON.stringify({
+        i: btoa(String.fromCharCode(...iv)),
+        k: btoa(String.fromCharCode(...new Uint8Array(encAes))),
+        d: btoa(String.fromCharCode(...new Uint8Array(cipher)))
+      }));
+    } catch(e) { return text; }
   }
 
-  // 3. РАСШИФРОВКА
   async function decryptText(cipherText) {
-    if (!cipherText.startsWith("MIL:")) return cipherText;
+    if (!cipherText.startsWith("🔒MIL:")) return cipherText;
     try {
-      const p = JSON.parse(atob(cipherText.replace("MIL:", "")));
+      const p = JSON.parse(atob(cipherText.replace("🔒MIL:", "")));
       const iv = new Uint8Array(atob(p.i).split('').map(c=>c.charCodeAt(0)));
       const encAes = new Uint8Array(atob(p.k).split('').map(c=>c.charCodeAt(0)));
       const data = new Uint8Array(atob(p.d).split('').map(c=>c.charCodeAt(0)));
@@ -115,72 +365,199 @@
       const aesKey = await window.crypto.subtle.importKey("raw", rawAes, { name: "AES-GCM" }, false, ["decrypt"]);
       const dec = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, aesKey, data);
       return new TextDecoder().decode(dec);
-    } catch(e) {
-      return "[ОШИБКА: КЛЮЧ НЕ СОВПАДАЕТ]";
-    }
+    } catch(e) { return "[ОШИБКА ДЕШИФРОВКИ]"; }
   }
 
-  // 4. ОТПРАВКА
-  function toggleBurn() {
-    burnMode = !burnMode;
-    document.getElementById('burnBtn').classList.toggle('active', burnMode);
+  // ================= ОТПРАВКА / РЕНДЕР =================
+  function toggleSecret() {
+    isSecretMode = !isSecretMode;
+    document.getElementById('secretBtn').classList.toggle('active', isSecretMode);
   }
 
-  async function send() {
-    const input = document.getElementById('input');
+  async function sendMessage(e) {
+    if(e) e.preventDefault();
+    const input = document.getElementById('msgInput');
     const text = input.value.trim();
     if(!text) return;
-    input.value = '';
+    input.value = ''; input.style.height = 'auto';
     
-    const encrypted = await encryptText(text);
-    const payload = { oid: OTHER_ID, content: encrypted, is_secret: burnMode ? 1 : 0 };
+    let finalContent = text;
+    if(!IS_GROUP && OTHER_PUB_KEY) finalContent = await encryptText(text);
     
-    // Оптимистичный рендер (показываем сразу)
-    appendMsg({ id: 'tmp'+Date.now(), sender_id: ME_ID, content: text, is_secret: burnMode, timestamp: new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}) });
+    const tempId = 'tmp_' + Date.now();
+    appendMsg({ id: tempId, sender_id: ME_ID, content: text, timestamp: new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}), is_secret: isSecretMode, is_temp: true });
     
-    fetch('/send', {
-      method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
-      body: JSON.stringify(payload)
-    }).then(r=>r.json()).then(d => {
-      if(d.ok) { burnMode = false; document.getElementById('burnBtn').classList.remove('active'); }
-    });
+    const payload = IS_GROUP ? {gid: CHAT_ID, content: finalContent, is_secret: isSecretMode} : {oid: CHAT_ID, content: finalContent, is_secret: isSecretMode};
+    
+    try {
+      const res = await fetch(IS_GROUP ? '/send_group' : '/send', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if(data.ok) {
+        document.getElementById('msg-' + tempId)?.remove();
+        rendered.delete(tempId);
+        appendMsg(data.message);
+      }
+    } catch(err) {}
+    
+    if(isSecretMode) toggleSecret();
   }
 
-  // 5. РЕНДЕР
   async function appendMsg(m) {
     if(rendered.has(m.id)) return;
     rendered.add(m.id);
 
     let display = m.content;
-    if(m.id.toString().startsWith('tmp') === false) {
-       display = await decryptText(m.content);
-    }
+    if(!m.is_temp && m.msg_type === 'text') display = await decryptText(m.content);
 
+    const isMine = m.sender_id === ME_ID;
     const div = document.createElement('div');
-    div.className = `msg ${m.sender_id === ME_ID ? 'mine' : 'theirs'} ${m.is_secret ? 'secret' : ''}`;
-    div.innerHTML = `<div>${m.is_secret ? '🔥 ' : ''}${display}</div><div style="font-size:10px;margin-top:5px;text-align:right;">${m.timestamp}</div>`;
+    div.className = `msg-row ${isMine ? 'mine' : 'theirs'} ${m.is_secret ? 'secret' : ''}`;
+    div.id = 'msg-' + m.id;
     
-    if(m.burned) {
-       div.innerHTML = `<div style="color:#f00;font-style:italic;">[СООБЩЕНИЕ УНИЧТОЖЕНО]</div>`;
-    }
-
-    document.getElementById('msgs').appendChild(div);
-    document.getElementById('msgs').scrollTop = document.getElementById('msgs').scrollHeight;
+    const time = m.timestamp || new Date(m.created_at*1000).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+    const readStatus = isMine ? (m.read_at > 0 ? '<span class="read-icon">✓✓</span>' : '<span style="opacity:0.5;">✓</span>') : '';
+    
+    div.innerHTML = `
+      <div class="bubble">
+        <div>${display.replace(/\n/g,'<br>')}</div>
+        <div class="msg-footer">${time} ${readStatus}</div>
+      </div>
+    `;
+    
+    const isBottom = msgsContainer.scrollHeight - msgsContainer.scrollTop - msgsContainer.clientHeight < 150;
+    msgsInner.appendChild(div);
+    if(isBottom) msgsContainer.scrollTop = msgsContainer.scrollHeight;
   }
 
-  // 6. ПОЛУЧЕНИЕ
-  async function poll() {
-    if(!OTHER_ID) return;
-    fetch('/poll/' + OTHER_ID).then(r=>r.json()).then(d => {
-      if(d.ok) d.messages.forEach(appendMsg);
+  // ================= СЕТЬ =================
+  async function loadHistory() {
+    if(!CHAT_ID) return;
+    try {
+      const res = await fetch(IS_GROUP ? '/poll_group/' + CHAT_ID : '/poll/' + CHAT_ID);
+      const data = await res.json();
+      if (data.ok) data.messages.forEach(appendMsg);
+    } catch(e) {}
+  }
+
+  if (CHAT_ID) {
+    initCrypto().then(() => {
+      loadHistory();
+      
+      // Мгновенная доставка (SSE)
+      const es = new EventSource('/stream');
+      es.addEventListener('new_message', e => {
+        const m = JSON.parse(e.data);
+        if ((!IS_GROUP && (m.sender_id === CHAT_ID || m.receiver_id === CHAT_ID)) || (IS_GROUP && m.receiver_id === -CHAT_ID)) {
+          appendMsg(m);
+        }
+      });
+      
+      // Резервная проверка каждые 3 секунды
+      setInterval(() => { if(!document.hidden) loadHistory(); }, 3000);
     });
   }
 
-  // ЗАПУСК
-  initCrypto().then(() => {
-    if(OTHER_ID) { poll(); setInterval(poll, 2000); }
+  // ================= ПОИСК / ПРОФИЛЬ =================
+  let searchTimer;
+  async function searchUsers(q) {
+    clearTimeout(searchTimer);
+    const resBox = document.getElementById('searchResults');
+    const listBox = document.getElementById('chatList');
+    if(!q.trim()) { resBox.style.display = 'none'; listBox.style.display = 'block'; return; }
+    
+    searchTimer = setTimeout(async () => {
+      listBox.style.display = 'none'; resBox.style.display = 'block';
+      resBox.innerHTML = '<div style="color:var(--text-muted); font-size:13px; text-align:center;">Поиск...</div>';
+      try {
+        const r = await fetch('/api/search_users?q=' + encodeURIComponent(q));
+        const d = await r.json();
+        if(d.ok && d.users.length) {
+          resBox.innerHTML = d.users.map(u => `
+            <a href="/chat?u=${u.id}" class="chat-item" style="background: rgba(255,255,255,0.02);">
+              <div class="avatar" style="width:40px; height:40px;">${u.name[0].toUpperCase()}</div>
+              <div><div style="font-weight:600;">${u.name}</div><div style="font-size:12px; color:var(--text-muted);">@${u.username}</div></div>
+            </a>
+          `).join('');
+        } else {
+          resBox.innerHTML = '<div style="color:var(--text-muted); font-size:13px; text-align:center;">Никого не найдено</div>';
+        }
+      } catch(e) {}
+    }, 400);
+  }
+
+  async function saveProfile() {
+    const username = document.getElementById('profUsername').value;
+    const name = document.getElementById('profName').value;
+    const res = await fetch('/update_settings', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username, name}) });
+    const d = await res.json();
+    if(d.ok) location.reload(); else alert(d.error);
+  }
+
+  // ================= WEBRTC ЗВОНКИ =================
+  let pc, localStream, isMuted = false;
+  const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+  const unmuteBtn = document.getElementById('unmuteBtn');
+
+  async function startCall(video) {
+    if(!CHAT_ID || IS_GROUP) return;
+    document.getElementById('callOverlay').classList.add('show');
+    document.getElementById('localVideo').style.display = video ? 'block' : 'none';
+    
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+      if(video) document.getElementById('localVideo').srcObject = localStream;
+      
+      pc = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      
+      pc.onicecandidate = e => { if(e.candidate) sendCallSignal('ice', e.candidate); };
+      pc.ontrack = e => {
+        const remote = document.getElementById('remoteVideo');
+        remote.srcObject = e.streams[0];
+        remote.play().catch(() => { unmuteBtn.style.display = 'block'; });
+      };
+      
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      sendCallSignal('offer', offer);
+    } catch(e) { alert('Нет доступа к камере'); endCall(); }
+  }
+
+  function sendCallSignal(type, payload) {
+    fetch('/call_signal', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: CHAT_ID, type, payload}) });
+  }
+
+  const esGlobal = new EventSource('/stream');
+  esGlobal.addEventListener('call_signal', async e => {
+    const d = JSON.parse(e.data);
+    if(d.type === 'offer') {
+      if(!confirm('Входящий звонок. Принять?')) return;
+      document.getElementById('callOverlay').classList.add('show');
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+      document.getElementById('localVideo').srcObject = localStream;
+      
+      pc = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      pc.onicecandidate = ev => { if(ev.candidate) sendCallSignal('ice', ev.candidate); };
+      pc.ontrack = ev => {
+        const remote = document.getElementById('remoteVideo');
+        remote.srcObject = ev.streams[0];
+        remote.play().catch(() => { unmuteBtn.style.display = 'block'; });
+      };
+      
+      await pc.setRemoteDescription(new RTCSessionDescription(d.payload));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      sendCallSignal('answer', answer);
+    } else if(d.type === 'answer' && pc) { await pc.setRemoteDescription(new RTCSessionDescription(d.payload)); }
+    else if(d.type === 'ice' && pc) { await pc.addIceCandidate(new RTCIceCandidate(d.payload)); }
   });
 
+  unmuteBtn.addEventListener('click', () => { document.getElementById('remoteVideo').play(); unmuteBtn.style.display = 'none'; });
+  function toggleMute() { if(!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach(t => t.enabled = !isMuted); document.getElementById('muteBtn').classList.toggle('active', isMuted); }
+  function endCall() { if(pc) pc.close(); if(localStream) localStream.getTracks().forEach(t => t.stop()); document.getElementById('callOverlay').classList.remove('show'); }
 </script>
 </body>
 </html>
