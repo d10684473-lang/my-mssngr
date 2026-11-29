@@ -359,7 +359,7 @@
     try {
       const res = await fetch('/send', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
       const data = await res.json();
-      if(data.ok) renderMsg(data.message);
+  if(data.ok) { data.message._plain = text; renderMsg(data.message); }
     } catch(err) {}
   }
 
@@ -367,8 +367,8 @@
     if(rendered.has(m.id)) return;
     rendered.add(m.id);
 
-    let displayContent = await decryptTxt(m.content);
-    const isMine = m.sender_id === ME_ID;
+  const isMine = m.sender_id === ME_ID;
+let displayContent = isMine ? (m._plain || '🔒 Зашифровано') : await decryptTxt(m.content);
     const div = document.createElement('div');
     div.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
     div.id = 'msg-' + m.id;
