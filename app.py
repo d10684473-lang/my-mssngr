@@ -18,7 +18,6 @@ app.secret_key = os.environ.get('SECRET_KEY', 'super-secure-ramplez-2026')
 
 # ===================== НАСТРОЙКА БАЗЫ ДАННЫХ =====================
 _db_url = os.environ.get('DATABASE_URL', 'sqlite:///ramplez.db?timeout=30')
-
 if _db_url.startswith('postgres://'): 
     _db_url = _db_url.replace('postgres://', 'postgresql+psycopg://', 1)
 elif _db_url.startswith('postgresql://'):
@@ -66,17 +65,31 @@ class Message(db.Model):
     timestamp = db.Column(db.String(10), default='')
     created_at = db.Column(db.Float, default=0.0, index=True)
     read_at = db.Column(db.Float, default=0.0)
+    # Новые колонки для удаления
+    deleted_by_sender = db.Column(db.Boolean, default=False)
+    deleted_by_receiver = db.Column(db.Boolean, default=False)
 
+# ===================== ИНИЦИАЛИЗАЦИЯ И МИГРАЦИЯ =====================
 with app.app_context():
     try:
         db.session.rollback()
         db.create_all()
-        if 'sqlite' in str(db.engine.url):
-            insp = inspect(db.engine)
-            if 'user' in insp.get_table_names():
-                cols = [c['name'] for c in insp.get_columns('user')]
-                if 'public_key' not in cols:
-                    db.session.execute(text('ALTER TABLE "user" ADD COLUMN public_key TEXT DEFAULT ""'))
+        
+        insp = inspect(db.engine)
+        # Миграция для user
+        if 'user' in insp.get_table_names():
+            cols = [c['name'] for c in insp.get_columns('user')]
+            if 'public_key' not in cols:
+                db.session.execute(text('ALTER TABLE "user" ADD COLUMN public_key TEXT DEFAULT ""'))
+                
+        # Миграция для message (добавляем колонки удаления)
+        if 'message' in insp.get_table_names():
+            msg_cols = [c['name'] for c in insp.get_columns('message')]
+            if 'deleted_by_sender' not in msg_cols:
+                db.session.execute(text('ALTER TABLE message ADD COLUMN deleted_by_sender BOOLEAN DEFAULT FALSE'))
+            if 'deleted_by_receiver' not in msg_cols:
+                db.session.execute(text('ALTER TABLE message ADD COLUMN deleted_by_receiver BOOLEAN DEFAULT FALSE'))
+                
         db.session.commit()
     except Exception as e:
         db.session.rollback()
@@ -109,13 +122,14 @@ def serialize_msg(m):
     return data
 
 def _build_convs(me):
-    sent = {r[0] for r in db.session.query(Message.receiver_id).filter(Message.sender_id == me.id, Message.receiver_id > 0).distinct()}
-    recv = {r[0] for r in db.session.query(Message.sender_id).filter(Message.receiver_id == me.id).distinct()}
+    # Ищем только те сообщения, которые НЕ удалены у меня
+    sent = {r[0] for r in db.session.query(Message.receiver_id).filter(Message.sender_id == me.id, Message.receiver_id > 0, Message.deleted_by_sender == False).distinct()}
+    recv = {r[0] for r in db.session.query(Message.sender_id).filter(Message.receiver_id == me.id, Message.deleted_by_receiver == False).distinct()}
     uids = list(sent | recv)
     users = User.query.filter(User.id.in_(uids)).all() if uids else []
     convs = []
     for u in users:
-        unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0).count()
+        unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0, deleted_by_receiver=False).count()
         convs.append({'type': 'user', 'id': u.id, 'title': u.name or u.username, 'avatar': u.avatar, 'online': is_online(u), 'unread': unread})
     convs.sort(key=lambda c: (-c['unread'], not c['online'], c['title'].lower()))
     return convs
@@ -181,7 +195,6 @@ def api_convs():
     me = db.session.get(User, session['uid'])
     return jsonify({'ok': True, 'conversations': _build_convs(me)})
 
-# ИСПРАВЛЕННЫЙ РОУТ СОХРАНЕНИЯ ПРОФИЛЯ
 @app.route('/update_settings', methods=['POST'])
 def update_settings():
     if 'uid' not in session: return jsonify({'ok': False, 'error': 'auth'}), 401
@@ -217,11 +230,67 @@ def poll(oid):
     me = db.session.get(User, uid)
     if me: me.last_seen = now; db.session.commit()
     
-    Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0).update({'read_at': now})
+    # Помечаем прочитанными только те, что не удалены
+    Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0, deleted_by_receiver=False).update({'read_at': now})
     db.session.commit()
     
-    msgs = Message.query.filter(((Message.sender_id == uid) & (Message.receiver_id == oid)) | ((Message.sender_id == oid) & (Message.receiver_id == uid))).order_by(Message.id.asc()).all()
+    # Выдаем сообщения, которые не удалены у меня
+    msgs = Message.query.filter(
+        or_(
+            (Message.sender_id == uid) & (Message.receiver_id == oid) & (Message.deleted_by_sender == False),
+            (Message.sender_id == oid) & (Message.receiver_id == uid) & (Message.deleted_by_receiver == False)
+        )
+    ).order_by(Message.id.asc()).all()
     return jsonify({'ok': True, 'messages': [serialize_msg(m) for m in msgs]})
+
+# ===================== УДАЛЕНИЕ =====================
+@app.route('/api/delete_message', methods=['POST'])
+def delete_message():
+    if 'uid' not in session: return jsonify({'ok': False}), 401
+    data = request.json or {}
+    msg_id = data.get('msg_id')
+    mode = data.get('mode') # 'me' или 'all'
+    
+    msg = db.session.get(Message, msg_id)
+    if not msg: return jsonify({'ok': False, 'error': 'Сообщение не найдено'})
+    
+    try:
+        if mode == 'all' and msg.sender_id == session['uid']:
+            msg.msg_type = 'deleted'
+            msg.content = 'Сообщение удалено'
+        else:
+            if msg.sender_id == session['uid']:
+                msg.deleted_by_sender = True
+            else:
+                msg.deleted_by_receiver = True
+        db.session.commit()
+        return jsonify({'ok': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'ok': False, 'error': str(e)}), 500
+
+@app.route('/api/delete_chat', methods=['POST'])
+def delete_chat():
+    if 'uid' not in session: return jsonify({'ok': False}), 401
+    oid = request.json.get('oid')
+    if not oid: return jsonify({'ok': False})
+    
+    try:
+        # Скрываем все сообщения с этим пользователем для меня
+        msgs = Message.query.filter(
+            or_(
+                (Message.sender_id == session['uid']) & (Message.receiver_id == oid),
+                (Message.sender_id == oid) & (Message.receiver_id == session['uid'])
+            )
+        ).all()
+        for m in msgs:
+            if m.sender_id == session['uid']: m.deleted_by_sender = True
+            else: m.deleted_by_receiver = True
+        db.session.commit()
+        return jsonify({'ok': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'ok': False, 'error': str(e)}), 500
 
 @app.route('/upload', methods=['POST'])
 def upload():
