@@ -228,8 +228,14 @@
   {% else %}
   <div style="margin: auto; text-align: center;">
     <h1 style="font-size: 50px; margin-bottom: 10px;">💬</h1>
-    <h2 style="font-weight: 700;">Добро пожаловать</h2>
-    <p style="color: var(--text-muted); margin-top: 10px;">Выберите чат слева</p>
+    <h2 style="font-weight: 700;">Привет, {{ me.name }}!</h2>
+    <p style="color: var(--text-muted); margin-top: 10px;">
+      {% if conversations %}
+        Выберите чат слева, чтобы начать общение.
+      {% else %}
+        У вас пока нет чатов.<br>Найдите друга через поиск слева и напишите ему!
+      {% endif %}
+    </p>
   </div>
   {% endif %}
 </div>
