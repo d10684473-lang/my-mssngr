@@ -35,7 +35,7 @@
   .search-bar { padding: 15px; }
   .search-input { width: 100%; padding: 12px; background: rgba(128, 128, 128, 0.1); border: 1px solid var(--border); border-radius: 10px; color: var(--text-main); outline: none; }
   .chat-list { flex: 1; overflow-y: auto; padding: 10px; }
-  .chat-item { display: flex; gap: 12px; padding: 12px; border-radius: 12px; text-decoration: none; color: var(--text-main); cursor: pointer; margin-bottom: 4px; transition: 0.2s; }
+  .chat-item { display: flex; gap: 12px; padding: 12px; border-radius: 12px; text-decoration: none; color: var(--text-main); cursor: pointer; margin-bottom: 4px; transition: 0.2s; user-select: none; }
   .chat-item:hover { background: rgba(128, 128, 128, 0.1); }
   .chat-item.active { background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); }
   .chat-info { flex: 1; min-width: 0; }
@@ -55,7 +55,7 @@
   .messages-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
   .messages-inner { max-width: 900px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 12px; }
   
-  .msg-row { display: flex; flex-direction: column; max-width: 80%; animation: slideIn 0.2s ease-out; position: relative; }
+  .msg-row { display: flex; flex-direction: column; max-width: 80%; animation: slideIn 0.2s ease-out; position: relative; user-select: none; }
   .msg-row.mine { align-self: flex-end; align-items: flex-end; }
   .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
   @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -73,6 +73,12 @@
   .action-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 6px; border-radius: 8px; font-size: 18px; transition: 0.2s; }
   .action-btn:hover { color: var(--text-main); background: rgba(128, 128, 128, 0.2); }
   .send-btn { background: var(--accent); border: none; color: #fff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+
+  /* Стили для контекстного меню */
+  .ctx-menu { display: none; position: fixed; background: var(--panel-bg); border: 1px solid var(--border); border-radius: 10px; padding: 5px; z-index: 10000; box-shadow: 0 5px 20px rgba(0,0,0,0.4); flex-direction: column; min-width: 160px; backdrop-filter: blur(20px); }
+  .ctx-item { padding: 10px 15px; cursor: pointer; border-radius: 5px; font-size: 14px; transition: 0.2s; color: var(--text-main); }
+  .ctx-item:hover { background: rgba(128, 128, 128, 0.2); }
+  .ctx-danger { color: #ef4444 !important; }
 
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; opacity: 0; transition: 0.3s; }
   .modal.show { display: flex; opacity: 1; }
@@ -190,6 +196,13 @@
   {% endif %}
 </div>
 
+<!-- КОНТЕКСТНОЕ МЕНЮ -->
+<div class="ctx-menu" id="ctxMenu">
+  <div class="ctx-item" id="ctxDeleteMe" onclick="doDelete('me')">Удалить у себя</div>
+  <div class="ctx-item ctx-danger" id="ctxDeleteAll" onclick="doDelete('all')">Удалить у всех</div>
+  <div class="ctx-item ctx-danger" id="ctxDeleteChat" onclick="doDeleteChat()">Удалить чат</div>
+</div>
+
 <div class="modal" id="profileModal">
   <div class="modal-card">
     <h2 class="modal-title">Профиль</h2>
@@ -241,33 +254,130 @@
     localStorage.setItem('theme', newTheme);
   }
 
+  // --- СИСТЕМА КОНТЕКСТНОГО МЕНЮ ---
+  let currentCtxTarget = null;
+  let longPressTimer;
+
+  function showCtxMenu(x, y, type, targetId, isMine) {
+    const menu = document.getElementById('ctxMenu');
+    menu.style.display = 'flex';
+    
+    // Чтобы меню не уходило за экран
+    const menuW = 160, menuH = 120;
+    if (x + menuW > window.innerWidth) x -= menuW;
+    if (y + menuH > window.innerHeight) y -= menuH;
+    
+    menu.style.left = x + 'px';
+    menu.style.top = y + 'px';
+    currentCtxTarget = { type, targetId, isMine };
+
+    const delMe = document.getElementById('ctxDeleteMe');
+    const delAll = document.getElementById('ctxDeleteAll');
+    const delChat = document.getElementById('ctxDeleteChat');
+
+    if (type === 'msg') {
+        delMe.style.display = 'block';
+        delAll.style.display = isMine ? 'block' : 'none';
+        delChat.style.display = 'none';
+    } else if (type === 'chat') {
+        delMe.style.display = 'none';
+        delAll.style.display = 'none';
+        delChat.style.display = 'block';
+    }
+  }
+
+  function hideCtxMenu() { document.getElementById('ctxMenu').style.display = 'none'; }
+  document.addEventListener('click', (e) => { if (!e.target.closest('.ctx-menu')) hideCtxMenu(); });
+
+  // ПКМ и Зажатие на сообщениях
+  inner.addEventListener('contextmenu', e => {
+    const row = e.target.closest('.msg-row');
+    if (!row || row.querySelector('.deleted-msg')) return;
+    e.preventDefault();
+    const isMine = row.classList.contains('mine');
+    const msgId = parseInt(row.id.replace('msg-', ''));
+    showCtxMenu(e.clientX, e.clientY, 'msg', msgId, isMine);
+  });
+  inner.addEventListener('touchstart', e => {
+    const row = e.target.closest('.msg-row');
+    if (!row || row.querySelector('.deleted-msg')) return;
+    longPressTimer = setTimeout(() => {
+      const isMine = row.classList.contains('mine');
+      const msgId = parseInt(row.id.replace('msg-', ''));
+      showCtxMenu(e.touches[0].clientX, e.touches[0].clientY, 'msg', msgId, isMine);
+    }, 500);
+  });
+  inner.addEventListener('touchend', () => clearTimeout(longPressTimer));
+  inner.addEventListener('touchmove', () => clearTimeout(longPressTimer));
+
+  // ПКМ и Зажатие на чатах
+  document.getElementById('chatList').addEventListener('contextmenu', e => {
+    const item = e.target.closest('.chat-item');
+    if (!item) return;
+    e.preventDefault();
+    const url = new URL(item.href);
+    const oid = parseInt(url.searchParams.get('u'));
+    showCtxMenu(e.clientX, e.clientY, 'chat', oid, false);
+  });
+  document.getElementById('chatList').addEventListener('touchstart', e => {
+    const item = e.target.closest('.chat-item');
+    if (!item) return;
+    longPressTimer = setTimeout(() => {
+      const url = new URL(item.href);
+      const oid = parseInt(url.searchParams.get('u'));
+      showCtxMenu(e.touches[0].clientX, e.touches[0].clientY, 'chat', oid, false);
+    }, 500);
+  });
+  document.getElementById('chatList').addEventListener('touchend', () => clearTimeout(longPressTimer));
+  document.getElementById('chatList').addEventListener('touchmove', () => clearTimeout(longPressTimer));
+
+  // --- ЛОГИКА УДАЛЕНИЯ ---
+  async function doDelete(mode) {
+    hideCtxMenu();
+    if (!currentCtxTarget || currentCtxTarget.type !== 'msg') return;
+    const res = await fetch('/api/delete_message', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ msg_id: currentCtxTarget.targetId, mode: mode })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      const el = document.getElementById('msg-' + currentCtxTarget.targetId);
+      if (el) {
+        if (mode === 'all') {
+          el.querySelector('.bubble').innerHTML = `<div class="deleted-msg" style="opacity:0.6; font-style:italic;">🚫 Сообщение удалено</div><div class="msg-footer"></div>`;
+        } else {
+          el.remove();
+        }
+      }
+    }
+  }
+
+  async function doDeleteChat() {
+    hideCtxMenu();
+    if (!currentCtxTarget || currentCtxTarget.type !== 'chat') return;
+    const res = await fetch('/api/delete_chat', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ oid: currentCtxTarget.targetId })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      fetchConversations();
+      if (CHAT_ID === currentCtxTarget.targetId) window.location.href = '/chat';
+    }
+  }
+
+  // --- ОСТАЛЬНОЙ КОД ---
   async function saveProfile(btn) {
     btn.textContent = 'Сохранение...';
     btn.disabled = true;
-
     const payload = { name: document.getElementById('profName').value };
     if(newAvatarBase64) payload.avatar = newAvatarBase64;
-    
     try {
-      const res = await fetch('/update_settings', { 
-        method: 'POST', 
-        headers: {'Content-Type': 'application/json'}, 
-        body: JSON.stringify(payload) 
-      });
+      const res = await fetch('/update_settings', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
       const data = await res.json();
-      
-      if (data.ok) {
-        setTimeout(() => location.reload(), 500);
-      } else {
-        alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
-        btn.textContent = 'Сохранить';
-        btn.disabled = false;
-      }
-    } catch(e) {
-      alert('Ошибка сети. Проверьте интернет.');
-      btn.textContent = 'Сохранить';
-      btn.disabled = false;
-    }
+      if (data.ok) setTimeout(() => location.reload(), 500);
+      else { alert('Ошибка: ' + data.error); btn.textContent = 'Сохранить'; btn.disabled = false; }
+    } catch(e) { alert('Ошибка сети'); btn.textContent = 'Сохранить'; btn.disabled = false; }
   }
 
   function processAvatar(input) {
@@ -284,7 +394,6 @@
         canvas.width = w; canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
         newAvatarBase64 = canvas.toDataURL('image/jpeg', 0.8);
-        
         const prev = document.getElementById('avatarPreview');
         prev.src = newAvatarBase64;
         prev.style.display = 'block';
@@ -295,24 +404,20 @@
     reader.readAsDataURL(input.files[0]);
   }
 
-  // ОТПРАВКА СООБЩЕНИЙ (БЕЗ ШИФРОВКИ)
   async function sendMessage(e) {
     if(e) e.preventDefault();
     const input = document.getElementById('msgInput');
     const text = input.value.trim();
     if(!text) return;
-    
     const payload = { oid: CHAT_ID, content: text, type: 'text' };
     input.value = ''; input.style.height = 'auto';
-    
     try {
       const res = await fetch('/send', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
       const data = await res.json();
       if(data.ok) renderMsg(data.message);
-    } catch(err) { console.error(err); }
+    } catch(err) {}
   }
 
-  // РЕНДЕР СООБЩЕНИЙ (БЕЗ ШИФРОВКИ)
   async function renderMsg(m) {
     if(rendered.has(m.id)) return;
     rendered.add(m.id);
@@ -325,18 +430,16 @@
     const time = m.timestamp || new Date(m.created_at*1000).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
     const readStatus = isMine ? (m.read_at > 0 ? '<span class="read-icon">✓✓</span>' : '<span>✓</span>') : '';
     
-    // Если это старые сообщения с замком, просто показываем текст [Зашифровано]
     let bodyHtml = '';
-    let displayContent = m.content;
-    
-    // Чистим старые поломанные сообщения
-    if (displayContent.startsWith("🔒:")) displayContent = "🔒 [Архивное сообщение]";
-
-    if(m.msg_type === 'image') bodyHtml += `<img src="${displayContent}" style="max-width:100%;border-radius:10px;margin-bottom:5px;cursor:pointer;" onclick="window.open('${displayContent}')">`;
-    else bodyHtml += `<div>${displayContent.replace(/\n/g,'<br>')}</div>`;
+    if (m.msg_type === 'deleted') {
+      bodyHtml = `<div class="deleted-msg" style="opacity:0.6; font-style:italic;">🚫 Сообщение удалено</div>`;
+    } else if(m.msg_type === 'image') {
+      bodyHtml = `<img src="${m.content}" style="max-width:100%;border-radius:10px;margin-bottom:5px;cursor:pointer;" onclick="window.open('${m.content}')">`;
+    } else {
+      bodyHtml = `<div>${m.content.replace(/\n/g,'<br>')}</div>`;
+    }
 
     div.innerHTML = `<div class="bubble">${bodyHtml}<div class="msg-footer">${time} ${readStatus}</div></div>`;
-    
     inner.appendChild(div);
     container.scrollTop = container.scrollHeight;
   }
@@ -383,7 +486,6 @@
     if(data.ok) data.messages.forEach(renderMsg);
   }
 
-  // ЗВОНКИ
   let pc = null, localStream = null, currentCallTarget = null, isMuted = false;
   const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
   const unmuteBtn = document.getElementById('unmuteBtn');
@@ -393,21 +495,17 @@
     currentCallTarget = CHAT_ID;
     document.getElementById('callOverlay').classList.add('show');
     document.getElementById('localVideo').style.display = video ? 'block' : 'none';
-    
     try {
       localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
       if(video) document.getElementById('localVideo').srcObject = localStream;
-      
       pc = new RTCPeerConnection(rtcConfig);
       localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-      
       pc.onicecandidate = e => { if(e.candidate) sendSignal('ice', e.candidate); };
       pc.ontrack = e => {
         const remote = document.getElementById('remoteVideo');
         remote.srcObject = e.streams[0];
         remote.play().catch(() => { unmuteBtn.style.display = 'block'; });
       };
-      
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       sendSignal('offer', offer);
@@ -423,7 +521,6 @@
       const res = await fetch('/get_call_signal');
       const data = await res.json();
       if(!data.ok || !data.signals.length) return;
-
       data.signals.forEach(async sig => {
         if(sig.type === 'offer') {
           if(!confirm('Входящий звонок. Принять?')) return;
@@ -431,7 +528,6 @@
           document.getElementById('callOverlay').classList.add('show');
           localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
           document.getElementById('localVideo').srcObject = localStream;
-          
           pc = new RTCPeerConnection(rtcConfig);
           localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
           pc.onicecandidate = e => { if(e.candidate) sendSignal('ice', e.candidate); };
@@ -440,7 +536,6 @@
             remote.srcObject = e.streams[0];
             remote.play().catch(() => { unmuteBtn.style.display = 'block'; });
           };
-          
           await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
@@ -456,11 +551,9 @@
   function toggleMute() { if(!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach(t => t.enabled = !isMuted); document.getElementById('muteBtn').classList.toggle('active', isMuted); }
   function endCall() { if(pc) pc.close(); if(localStream) localStream.getTracks().forEach(t => t.stop()); document.getElementById('callOverlay').classList.remove('show'); }
 
-  // ИНИЦИАЛИЗАЦИЯ БЕЗ КРИПТОГРАФИИ
   fetchConversations();
   setInterval(fetchConversations, 2000);
   setInterval(checkSignals, 2000); 
-  
   if(CHAT_ID) {
     loadHistory();
     setInterval(() => { if(!document.hidden) loadHistory(); }, 2000);
