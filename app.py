@@ -141,9 +141,14 @@ def _build_convs(me):
 
         # 3. Объединяем списки
         all_uids = list(msg_uids | set(chat_map.keys()))
-        convs = []
         
+        # ОТЛАДКА: Выведет в логи Render, сколько чатов найдено
+        print(f"DEBUG: User {me.id} (@{me.username}) - Found {len(all_uids)} total uids. Msg uids: {len(msg_uids)}, Chat table: {len(chats)}")
+        
+        convs = []
         for uid in all_uids:
+            if uid == me.id: continue # Не показываем себя
+            
             c = chat_map.get(uid)
             # Если чат скрыт (удален) мной - пропускаем
             if c:
