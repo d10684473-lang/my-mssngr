@@ -11,24 +11,20 @@
     --bg: #0a0a0c; --sidebar-bg: rgba(20, 20, 25, 0.8); --panel-bg: rgba(30, 30, 35, 0.9);
     --border: rgba(255, 255, 255, 0.08); --text-main: #f8fafc; --text-muted: #94a3b8;
     --accent: #6366f1; --msg-mine: linear-gradient(135deg, #6366f1, #8b5cf6); --msg-theirs: #1e1e24;
-    --logo-color: #3C6C73;
   }
   html.light {
     --bg: #f8fafc; --sidebar-bg: rgba(255, 255, 255, 0.9); --panel-bg: rgba(255, 255, 255, 1);
     --border: rgba(0, 0, 0, 0.1); --text-main: #0f172a; --text-muted: #64748b;
     --accent: #3b82f6; --msg-mine: linear-gradient(135deg, #3b82f6, #2563eb); --msg-theirs: #e2e8f0;
-    --logo-color: #3C6C73;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
   body { background: var(--bg); color: var(--text-main); height: 100dvh; display: flex; overflow: hidden; transition: background 0.3s; }
   ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
   
-  /* САЙДБАР */
   .sidebar { width: 340px; background: var(--sidebar-bg); backdrop-filter: blur(30px); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; z-index: 20; }
   .side-header { padding: 20px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
   
-  /* ТОЧНЫЙ ЛОГОТИП */
   .logo-img { height: 32px; object-fit: contain; }
 
   .me-panel { padding: 15px 20px; display: flex; align-items: center; gap: 12px; cursor: pointer; border-bottom: 1px solid var(--border); transition: 0.2s; }
@@ -47,7 +43,6 @@
   .chat-sub { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .unread-badge { background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 6px; border-radius: 10px; }
 
-  /* ОСНОВНОЙ ЧАТ */
   .main-panel { flex: 1; display: flex; flex-direction: column; position: relative; }
   .chat-header { padding: 15px 20px; background: var(--sidebar-bg); backdrop-filter: blur(30px); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 15px; z-index: 10; }
   .chat-title { font-size: 18px; font-weight: 700; }
@@ -72,7 +67,6 @@
   .msg-footer { display: flex; align-items: center; justify-content: flex-end; gap: 5px; font-size: 11px; margin-top: 6px; opacity: 0.7; }
   .read-icon { color: #10b981; font-weight: bold; }
 
-  /* ВВОД */
   .composer { padding: 15px 20px; background: var(--sidebar-bg); backdrop-filter: blur(30px); border-top: 1px solid var(--border); z-index: 10; }
   .composer-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: flex-end; gap: 10px; background: rgba(128, 128, 128, 0.1); border: 1px solid var(--border); padding: 8px 12px; border-radius: 20px; }
   .composer textarea { flex: 1; background: transparent; border: none; color: var(--text-main); font-size: 15px; resize: none; max-height: 120px; padding: 8px 0; outline: none; }
@@ -80,25 +74,22 @@
   .action-btn:hover { color: var(--text-main); background: rgba(128, 128, 128, 0.2); }
   .send-btn { background: var(--accent); border: none; color: #fff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; }
 
-  /* МОДАЛКИ */
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; opacity: 0; transition: 0.3s; }
   .modal.show { display: flex; opacity: 1; }
   .modal-card { background: var(--panel-bg); border: 1px solid var(--border); width: 100%; max-width: 400px; border-radius: 24px; padding: 25px; display: flex; flex-direction: column; gap: 15px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
   .modal-title { font-size: 20px; font-weight: 800; text-align: center; }
-  .btn-primary { background: var(--accent); color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 15px; }
+  .btn-primary { background: var(--accent); color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 15px; transition: 0.2s; }
+  .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
   .btn-secondary { background: transparent; color: var(--text-main); border: 1px solid var(--border); padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 15px; text-align: center; text-decoration: none; }
 
-  /* ЗВОНКИ */
   .call-overlay { display: none; position: fixed; inset: 0; background: #000; z-index: 10000; flex-direction: column; }
   .call-overlay.show { display: flex; }
   .call-video-container { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   #remoteVideo { width: 100%; height: 100%; object-fit: cover; }
   #localVideo { position: absolute; top: 30px; right: 30px; width: 140px; height: 190px; object-fit: cover; border-radius: 20px; border: 2px solid var(--accent); z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-  
   .call-header { position: absolute; top: 40px; left: 0; right: 0; text-align: center; z-index: 10; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
   .call-header h2 { font-size: 32px; font-weight: 700; }
   .call-header p { color: #10b981; font-size: 16px; margin-top: 5px; font-weight: 500; }
-  
   .call-controls { position: absolute; bottom: 50px; left: 0; right: 0; display: flex; justify-content: center; gap: 30px; z-index: 10; }
   .call-btn { width: 70px; height: 70px; border-radius: 50%; border: none; font-size: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; transition: 0.2s; backdrop-filter: blur(10px); }
   .btn-mute { background: rgba(255,255,255,0.2); }
@@ -131,16 +122,19 @@
   document.documentElement.className = savedTheme;
 </script>
 
-<!-- САЙДБАР -->
 <div class="sidebar" id="sidebar">
   <div class="side-header">
-    <!-- SVG ЛОГОТИП, СОЗДАННЫЙ ПО ТВОЕЙ КАРТИНКЕ -->
     <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'><text x='0' y='45' font-family='Nunito, sans-serif' font-weight='800' font-size='46' fill='%233C6C73' letter-spacing='-2'>ramplez</text></svg>" class="logo-img" alt="ramplez">
     <button class="action-btn" onclick="toggleTheme()">🌓</button>
   </div>
   
   <div class="me-panel" onclick="document.getElementById('profileModal').classList.add('show')">
-    <div class="avatar">{{ me.name[0]|upper if me.name else '?' }}</div>
+    <!-- ИСПРАВЛЕНО: Теперь отображается аватарка, если она есть -->
+    {% if me.avatar %}
+      <img src="{{ me.avatar }}" class="avatar" alt="avatar">
+    {% else %}
+      <div class="avatar">{{ me.name[0]|upper if me.name else '?' }}</div>
+    {% endif %}
     <div style="flex: 1;">
       <div style="font-weight: 700; font-size: 15px;">{{ me.name }}</div>
       <div style="font-size: 12px; color: var(--text-muted);">@{{ me.username }}</div>
@@ -155,12 +149,18 @@
   <div class="chat-list" id="chatList"></div>
 </div>
 
-<!-- ОСНОВНОЙ ЧАТ -->
 <div class="main-panel" id="mainPanel">
   {% if mode and other %}
   <div class="chat-header">
     <a href="/chat" class="action-btn" style="text-decoration:none; color:var(--text-main);">←</a>
-    <div class="avatar">{{ other.name[0]|upper if other.name else '?' }}</div>
+    
+    <!-- ИСПРАВЛЕНО: Аватарка собеседника -->
+    {% if other.avatar %}
+      <img src="{{ other.avatar }}" class="avatar" alt="avatar">
+    {% else %}
+      <div class="avatar">{{ other.name[0]|upper if other.name else '?' }}</div>
+    {% endif %}
+    
     <div>
       <div class="chat-title">{{ other.name }}</div>
       <div class="chat-status">в сети</div>
@@ -192,24 +192,25 @@
   {% endif %}
 </div>
 
-<!-- ПРОФИЛЬ -->
 <div class="modal" id="profileModal">
   <div class="modal-card">
     <h2 class="modal-title">Профиль</h2>
     <div style="display:flex; align-items:center; justify-content:center; margin-bottom:10px;">
-        <img id="avatarPreview" class="avatar" style="width:80px; height:80px; border-radius:50%; object-fit:cover; display:{{ 'block' if me.avatar else 'none' }};" src="{{ me.avatar }}">
+        <img id="avatarPreview" class="avatar" style="width:80px; height:80px; border-radius:50%; object-fit:cover; display:{{ 'block' if me.avatar else 'none' }};" src="{{ me.avatar or '' }}">
         <div id="avatarPlaceholder" class="avatar" style="width:80px; height:80px; border-radius:50%; display:{{ 'none' if me.avatar else 'flex' }}; font-size:30px;">{{ me.name[0]|upper }}</div>
     </div>
     <input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="processAvatar(this)">
-    <button class="btn-secondary" onclick="document.getElementById('avatarInput').click()">📷 Загрузить фото</button>
+    <button type="button" class="btn-secondary" onclick="document.getElementById('avatarInput').click()">📷 Загрузить фото</button>
     <input type="text" id="profName" value="{{ me.name }}" placeholder="Имя" class="search-input">
-    <button class="btn-primary" onclick="saveProfile()">Сохранить</button>
+    
+    <!-- ИСПРАВЛЕНО: Добавлен type="button" и передача this для загрузки -->
+    <button type="button" class="btn-primary" id="saveBtn" onclick="saveProfile(this)">Сохранить</button>
+    
     <a href="/logout" class="btn-secondary" style="color: #ef4444; border-color: rgba(239,68,68,0.3);">Выйти</a>
-    <button class="btn-secondary" onclick="document.getElementById('profileModal').classList.remove('show')">Отмена</button>
+    <button type="button" class="btn-secondary" onclick="document.getElementById('profileModal').classList.remove('show')">Отмена</button>
   </div>
 </div>
 
-<!-- ЗВОНКИ (OVERLAY) -->
 <div class="call-overlay" id="callOverlay">
   <div class="call-video-container">
     <video id="remoteVideo" autoplay playsinline></video>
@@ -245,7 +246,64 @@
     localStorage.setItem('theme', newTheme);
   }
 
-  // ШИФРОВАНИЕ
+  // ИСПРАВЛЕНО: Функция сохранения профиля
+  async function saveProfile(btn) {
+    btn.textContent = 'Сохранение...';
+    btn.disabled = true;
+
+    const payload = { name: document.getElementById('profName').value };
+    if(newAvatarBase64) payload.avatar = newAvatarBase64;
+    
+    try {
+      const res = await fetch('/update_settings', { 
+        method: 'POST', 
+        headers: {'Content-Type': 'application/json'}, 
+        body: JSON.stringify(payload) 
+      });
+      const data = await res.json();
+      
+      if (data.ok) {
+        // Ждем полсекунды, чтобы база точно записала данные, и перезагружаем
+        setTimeout(() => location.reload(), 500);
+      } else {
+        alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+        btn.textContent = 'Сохранить';
+        btn.disabled = false;
+      }
+    } catch(e) {
+      alert('Ошибка сети. Проверьте интернет.');
+      btn.textContent = 'Сохранить';
+      btn.disabled = false;
+    }
+  }
+
+  // ИСПРАВЛЕНО: Обработка фото
+  function processAvatar(input) {
+    if(!input.files.length) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const max = 200;
+        let w = img.width, h = img.height;
+        if (w > h && w > max) { h = h * max / w; w = max; } 
+        else if (h > max) { w = w * max / h; h = max; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        newAvatarBase64 = canvas.toDataURL('image/jpeg', 0.8);
+        
+        const prev = document.getElementById('avatarPreview');
+        prev.src = newAvatarBase64;
+        prev.style.display = 'block';
+        document.getElementById('avatarPlaceholder').style.display = 'none';
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+
+  // КРИПТОГРАФИЯ
   async function initCrypto() {
     let priv = localStorage.getItem('ramplez_priv');
     let pub = localStorage.getItem('ramplez_pub');
@@ -286,7 +344,6 @@
     } catch { return "[Ошибка шифра]"; }
   }
 
-  // ОТПРАВКА
   async function sendMessage(e) {
     if(e) e.preventDefault();
     const input = document.getElementById('msgInput');
@@ -306,7 +363,6 @@
     } catch(err) {}
   }
 
-  // РЕНДЕР
   async function renderMsg(m) {
     if(rendered.has(m.id)) return;
     rendered.add(m.id);
@@ -341,7 +397,7 @@
     }
   }
 
-  // ОБНОВЛЕНИЕ СПИСКА ЧАТОВ
+  // ИСПРАВЛЕНО: Рендер списка чатов с аватарками
   async function fetchConversations() {
     try {
       const res = await fetch('/api/conversations');
@@ -353,7 +409,7 @@
           const chatList = document.getElementById('chatList');
           chatList.innerHTML = data.conversations.map(c => `
             <a href="/chat?u=${c.id}" class="chat-item ${CHAT_ID === c.id ? 'active' : ''}">
-              <div class="avatar ${c.online ? 'online' : ''}">${c.title[0].toUpperCase()}</div>
+              ${c.avatar ? `<img src="${c.avatar}" class="avatar ${c.online ? 'online' : ''}">` : `<div class="avatar ${c.online ? 'online' : ''}">${c.title[0].toUpperCase()}</div>`}
               <div class="chat-info">
                 <div class="chat-name">${c.title}</div>
                 <div class="chat-sub">${c.online ? 'В сети' : 'Не в сети'}</div>
@@ -373,7 +429,7 @@
     if(data.ok) data.messages.forEach(renderMsg);
   }
 
-  // ===================== WEBRTC ЗВОНКИ =====================
+  // ЗВОНКИ
   let pc = null, localStream = null, currentCallTarget = null, isMuted = false;
   const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
   const unmuteBtn = document.getElementById('unmuteBtn');
@@ -446,11 +502,10 @@
   function toggleMute() { if(!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach(t => t.enabled = !isMuted); document.getElementById('muteBtn').classList.toggle('active', isMuted); }
   function endCall() { if(pc) pc.close(); if(localStream) localStream.getTracks().forEach(t => t.stop()); document.getElementById('callOverlay').classList.remove('show'); }
 
-  // ЗАПУСК
   initCrypto().then(() => {
     fetchConversations();
     setInterval(fetchConversations, 2000);
-    setInterval(checkSignals, 2000); // Проверка входящих звонков
+    setInterval(checkSignals, 2000); 
     
     if(CHAT_ID) {
       loadHistory();
@@ -466,7 +521,12 @@
     const r = await fetch('/api/search_users?q=' + encodeURIComponent(q));
     const d = await r.json();
     if(d.ok) {
-      resBox.innerHTML = d.users.map(u => `<a href="/chat?u=${u.id}" class="chat-item" style="background:rgba(128,128,128,0.1)"><div class="avatar">${u.name[0].toUpperCase()}</div><div><div class="chat-name">${u.name}</div><div class="chat-sub">@${u.username}</div></div></a>`).join('');
+      resBox.innerHTML = d.users.map(u => `
+        <a href="/chat?u=${u.id}" class="chat-item" style="background:rgba(128,128,128,0.1)">
+          ${u.avatar ? `<img src="${u.avatar}" class="avatar">` : `<div class="avatar">${u.name[0].toUpperCase()}</div>`}
+          <div><div class="chat-name">${u.name}</div><div class="chat-sub">@${u.username}</div></div>
+        </a>
+      `).join('');
     }
   }
 </script>
