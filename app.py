@@ -122,22 +122,30 @@ def get_chat(u1, u2):
         )
     ).first()
 
+# ЖЕЛЕЗОБЕТОННАЯ СБОРКА КОНТАКТОВ
 def _build_convs(me):
     try:
+        if not me: return []
+        
+        # 1. Ищем всех, с кем есть переписка (даже старые сообщения)
         sent = {r[0] for r in db.session.query(Message.receiver_id).filter(Message.sender_id == me.id, Message.receiver_id > 0).distinct()}
         recv = {r[0] for r in db.session.query(Message.sender_id).filter(Message.receiver_id == me.id).distinct()}
         msg_uids = sent | recv
-        
+
+        # 2. Ищем всех, у кого есть запись в новой таблице Chat
         chats = Chat.query.filter(or_(Chat.user1_id == me.id, Chat.user2_id == me.id)).all()
         chat_map = {}
         for c in chats:
             other_id = c.user2_id if c.user1_id == me.id else c.user1_id
             chat_map[other_id] = c
 
+        # 3. Объединяем списки
         all_uids = list(msg_uids | set(chat_map.keys()))
         convs = []
+        
         for uid in all_uids:
             c = chat_map.get(uid)
+            # Если чат скрыт (удален) мной - пропускаем
             if c:
                 if c.user1_id == me.id and c.hidden_by_user1: continue
                 if c.user2_id == me.id and c.hidden_by_user2: continue
@@ -227,7 +235,6 @@ def user_profile(uid):
         'stats': {'media': media_count, 'groups': 0}
     })
 
-# НОВЫЙ РОУТ ДЛЯ ПОЛУЧЕНИЯ ВСЕХ ФОТО
 @app.route('/api/user_media/<int:uid>')
 def user_media(uid):
     if 'uid' not in session: return jsonify({'ok': False}), 401
@@ -283,7 +290,7 @@ def send():
         else: c.hidden_by_user2 = False
         
     msg = Message(sender_id=session['uid'], receiver_id=oid, msg_type=data.get('type', 'text'),
-                  content=data['content'], created_at=time.time()) # Убрали timestamp, будем брать created_at
+                  content=data['content'], created_at=time.time())
     db.session.add(msg)
     db.session.commit()
     return jsonify({'ok': True, 'message': serialize_msg(msg)})
