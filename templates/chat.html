@@ -556,7 +556,6 @@
     div.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
     div.id = 'msg-' + m.id;
     
-    // ИСПРАВЛЕНИЕ ВРЕМЕНИ: Берем created_at (Unix) и переводим в локальное время браузера
     const time = new Date(m.created_at * 1000).toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'});
     const readStatus = isMine ? (m.read_at > 0 ? '<span class="read-icon">✓✓</span>' : '<span>✓</span>') : '';
     
@@ -623,7 +622,7 @@
     }
   }
 
-  // ЗВОНКИ
+  // ЗВОНКИ (Обновленный сброс)
   let pc = null, localStream = null, currentCallTarget = null, isMuted = false;
   const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
@@ -637,8 +636,17 @@
       if(video) document.getElementById('localVideo').srcObject = localStream;
       pc = new RTCPeerConnection(rtcConfig);
       localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      
       pc.onicecandidate = e => { if(e.candidate) sendSignal('ice', e.candidate); };
       pc.ontrack = e => { document.getElementById('remoteVideo').srcObject = e.streams[0]; };
+      
+      // Если соединение прервалось - закрываем звонок
+      pc.onconnectionstatechange = () => {
+          if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+              endCall(true);
+          }
+      };
+
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       sendSignal('offer', offer);
@@ -661,8 +669,16 @@
           document.getElementById('localVideo').srcObject = localStream;
           pc = new RTCPeerConnection(rtcConfig);
           localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+          
           pc.onicecandidate = e => { if(e.candidate) sendSignal('ice', e.candidate); };
           pc.ontrack = e => { document.getElementById('remoteVideo').srcObject = e.streams[0]; };
+          
+          pc.onconnectionstatechange = () => {
+              if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+                  endCall(true);
+              }
+          };
+
           await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
@@ -670,12 +686,22 @@
         } 
         else if(sig.type === 'answer' && pc) { await pc.setRemoteDescription(new RTCSessionDescription(sig.payload)); }
         else if(sig.type === 'ice' && pc) { await pc.addIceCandidate(new RTCIceCandidate(sig.payload)); }
+        else if (sig.type === 'end') { endCall(true); } // Получен сигнал сброса от собеседника
       });
     } catch(e) {}
   }
 
   function toggleMute() { if(!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach(t => t.enabled = !isMuted); document.getElementById('muteBtn').classList.toggle('active', isMuted); }
-  function endCall() { if(pc) pc.close(); if(localStream) localStream.getTracks().forEach(t => t.stop()); document.getElementById('callOverlay').classList.remove('show'); }
+  
+  function endCall(isRemote = false) { 
+      if (!isRemote && currentCallTarget) {
+          sendSignal('end', {}); // Отправляем сигнал собеседнику
+      }
+      if(pc) { pc.close(); pc = null; } 
+      if(localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; } 
+      document.getElementById('callOverlay').classList.remove('show'); 
+      currentCallTarget = null;
+  }
 
   fetchConversations();
   setInterval(fetchConversations, 2000);
