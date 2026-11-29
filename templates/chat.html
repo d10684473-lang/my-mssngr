@@ -129,7 +129,6 @@
   </div>
   
   <div class="me-panel" onclick="document.getElementById('profileModal').classList.add('show')">
-    <!-- ИСПРАВЛЕНО: Теперь отображается аватарка, если она есть -->
     {% if me.avatar %}
       <img src="{{ me.avatar }}" class="avatar" alt="avatar">
     {% else %}
@@ -154,7 +153,6 @@
   <div class="chat-header">
     <a href="/chat" class="action-btn" style="text-decoration:none; color:var(--text-main);">←</a>
     
-    <!-- ИСПРАВЛЕНО: Аватарка собеседника -->
     {% if other.avatar %}
       <img src="{{ other.avatar }}" class="avatar" alt="avatar">
     {% else %}
@@ -203,7 +201,6 @@
     <button type="button" class="btn-secondary" onclick="document.getElementById('avatarInput').click()">📷 Загрузить фото</button>
     <input type="text" id="profName" value="{{ me.name }}" placeholder="Имя" class="search-input">
     
-    <!-- ИСПРАВЛЕНО: Добавлен type="button" и передача this для загрузки -->
     <button type="button" class="btn-primary" id="saveBtn" onclick="saveProfile(this)">Сохранить</button>
     
     <a href="/logout" class="btn-secondary" style="color: #ef4444; border-color: rgba(239,68,68,0.3);">Выйти</a>
@@ -230,9 +227,7 @@
 <script>
   const ME_ID = {{ me.id }};
   const CHAT_ID = {{ other.id if mode == 'personal' and other else 0 }};
-  const OTHER_PUB_KEY = "{{ other_key }}"; 
   
-  let myPrivateKey = null;
   let newAvatarBase64 = '';
   const rendered = new Set();
   const container = document.getElementById('msgsContainer');
@@ -246,7 +241,6 @@
     localStorage.setItem('theme', newTheme);
   }
 
-  // ИСПРАВЛЕНО: Функция сохранения профиля
   async function saveProfile(btn) {
     btn.textContent = 'Сохранение...';
     btn.disabled = true;
@@ -263,7 +257,6 @@
       const data = await res.json();
       
       if (data.ok) {
-        // Ждем полсекунды, чтобы база точно записала данные, и перезагружаем
         setTimeout(() => location.reload(), 500);
       } else {
         alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
@@ -277,7 +270,6 @@
     }
   }
 
-  // ИСПРАВЛЕНО: Обработка фото
   function processAvatar(input) {
     if(!input.files.length) return;
     const reader = new FileReader();
@@ -303,101 +295,29 @@
     reader.readAsDataURL(input.files[0]);
   }
 
-  // КРИПТОГРАФИЯ
-  async function initCrypto() {
-    let priv = localStorage.getItem('ramplez_priv');
-    let pub = localStorage.getItem('ramplez_pub');
-    if (!priv || !pub) {
-      const pair = await window.crypto.subtle.generateKey({ name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1,0,1]), hash: "SHA-256" }, true, ["encrypt", "decrypt"]);
-      priv = JSON.stringify(await window.crypto.subtle.exportKey("jwk", pair.privateKey));
-      pub = btoa(JSON.stringify(await window.crypto.subtle.exportKey("jwk", pair.publicKey)));
-      localStorage.setItem('ramplez_priv', priv); localStorage.setItem('ramplez_pub', pub);
-      await fetch('/api/save_pubkey', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ key: pub }) });
-    }
-    myPrivateKey = await window.crypto.subtle.importKey("jwk", JSON.parse(priv), { name: "RSA-OAEP", hash: "SHA-256" }, true, ["decrypt"]);
-  }
-
-  async function encryptTxt(t) {
-  if (!OTHER_PUB_KEY) return t;
-  try {
-    const aes = await window.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
-    const iv = window.crypto.getRandomValues(new Uint8Array(12));
-    const cipher = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, aes, new TextEncoder().encode(t));
-    const rawAes = await window.crypto.subtle.exportKey("raw", aes);
-    
-    // 1. Шифруем ключ для собеседника
-    const pubOther = await window.crypto.subtle.importKey("jwk", JSON.parse(atob(OTHER_PUB_KEY)), { name: "RSA-OAEP", hash: "SHA-256" }, true, ["encrypt"]);
-    const encAesOther = await window.crypto.subtle.encrypt({ name: "RSA-OAEP" }, pubOther, rawAes);
-    
-    // 2. Шифруем ключ для СЕБЯ (чтобы видеть свою историю)
-   async function decryptTxt(c) {
-  if (!c.startsWith("🔒:")) return c;
-  try {
-    const p = JSON.parse(atob(c.replace("🔒:", "")));
-    const iv = new Uint8Array(atob(p.i).split('').map(x=>x.charCodeAt(0)));
-    const data = new Uint8Array(atob(p.d).split('').map(x=>x.charCodeAt(0)));
-    
-    let raw = null;
-    try {
-      // Пытаемся расшифровать для входящего (ключ собеседника)
-      const encAes = new Uint8Array(atob(p.k).split('').map(x=>x.charCodeAt(0)));
-      raw = await window.crypto.subtle.decrypt({ name: "RSA-OAEP" }, myPrivateKey, encAes);
-    } catch (e) {
-      // Если не вышло, значит это наше сообщение (ключ k2)
-      if (p.k2) {
-        const encAesMine = new Uint8Array(atob(p.k2).split('').map(x=>x.charCodeAt(0)));
-        raw = await window.crypto.subtle.decrypt({ name: "RSA-OAEP" }, myPrivateKey, encAesMine);
-      } else {
-        throw e;
-      }
-    }
-    
-    const aes = await window.crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["decrypt"]);
-    const dec = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, aes, data);
-    return new TextDecoder().decode(dec);
-  } catch { return "🔒 Зашифровано"; }
-}
-  } catch { return t; }
-}
-  async function decryptTxt(c) {
-    if (!c.startsWith("🔒:")) return c;
-    try {
-      const p = JSON.parse(atob(c.replace("🔒:", "")));
-      const iv = new Uint8Array(atob(p.i).split('').map(x=>x.charCodeAt(0)));
-      const encAes = new Uint8Array(atob(p.k).split('').map(x=>x.charCodeAt(0)));
-      const data = new Uint8Array(atob(p.d).split('').map(x=>x.charCodeAt(0)));
-      const raw = await window.crypto.subtle.decrypt({ name: "RSA-OAEP" }, myPrivateKey, encAes);
-      const aes = await window.crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["decrypt"]);
-      const dec = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, aes, data);
-      return new TextDecoder().decode(dec);
-    } catch { return "[Ошибка шифра]"; }
-  }
-
+  // ОТПРАВКА СООБЩЕНИЙ (БЕЗ ШИФРОВКИ)
   async function sendMessage(e) {
     if(e) e.preventDefault();
     const input = document.getElementById('msgInput');
     const text = input.value.trim();
     if(!text) return;
     
-    let finalContent = text;
-    if(OTHER_PUB_KEY) finalContent = await encryptTxt(text);
-    
-    const payload = { oid: CHAT_ID, content: finalContent, type: 'text' };
+    const payload = { oid: CHAT_ID, content: text, type: 'text' };
     input.value = ''; input.style.height = 'auto';
     
     try {
       const res = await fetch('/send', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
       const data = await res.json();
-  if(data.ok) { data.message._plain = text; renderMsg(data.message); }
-    } catch(err) {}
+      if(data.ok) renderMsg(data.message);
+    } catch(err) { console.error(err); }
   }
 
+  // РЕНДЕР СООБЩЕНИЙ (БЕЗ ШИФРОВКИ)
   async function renderMsg(m) {
     if(rendered.has(m.id)) return;
     rendered.add(m.id);
 
-  const isMine = m.sender_id === ME_ID;
-let displayContent = isMine ? (m._plain || '🔒 Зашифровано') : await decryptTxt(m.content);
+    const isMine = m.sender_id === ME_ID;
     const div = document.createElement('div');
     div.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
     div.id = 'msg-' + m.id;
@@ -405,7 +325,13 @@ let displayContent = isMine ? (m._plain || '🔒 Зашифровано') : awai
     const time = m.timestamp || new Date(m.created_at*1000).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
     const readStatus = isMine ? (m.read_at > 0 ? '<span class="read-icon">✓✓</span>' : '<span>✓</span>') : '';
     
+    // Если это старые сообщения с замком, просто показываем текст [Зашифровано]
     let bodyHtml = '';
+    let displayContent = m.content;
+    
+    // Чистим старые поломанные сообщения
+    if (displayContent.startsWith("🔒:")) displayContent = "🔒 [Архивное сообщение]";
+
     if(m.msg_type === 'image') bodyHtml += `<img src="${displayContent}" style="max-width:100%;border-radius:10px;margin-bottom:5px;cursor:pointer;" onclick="window.open('${displayContent}')">`;
     else bodyHtml += `<div>${displayContent.replace(/\n/g,'<br>')}</div>`;
 
@@ -426,7 +352,6 @@ let displayContent = isMine ? (m._plain || '🔒 Зашифровано') : awai
     }
   }
 
-  // ИСПРАВЛЕНО: Рендер списка чатов с аватарками
   async function fetchConversations() {
     try {
       const res = await fetch('/api/conversations');
@@ -531,16 +456,15 @@ let displayContent = isMine ? (m._plain || '🔒 Зашифровано') : awai
   function toggleMute() { if(!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach(t => t.enabled = !isMuted); document.getElementById('muteBtn').classList.toggle('active', isMuted); }
   function endCall() { if(pc) pc.close(); if(localStream) localStream.getTracks().forEach(t => t.stop()); document.getElementById('callOverlay').classList.remove('show'); }
 
-  initCrypto().then(() => {
-    fetchConversations();
-    setInterval(fetchConversations, 2000);
-    setInterval(checkSignals, 2000); 
-    
-    if(CHAT_ID) {
-      loadHistory();
-      setInterval(() => { if(!document.hidden) loadHistory(); }, 2000);
-    }
-  });
+  // ИНИЦИАЛИЗАЦИЯ БЕЗ КРИПТОГРАФИИ
+  fetchConversations();
+  setInterval(fetchConversations, 2000);
+  setInterval(checkSignals, 2000); 
+  
+  if(CHAT_ID) {
+    loadHistory();
+    setInterval(() => { if(!document.hidden) loadHistory(); }, 2000);
+  }
 
   async function searchUsers(q) {
     const resBox = document.getElementById('searchResults');
