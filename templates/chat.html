@@ -75,19 +75,16 @@
   .action-btn:hover { color: var(--text-main); background: rgba(128, 128, 128, 0.2); }
   .send-btn { background: var(--accent); border: none; color: #fff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; }
 
-  /* Контекстное меню */
   .ctx-menu { display: none; position: fixed; background: var(--panel-bg); border: 1px solid var(--border); border-radius: 10px; padding: 5px; z-index: 10000; box-shadow: 0 5px 20px rgba(0,0,0,0.4); flex-direction: column; min-width: 160px; backdrop-filter: blur(20px); }
   .ctx-item { padding: 10px 15px; cursor: pointer; border-radius: 5px; font-size: 14px; transition: 0.2s; color: var(--text-main); }
   .ctx-item:hover { background: rgba(128, 128, 128, 0.2); }
   .ctx-danger { color: #ef4444 !important; }
 
-  /* Модалки */
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; opacity: 0; transition: 0.3s; }
   .modal.show { display: flex; opacity: 1; }
   .modal-card { background: var(--panel-bg); border: 1px solid var(--border); width: 100%; max-width: 400px; border-radius: 24px; padding: 25px; display: flex; flex-direction: column; gap: 15px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
   .modal-title { font-size: 20px; font-weight: 800; text-align: center; }
   
-  /* Bento Grid Profile */
   .profile-header { position: relative; height: 200px; border-radius: 24px; overflow: hidden; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; }
   .profile-mesh { position: absolute; inset: 0; opacity: 0.8; filter: blur(20px); z-index: 0; transition: background 0.5s; }
   .profile-avatar-wrap { position: relative; z-index: 1; width: 100px; height: 100px; }
@@ -110,7 +107,6 @@
   .tab-btn { background: transparent; border: none; color: var(--text-muted); font-weight: 600; cursor: pointer; padding: 8px 16px; border-radius: 20px; transition: 0.2s; }
   .tab-btn.active { background: var(--island-bg); color: var(--text-main); }
 
-  /* Звонки */
   .call-overlay { display: none; position: fixed; inset: 0; background: #000; z-index: 10000; flex-direction: column; }
   .call-overlay.show { display: flex; }
   .call-video-container { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -207,7 +203,6 @@
   {% endif %}
 </div>
 
-<!-- Меню ПКМ -->
 <div class="ctx-menu" id="ctxMenu">
   <div class="ctx-item" id="ctxViewProfile" onclick="ctxActionProfile()" style="display:none;">Профиль</div>
   <div class="ctx-item" id="ctxDeleteMe" onclick="doDelete('me')">Удалить у себя</div>
@@ -215,7 +210,6 @@
   <div class="ctx-item ctx-danger" id="ctxDeleteChat" onclick="doDeleteChat()">Удалить чат</div>
 </div>
 
-<!-- Модалка: Мой профиль -->
 <div class="modal" id="profileModal">
   <div class="modal-card">
     <h2 class="modal-title">Мой профиль</h2>
@@ -235,7 +229,6 @@
   </div>
 </div>
 
-<!-- Модалка: Просмотр чужого профиля (Bento Grid) -->
 <div class="modal" id="userProfileModal" style="align-items:flex-start; padding-top:50px; overflow-y:auto;">
   <div class="modal-card" style="max-width:500px; padding:20px;">
     <div style="position:relative;">
@@ -249,9 +242,10 @@
     </div>
     
     <div class="quick-actions">
-        <button class="quick-btn accent" onclick="document.getElementById('userProfileModal').classList.remove('show')">✍️ Написать</button>
-        <button class="quick-btn">📞 Аудио</button>
-        <button class="quick-btn">📹 Видео</button>
+        <!-- ИСПРАВЛЕНО: Кнопки теперь вызывают правильные функции -->
+        <button class="quick-btn accent" onclick="window.location.href='/chat?u=' + currentViewProfileId">✍️ Написать</button>
+        <button class="quick-btn" onclick="if(CHAT_ID) { document.getElementById('userProfileModal').classList.remove('show'); startCall(false); } else { window.location.href='/chat?u=' + currentViewProfileId; }">📞 Аудио</button>
+        <button class="quick-btn" onclick="if(CHAT_ID) { document.getElementById('userProfileModal').classList.remove('show'); startCall(true); } else { window.location.href='/chat?u=' + currentViewProfileId; }">📹 Видео</button>
     </div>
 
     <div class="info-island">
@@ -283,7 +277,6 @@
   </div>
 </div>
 
-<!-- Звонки -->
 <div class="call-overlay" id="callOverlay">
   <div class="call-video-container">
     <video id="remoteVideo" autoplay playsinline></video>
@@ -304,6 +297,7 @@
   const container = document.getElementById('msgsContainer');
   const inner = document.getElementById('msgsInner');
   let currentChatHash = '';
+  let currentViewProfileId = 0;
 
   function toggleTheme() {
     const html = document.documentElement;
@@ -312,9 +306,6 @@
     localStorage.setItem('theme', newTheme);
   }
 
-  // --- ПРОФИЛЬ ДРУГОГО ПОЛЬЗОВАТЕЛЯ ---
-  let currentViewProfileId = 0;
-  
   async function openProfile(uid) {
     currentViewProfileId = uid;
     const res = await fetch(`/api/user_profile/${uid}`);
@@ -335,7 +326,6 @@
         viewAvatar.style.background = 'var(--island-bg)';
     }
 
-    // Генерация градиента (Adaptive Mesh)
     const colors = ['#6366f1', '#ec4899', '#8b5cf6', '#3b82f6', '#10b981'];
     const c1 = colors[Math.floor(Math.random() * colors.length)];
     const c2 = colors[Math.floor(Math.random() * colors.length)];
@@ -354,7 +344,6 @@
     setTimeout(() => el.textContent = old, 1000);
   }
 
-  // --- КОНТЕКСТНОЕ МЕНЮ ---
   let currentCtxTarget = null;
   let longPressTimer;
 
@@ -416,7 +405,6 @@
     openProfile(currentCtxTarget.targetId);
   }
 
-  // --- ЛОГИКА УДАЛЕНИЯ ---
   async function doDelete(mode) {
     hideCtxMenu();
     if (!currentCtxTarget || currentCtxTarget.type !== 'msg') return;
@@ -441,7 +429,6 @@
     if (CHAT_ID === currentCtxTarget.targetId) window.location.href = '/chat';
   }
 
-  // --- ПРОФИЛЬ ---
   async function deleteAvatar() {
     if(!confirm('Удалить аватарку?')) return;
     const res = await fetch('/api/delete_avatar', { method: 'POST' });
@@ -486,7 +473,6 @@
     reader.readAsDataURL(input.files[0]);
   }
 
-  // --- ЧАТ ---
   async function sendMessage(e) {
     if(e) e.preventDefault();
     const input = document.getElementById('msgInput');
@@ -565,7 +551,6 @@
     if(data.ok) data.messages.forEach(renderMsg);
   }
 
-  // --- ЗВОНКИ ---
   let pc = null, localStream = null, currentCallTarget = null, isMuted = false;
   const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
