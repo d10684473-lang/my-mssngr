@@ -5,18 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Ramplez</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@800&display=swap" rel="stylesheet">
 <style>
-  /* ТЕМЫ */
   :root, html.dark {
     --bg: #0a0a0c; --sidebar-bg: rgba(20, 20, 25, 0.8); --panel-bg: rgba(30, 30, 35, 0.9);
     --border: rgba(255, 255, 255, 0.08); --text-main: #f8fafc; --text-muted: #94a3b8;
     --accent: #6366f1; --msg-mine: linear-gradient(135deg, #6366f1, #8b5cf6); --msg-theirs: #1e1e24;
+    --logo-color: #3C6C73;
   }
   html.light {
     --bg: #f8fafc; --sidebar-bg: rgba(255, 255, 255, 0.9); --panel-bg: rgba(255, 255, 255, 1);
     --border: rgba(0, 0, 0, 0.1); --text-main: #0f172a; --text-muted: #64748b;
     --accent: #3b82f6; --msg-mine: linear-gradient(135deg, #3b82f6, #2563eb); --msg-theirs: #e2e8f0;
+    --logo-color: #3C6C73;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -26,8 +27,10 @@
   /* САЙДБАР */
   .sidebar { width: 340px; background: var(--sidebar-bg); backdrop-filter: blur(30px); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; z-index: 20; }
   .side-header { padding: 20px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
-  .logo { font-size: 24px; font-weight: 800; color: var(--text-main); }
   
+  /* ТОЧНЫЙ ЛОГОТИП */
+  .logo-img { height: 32px; object-fit: contain; }
+
   .me-panel { padding: 15px 20px; display: flex; align-items: center; gap: 12px; cursor: pointer; border-bottom: 1px solid var(--border); transition: 0.2s; }
   .me-panel:hover { background: rgba(128, 128, 128, 0.1); }
   .avatar { width: 44px; height: 44px; border-radius: 12px; background: var(--border); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; position: relative; object-fit: cover; flex-shrink: 0; color: var(--text-main); }
@@ -50,6 +53,10 @@
   .chat-title { font-size: 18px; font-weight: 700; }
   .chat-status { font-size: 13px; color: #10b981; }
   
+  .header-actions { margin-left: auto; display: flex; gap: 10px; }
+  .icon-btn { background: rgba(128, 128, 128, 0.1); border: 1px solid var(--border); color: var(--text-main); width: 38px; height: 38px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: 0.2s; }
+  .icon-btn:hover { background: rgba(128, 128, 128, 0.2); }
+
   .messages-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
   .messages-inner { max-width: 900px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 12px; }
   
@@ -81,6 +88,25 @@
   .btn-primary { background: var(--accent); color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 15px; }
   .btn-secondary { background: transparent; color: var(--text-main); border: 1px solid var(--border); padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 15px; text-align: center; text-decoration: none; }
 
+  /* ЗВОНКИ */
+  .call-overlay { display: none; position: fixed; inset: 0; background: #000; z-index: 10000; flex-direction: column; }
+  .call-overlay.show { display: flex; }
+  .call-video-container { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #remoteVideo { width: 100%; height: 100%; object-fit: cover; }
+  #localVideo { position: absolute; top: 30px; right: 30px; width: 140px; height: 190px; object-fit: cover; border-radius: 20px; border: 2px solid var(--accent); z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  
+  .call-header { position: absolute; top: 40px; left: 0; right: 0; text-align: center; z-index: 10; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+  .call-header h2 { font-size: 32px; font-weight: 700; }
+  .call-header p { color: #10b981; font-size: 16px; margin-top: 5px; font-weight: 500; }
+  
+  .call-controls { position: absolute; bottom: 50px; left: 0; right: 0; display: flex; justify-content: center; gap: 30px; z-index: 10; }
+  .call-btn { width: 70px; height: 70px; border-radius: 50%; border: none; font-size: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; transition: 0.2s; backdrop-filter: blur(10px); }
+  .btn-mute { background: rgba(255,255,255,0.2); }
+  .btn-mute.active { background: #ef4444; }
+  .btn-end { background: #ef4444; box-shadow: 0 10px 20px rgba(239,68,68,0.4); }
+  .btn-end:hover { transform: scale(1.1); }
+  #unmuteBtn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 100; display: none; padding: 20px 30px; background: var(--accent); color: #fff; border: none; border-radius: 50px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 10px 30px var(--accent-glow); }
+
   @media (max-width: 768px) {
     .sidebar { width: 100%; display: {{ 'none' if mode else 'flex' }}; }
     .main-panel { display: {{ 'flex' if mode else 'none' }}; }
@@ -90,7 +116,6 @@
 <body>
 
 <script>
-  // CSRF Защита
   const CSRF = "{{ session.get('csrf_token', '') }}";
   const _fetch = window.fetch;
   window.fetch = function(url, opts) {
@@ -102,7 +127,6 @@
     return _fetch(url, opts);
   };
 
-  // Проверка темы
   const savedTheme = localStorage.getItem('theme') || 'dark';
   document.documentElement.className = savedTheme;
 </script>
@@ -110,8 +134,9 @@
 <!-- САЙДБАР -->
 <div class="sidebar" id="sidebar">
   <div class="side-header">
-    <div class="logo">Ramplez</div>
-    <button class="action-btn" onclick="toggleTheme()" title="Сменить тему">🌓</button>
+    <!-- SVG ЛОГОТИП, СОЗДАННЫЙ ПО ТВОЕЙ КАРТИНКЕ -->
+    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'><text x='0' y='45' font-family='Nunito, sans-serif' font-weight='800' font-size='46' fill='%233C6C73' letter-spacing='-2'>ramplez</text></svg>" class="logo-img" alt="ramplez">
+    <button class="action-btn" onclick="toggleTheme()">🌓</button>
   </div>
   
   <div class="me-panel" onclick="document.getElementById('profileModal').classList.add('show')">
@@ -123,13 +148,11 @@
   </div>
 
   <div class="search-bar">
-    <input type="text" class="search-input" id="searchInput" placeholder="Поиск людей..." oninput="searchUsers(this.value)">
+    <input type="text" class="search-input" id="searchInput" placeholder="Поиск..." oninput="searchUsers(this.value)">
     <div id="searchResults" style="display:none; margin-top:10px;"></div>
   </div>
 
-  <div class="chat-list" id="chatList">
-    <!-- Сюда рендерятся чаты через JS -->
-  </div>
+  <div class="chat-list" id="chatList"></div>
 </div>
 
 <!-- ОСНОВНОЙ ЧАТ -->
@@ -141,6 +164,10 @@
     <div>
       <div class="chat-title">{{ other.name }}</div>
       <div class="chat-status">в сети</div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="startCall(false)" title="Аудиозвонок">📞</button>
+      <button class="icon-btn" onclick="startCall(true)" title="Видеозвонок">📹</button>
     </div>
   </div>
 
@@ -160,12 +187,12 @@
   <div style="margin: auto; text-align: center;">
     <h1 style="font-size: 50px; margin-bottom: 10px;">💬</h1>
     <h2 style="font-weight: 700;">Добро пожаловать</h2>
-    <p style="color: var(--text-muted); margin-top: 10px;">Выберите чат слева или найдите друга</p>
+    <p style="color: var(--text-muted); margin-top: 10px;">Выберите чат слева</p>
   </div>
   {% endif %}
 </div>
 
-<!-- ПРОФИЛЬ (С кнопкой выхода) -->
+<!-- ПРОФИЛЬ -->
 <div class="modal" id="profileModal">
   <div class="modal-card">
     <h2 class="modal-title">Профиль</h2>
@@ -175,10 +202,27 @@
     </div>
     <input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="processAvatar(this)">
     <button class="btn-secondary" onclick="document.getElementById('avatarInput').click()">📷 Загрузить фото</button>
-    <input type="text" id="profName" value="{{ me.name }}" placeholder="Ваше имя" class="search-input">
+    <input type="text" id="profName" value="{{ me.name }}" placeholder="Имя" class="search-input">
     <button class="btn-primary" onclick="saveProfile()">Сохранить</button>
-    <a href="/logout" class="btn-secondary" style="color: #ef4444; border-color: rgba(239,68,68,0.3);">Выйти из аккаунта</a>
+    <a href="/logout" class="btn-secondary" style="color: #ef4444; border-color: rgba(239,68,68,0.3);">Выйти</a>
     <button class="btn-secondary" onclick="document.getElementById('profileModal').classList.remove('show')">Отмена</button>
+  </div>
+</div>
+
+<!-- ЗВОНКИ (OVERLAY) -->
+<div class="call-overlay" id="callOverlay">
+  <div class="call-video-container">
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideo" autoplay playsinline muted></video>
+    <button id="unmuteBtn">🔈 Включить звук</button>
+  </div>
+  <div class="call-header">
+    <h2 id="callPeerName">Собеседник</h2>
+    <p id="callStatus">Соединение...</p>
+  </div>
+  <div class="call-controls">
+    <button class="call-btn btn-mute" id="muteBtn" onclick="toggleMute()">🎤</button>
+    <button class="call-btn btn-end" onclick="endCall()">📞</button>
   </div>
 </div>
 
@@ -194,7 +238,6 @@
   const inner = document.getElementById('msgsInner');
   let currentChatHash = '';
 
-  // ТЕМЫ
   function toggleTheme() {
     const html = document.documentElement;
     const newTheme = html.className === 'dark' ? 'light' : 'dark';
@@ -202,7 +245,7 @@
     localStorage.setItem('theme', newTheme);
   }
 
-  // КРИПТОГРАФИЯ
+  // ШИФРОВАНИЕ
   async function initCrypto() {
     let priv = localStorage.getItem('ramplez_priv');
     let pub = localStorage.getItem('ramplez_pub');
@@ -263,7 +306,7 @@
     } catch(err) {}
   }
 
-  // РЕНДЕР СООБЩЕНИЙ
+  // РЕНДЕР
   async function renderMsg(m) {
     if(rendered.has(m.id)) return;
     rendered.add(m.id);
@@ -287,7 +330,6 @@
     container.scrollTop = container.scrollHeight;
   }
 
-  // ФАЙЛЫ
   async function uploadFile(input) {
     if(!input.files.length) return;
     const fd = new FormData(); fd.append('file', input.files[0]);
@@ -299,7 +341,7 @@
     }
   }
 
-  // ГЛАВНЫЙ БАГФИКС: ОБНОВЛЕНИЕ СПИСКА ЧАТОВ (Поллинг каждые 2 сек)
+  // ОБНОВЛЕНИЕ СПИСКА ЧАТОВ
   async function fetchConversations() {
     try {
       const res = await fetch('/api/conversations');
@@ -324,7 +366,6 @@
     } catch(e) {}
   }
 
-  // ИСТОРИЯ СООБЩЕНИЙ
   async function loadHistory() {
     if(!CHAT_ID) return;
     const res = await fetch('/poll/' + CHAT_ID);
@@ -332,49 +373,91 @@
     if(data.ok) data.messages.forEach(renderMsg);
   }
 
-  // ПРОФИЛЬ
-  function processAvatar(input) {
-    if(!input.files.length) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      const img = new Image();
-      img.onload = function() {
-        const canvas = document.createElement('canvas');
-        const max = 200;
-        let w = img.width, h = img.height;
-        if (w > h && w > max) { h = h * max / w; w = max; } 
-        else if (h > max) { w = w * max / h; h = max; }
-        canvas.width = w; canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        newAvatarBase64 = canvas.toDataURL('image/jpeg', 0.8);
-        document.getElementById('avatarPreview').src = newAvatarBase64;
-        document.getElementById('avatarPreview').style.display = 'block';
-        document.getElementById('avatarPlaceholder').style.display = 'none';
+  // ===================== WEBRTC ЗВОНКИ =====================
+  let pc = null, localStream = null, currentCallTarget = null, isMuted = false;
+  const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+  const unmuteBtn = document.getElementById('unmuteBtn');
+
+  async function startCall(video) {
+    if(!CHAT_ID) return;
+    currentCallTarget = CHAT_ID;
+    document.getElementById('callOverlay').classList.add('show');
+    document.getElementById('localVideo').style.display = video ? 'block' : 'none';
+    
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+      if(video) document.getElementById('localVideo').srcObject = localStream;
+      
+      pc = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      
+      pc.onicecandidate = e => { if(e.candidate) sendSignal('ice', e.candidate); };
+      pc.ontrack = e => {
+        const remote = document.getElementById('remoteVideo');
+        remote.srcObject = e.streams[0];
+        remote.play().catch(() => { unmuteBtn.style.display = 'block'; });
       };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(input.files[0]);
+      
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      sendSignal('offer', offer);
+    } catch(e) { alert('Нет доступа к камере/микрофону'); endCall(); }
   }
 
-  async function saveProfile() {
-    const payload = { name: document.getElementById('profName').value };
-    if(newAvatarBase64) payload.avatar = newAvatarBase64;
-    await fetch('/update_settings', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
-    location.reload();
+  function sendSignal(type, payload) {
+    fetch('/call_signal', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: currentCallTarget, type, payload}) });
   }
+
+  async function checkSignals() {
+    try {
+      const res = await fetch('/get_call_signal');
+      const data = await res.json();
+      if(!data.ok || !data.signals.length) return;
+
+      data.signals.forEach(async sig => {
+        if(sig.type === 'offer') {
+          if(!confirm('Входящий звонок. Принять?')) return;
+          currentCallTarget = sig.from;
+          document.getElementById('callOverlay').classList.add('show');
+          localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+          document.getElementById('localVideo').srcObject = localStream;
+          
+          pc = new RTCPeerConnection(rtcConfig);
+          localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+          pc.onicecandidate = e => { if(e.candidate) sendSignal('ice', e.candidate); };
+          pc.ontrack = e => {
+            const remote = document.getElementById('remoteVideo');
+            remote.srcObject = e.streams[0];
+            remote.play().catch(() => { unmuteBtn.style.display = 'block'; });
+          };
+          
+          await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          sendSignal('answer', answer);
+        } 
+        else if(sig.type === 'answer' && pc) { await pc.setRemoteDescription(new RTCSessionDescription(sig.payload)); }
+        else if(sig.type === 'ice' && pc) { await pc.addIceCandidate(new RTCIceCandidate(sig.payload)); }
+      });
+    } catch(e) {}
+  }
+
+  unmuteBtn.addEventListener('click', () => { document.getElementById('remoteVideo').play(); unmuteBtn.style.display = 'none'; });
+  function toggleMute() { if(!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach(t => t.enabled = !isMuted); document.getElementById('muteBtn').classList.toggle('active', isMuted); }
+  function endCall() { if(pc) pc.close(); if(localStream) localStream.getTracks().forEach(t => t.stop()); document.getElementById('callOverlay').classList.remove('show'); }
 
   // ЗАПУСК
   initCrypto().then(() => {
     fetchConversations();
-    setInterval(fetchConversations, 2000); // Обновляем список чатов каждые 2 секунды
+    setInterval(fetchConversations, 2000);
+    setInterval(checkSignals, 2000); // Проверка входящих звонков
     
     if(CHAT_ID) {
       loadHistory();
-      setInterval(() => { if(!document.hidden) loadHistory(); }, 2000); // Обновляем сообщения
+      setInterval(() => { if(!document.hidden) loadHistory(); }, 2000);
     }
   });
 
-  // ПОИСК
   async function searchUsers(q) {
     const resBox = document.getElementById('searchResults');
     const listBox = document.getElementById('chatList');
