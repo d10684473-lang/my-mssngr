@@ -15,7 +15,17 @@ from sqlalchemy.engine import Engine
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'super-secure-ramplez-2026')
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///ramplez.db?timeout=30'
+
+# ===================== НАСТРОЙКА БАЗЫ ДАННЫХ =====================
+_db_url = os.environ.get('DATABASE_URL', 'sqlite:///ramplez.db?timeout=30')
+
+# Фикс для Neon (PostgreSQL)
+if _db_url.startswith('postgres://'): 
+    _db_url = _db_url.replace('postgres://', 'postgresql+psycopg://', 1)
+elif _db_url.startswith('postgresql://'):
+    _db_url = _db_url.replace('postgresql://', 'postgresql+psycopg://', 1)
+
+app.config['SQLALCHEMY_DATABASE_URI'] = _db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER', 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
@@ -25,15 +35,18 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 @event.listens_for(Engine, "connect")
 def _set_sqlite_pragma(dbapi_connection, connection_record):
-    try:
-        cur = dbapi_connection.cursor()
-        cur.execute("PRAGMA journal_mode=WAL")
-        cur.execute("PRAGMA busy_timeout=5000")
-        cur.close()
-    except Exception: pass
+    # Применяем PRAGMA только если это SQLite (локально)
+    if 'sqlite' in str(db.engine.url):
+        try:
+            cur = dbapi_connection.cursor()
+            cur.execute("PRAGMA journal_mode=WAL")
+            cur.execute("PRAGMA busy_timeout=5000")
+            cur.close()
+        except Exception: pass
 
 db = SQLAlchemy(app)
 
+# ===================== МОДЕЛИ =====================
 class User(db.Model):
     __tablename__ = 'user'
     id = db.Column(db.Integer, primary_key=True)
@@ -56,18 +69,25 @@ class Message(db.Model):
     created_at = db.Column(db.Float, default=0.0, index=True)
     read_at = db.Column(db.Float, default=0.0)
 
+# ===================== ИНИЦИАЛИЗАЦИЯ =====================
 with app.app_context():
     try:
         db.session.rollback()
         db.create_all()
-        insp = inspect(db.engine)
-        if 'user' in insp.get_table_names():
-            cols = [c['name'] for c in insp.get_columns('user')]
-            if 'public_key' not in cols:
-                db.session.execute(text('ALTER TABLE "user" ADD COLUMN public_key TEXT DEFAULT ""'))
+        
+        # Авто-миграция только для SQLite (Neon создаст всё с нуля правильно)
+        if 'sqlite' in str(db.engine.url):
+            insp = inspect(db.engine)
+            if 'user' in insp.get_table_names():
+                cols = [c['name'] for c in insp.get_columns('user')]
+                if 'public_key' not in cols:
+                    db.session.execute(text('ALTER TABLE "user" ADD COLUMN public_key TEXT DEFAULT ""'))
         db.session.commit()
-    except Exception as e: db.session.rollback()
+    except Exception as e:
+        db.session.rollback()
+        print(f"DB Init Error: {e}")
 
+# ===================== БЕЗОПАСНОСТЬ =====================
 @app.after_request
 def add_header(response):
     response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
@@ -105,6 +125,7 @@ def _build_convs(me):
     convs.sort(key=lambda c: (-c['unread'], not c['online'], c['title'].lower()))
     return convs
 
+# ===================== РОУТЫ =====================
 @app.route('/', methods=['GET', 'POST'])
 def index():
     if 'uid' in session: return redirect(url_for('chat'))
