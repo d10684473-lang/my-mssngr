@@ -25,6 +25,10 @@ elif _db_url.startswith('postgresql://'):
 
 app.config['SQLALCHEMY_DATABASE_URI'] = _db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    "pool_pre_ping": True,
+    "pool_recycle": 300,
+}
 app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER', 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
 app.config['SESSION_COOKIE_HTTPONLY'] = True
@@ -68,7 +72,6 @@ class Message(db.Model):
     deleted_by_sender = db.Column(db.Boolean, default=False)
     deleted_by_receiver = db.Column(db.Boolean, default=False)
 
-# НОВАЯ МОДЕЛЬ ДЛЯ ЧАТОВ (Чтобы они не пропадали)
 class Chat(db.Model):
     __tablename__ = 'chat'
     id = db.Column(db.Integer, primary_key=True)
@@ -78,25 +81,11 @@ class Chat(db.Model):
     hidden_by_user2 = db.Column(db.Boolean, default=False)
     updated_at = db.Column(db.Float, default=0.0)
 
-# ===================== ИНИЦИАЛИЗАЦИЯ И МИГРАЦИЯ =====================
+# ===================== ИНИЦИАЛИЗАЦИЯ =====================
 with app.app_context():
     try:
         db.session.rollback()
         db.create_all()
-        
-        insp = inspect(db.engine)
-        if 'user' in insp.get_table_names():
-            cols = [c['name'] for c in insp.get_columns('user')]
-            if 'public_key' not in cols:
-                db.session.execute(text('ALTER TABLE "user" ADD COLUMN public_key TEXT DEFAULT ""'))
-                
-        if 'message' in insp.get_table_names():
-            msg_cols = [c['name'] for c in insp.get_columns('message')]
-            if 'deleted_by_sender' not in msg_cols:
-                db.session.execute(text('ALTER TABLE message ADD COLUMN deleted_by_sender BOOLEAN DEFAULT FALSE'))
-            if 'deleted_by_receiver' not in msg_cols:
-                db.session.execute(text('ALTER TABLE message ADD COLUMN deleted_by_receiver BOOLEAN DEFAULT FALSE'))
-        
         db.session.commit()
     except Exception as e:
         db.session.rollback()
@@ -136,25 +125,44 @@ def get_chat(u1, u2):
         )
     ).first()
 
+# ИСПРАВЛЕННАЯ ФУНКЦИЯ СПИСКА ЧАТОВ
 def _build_convs(me):
-    chats = Chat.query.filter(
-        or_(
-            and_(Chat.user1_id == me.id, Chat.hidden_by_user1 == False),
-            and_(Chat.user2_id == me.id, Chat.hidden_by_user2 == False)
-        )
-    ).order_by(Chat.updated_at.desc()).all()
-    
-    convs = []
-    for c in chats:
-        other_id = c.user2_id if c.user1_id == me.id else c.user1_id
-        u = db.session.get(User, other_id)
-        if not u: continue
+    try:
+        # 1. Берем всех, с кем есть переписка (даже старые сообщения)
+        sent = {r[0] for r in db.session.query(Message.receiver_id).filter(Message.sender_id == me.id, Message.receiver_id > 0).distinct()}
+        recv = {r[0] for r in db.session.query(Message.sender_id).filter(Message.receiver_id == me.id).distinct()}
+        msg_uids = sent | recv
         
-        unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0, deleted_by_receiver=False).count()
-        convs.append({'type': 'user', 'id': u.id, 'title': u.name or u.username, 'avatar': u.avatar, 'online': is_online(u), 'unread': unread})
+        # 2. Берем всех, у кого есть запись в новой таблице Chat
+        chats = Chat.query.filter(or_(Chat.user1_id == me.id, Chat.user2_id == me.id)).all()
+        chat_map = {}
+        for c in chats:
+            other_id = c.user2_id if c.user1_id == me.id else c.user1_id
+            chat_map[other_id] = c
+
+        # 3. Объединяем списки
+        all_uids = list(msg_uids | set(chat_map.keys()))
         
-    convs.sort(key=lambda x: (-x['unread'], not x['online'], x['title'].lower()))
-    return convs
+        convs = []
+        for uid in all_uids:
+            c = chat_map.get(uid)
+            
+            # Если чат скрыт (удален) мной - пропускаем
+            if c:
+                if c.user1_id == me.id and c.hidden_by_user1: continue
+                if c.user2_id == me.id and c.hidden_by_user2: continue
+                
+            u = db.session.get(User, uid)
+            if not u: continue
+            
+            unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0, deleted_by_receiver=False).count()
+            convs.append({'type': 'user', 'id': u.id, 'title': u.name or u.username, 'avatar': u.avatar, 'online': is_online(u), 'unread': unread})
+            
+        convs.sort(key=lambda x: (-x['unread'], not x['online'], x['title'].lower()))
+        return convs
+    except Exception as e:
+        print(f"Conv Error: {e}")
+        return []
 
 # ===================== РОУТЫ =====================
 @app.route('/', methods=['GET', 'POST'])
@@ -198,10 +206,13 @@ def chat():
     # Если открываем чат, делаем его видимым
     if other:
         c = get_chat(me.id, other.id)
-        if c:
+        if not c:
+            c = Chat(user1_id=me.id, user2_id=other.id, updated_at=time.time())
+            db.session.add(c)
+        else:
             if c.user1_id == me.id: c.hidden_by_user1 = False
             else: c.hidden_by_user2 = False
-            db.session.commit()
+        db.session.commit()
             
     return render_template('chat.html', me=me, other=other, mode=mode, conversations=_build_convs(me), now=time.time())
 
@@ -211,7 +222,6 @@ def user_profile(uid):
     u = db.session.get(User, uid)
     if not u: return jsonify({'ok': False}), 404
     
-    # Считаем общие медиа
     media_count = Message.query.filter(
         or_(
             and_(Message.sender_id == session['uid'], Message.receiver_id == uid),
@@ -222,11 +232,8 @@ def user_profile(uid):
 
     return jsonify({
         'ok': True, 
-        'user': {
-            'id': u.id, 'username': u.username, 'name': u.name, 
-            'bio': u.bio, 'avatar': u.avatar, 'online': is_online(u)
-        },
-        'stats': {'media': media_count, 'groups': 0} # Групп пока нет, ставим 0
+        'user': {'id': u.id, 'username': u.username, 'name': u.name, 'bio': u.bio, 'avatar': u.avatar, 'online': is_online(u)},
+        'stats': {'media': media_count, 'groups': 0}
     })
 
 @app.route('/api/delete_avatar', methods=['POST'])
@@ -247,8 +254,7 @@ def update_settings():
         data = request.json or {}
         if 'name' in data: me.name = str(data['name']).strip()
         if 'bio' in data: me.bio = str(data['bio']).strip()
-        if 'avatar' in data and data['avatar']:
-            me.avatar = data['avatar']
+        if 'avatar' in data and data['avatar']: me.avatar = data['avatar']
             
         db.session.commit()
         return jsonify({'ok': True})
@@ -261,7 +267,6 @@ def send():
     data = request.json
     oid = int(data.get('oid', 0))
     
-    # Обновляем или создаем чат
     c = get_chat(session['uid'], oid)
     if not c:
         c = Chat(user1_id=session['uid'], user2_id=oid, updated_at=time.time())
