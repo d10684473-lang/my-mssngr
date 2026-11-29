@@ -19,7 +19,6 @@ app.secret_key = os.environ.get('SECRET_KEY', 'super-secure-ramplez-2026')
 # ===================== НАСТРОЙКА БАЗЫ ДАННЫХ =====================
 _db_url = os.environ.get('DATABASE_URL', 'sqlite:///ramplez.db?timeout=30')
 
-# Фикс для Neon (PostgreSQL)
 if _db_url.startswith('postgres://'): 
     _db_url = _db_url.replace('postgres://', 'postgresql+psycopg://', 1)
 elif _db_url.startswith('postgresql://'):
@@ -35,7 +34,6 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 @event.listens_for(Engine, "connect")
 def _set_sqlite_pragma(dbapi_connection, connection_record):
-    # Применяем PRAGMA только если это SQLite (локально)
     if 'sqlite' in str(db.engine.url):
         try:
             cur = dbapi_connection.cursor()
@@ -69,13 +67,10 @@ class Message(db.Model):
     created_at = db.Column(db.Float, default=0.0, index=True)
     read_at = db.Column(db.Float, default=0.0)
 
-# ===================== ИНИЦИАЛИЗАЦИЯ =====================
 with app.app_context():
     try:
         db.session.rollback()
         db.create_all()
-        
-        # Авто-миграция только для SQLite (Neon создаст всё с нуля правильно)
         if 'sqlite' in str(db.engine.url):
             insp = inspect(db.engine)
             if 'user' in insp.get_table_names():
@@ -186,16 +181,25 @@ def api_convs():
     me = db.session.get(User, session['uid'])
     return jsonify({'ok': True, 'conversations': _build_convs(me)})
 
+# ИСПРАВЛЕННЫЙ РОУТ СОХРАНЕНИЯ ПРОФИЛЯ
 @app.route('/update_settings', methods=['POST'])
 def update_settings():
-    me = db.session.get(User, session['uid'])
-    data = request.json
-    if me:
+    if 'uid' not in session: return jsonify({'ok': False, 'error': 'auth'}), 401
+    try:
+        me = db.session.get(User, session['uid'])
+        if not me: return jsonify({'ok': False, 'error': 'Пользователь не найден'}), 404
+        
+        data = request.json or {}
         if 'name' in data: me.name = str(data['name']).strip()
         if 'bio' in data: me.bio = str(data['bio']).strip()
-        if 'avatar' in data: me.avatar = data['avatar']
+        if 'avatar' in data and data['avatar']:
+            me.avatar = data['avatar']
+            
         db.session.commit()
-    return jsonify({'ok': True})
+        return jsonify({'ok': True})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'ok': False, 'error': str(e)}), 500
 
 @app.route('/send', methods=['POST'])
 def send():
@@ -231,7 +235,7 @@ def upload():
 def uploaded_file(fn):
     return send_from_directory(os.path.abspath(app.config['UPLOAD_FOLDER']), fn)
 
-# ===================== СИГНАЛИНГ ДЛЯ ЗВОНКОВ =====================
+# ===================== ЗВОНКИ =====================
 call_signals = {}
 
 @app.route('/call_signal', methods=['POST'])
@@ -248,7 +252,7 @@ def get_call_signal():
     if 'uid' not in session: return jsonify({'ok': False}), 401
     uid = session['uid']
     signals = call_signals.get(uid, [])
-    call_signals[uid] = [] # Очищаем после получения
+    call_signals[uid] = []
     return jsonify({'ok': True, 'signals': signals})
 
 if __name__ == '__main__':
