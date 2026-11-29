@@ -25,10 +25,7 @@ elif _db_url.startswith('postgresql://'):
 
 app.config['SQLALCHEMY_DATABASE_URI'] = _db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
-    "pool_pre_ping": True,
-    "pool_recycle": 300,
-}
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {"pool_pre_ping": True, "pool_recycle": 300}
 app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER', 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
 app.config['SESSION_COOKIE_HTTPONLY'] = True
@@ -125,29 +122,22 @@ def get_chat(u1, u2):
         )
     ).first()
 
-# ИСПРАВЛЕННАЯ ФУНКЦИЯ СПИСКА ЧАТОВ
 def _build_convs(me):
     try:
-        # 1. Берем всех, с кем есть переписка (даже старые сообщения)
         sent = {r[0] for r in db.session.query(Message.receiver_id).filter(Message.sender_id == me.id, Message.receiver_id > 0).distinct()}
         recv = {r[0] for r in db.session.query(Message.sender_id).filter(Message.receiver_id == me.id).distinct()}
         msg_uids = sent | recv
         
-        # 2. Берем всех, у кого есть запись в новой таблице Chat
         chats = Chat.query.filter(or_(Chat.user1_id == me.id, Chat.user2_id == me.id)).all()
         chat_map = {}
         for c in chats:
             other_id = c.user2_id if c.user1_id == me.id else c.user1_id
             chat_map[other_id] = c
 
-        # 3. Объединяем списки
         all_uids = list(msg_uids | set(chat_map.keys()))
-        
         convs = []
         for uid in all_uids:
             c = chat_map.get(uid)
-            
-            # Если чат скрыт (удален) мной - пропускаем
             if c:
                 if c.user1_id == me.id and c.hidden_by_user1: continue
                 if c.user2_id == me.id and c.hidden_by_user2: continue
@@ -203,7 +193,6 @@ def chat():
     other = db.session.get(User, oid) if oid else None
     mode = 'personal' if other else None
     
-    # Если открываем чат, делаем его видимым
     if other:
         c = get_chat(me.id, other.id)
         if not c:
@@ -227,7 +216,9 @@ def user_profile(uid):
             and_(Message.sender_id == session['uid'], Message.receiver_id == uid),
             and_(Message.sender_id == uid, Message.receiver_id == session['uid'])
         ),
-        Message.msg_type == 'image'
+        Message.msg_type == 'image',
+        Message.deleted_by_sender == False,
+        Message.deleted_by_receiver == False
     ).count()
 
     return jsonify({
@@ -235,6 +226,21 @@ def user_profile(uid):
         'user': {'id': u.id, 'username': u.username, 'name': u.name, 'bio': u.bio, 'avatar': u.avatar, 'online': is_online(u)},
         'stats': {'media': media_count, 'groups': 0}
     })
+
+# НОВЫЙ РОУТ ДЛЯ ПОЛУЧЕНИЯ ВСЕХ ФОТО
+@app.route('/api/user_media/<int:uid>')
+def user_media(uid):
+    if 'uid' not in session: return jsonify({'ok': False}), 401
+    msgs = Message.query.filter(
+        or_(
+            and_(Message.sender_id == session['uid'], Message.receiver_id == uid),
+            and_(Message.sender_id == uid, Message.receiver_id == session['uid'])
+        ),
+        Message.msg_type == 'image',
+        Message.deleted_by_sender == False,
+        Message.deleted_by_receiver == False
+    ).order_by(Message.id.desc()).all()
+    return jsonify({'ok': True, 'media': [m.content for m in msgs]})
 
 @app.route('/api/delete_avatar', methods=['POST'])
 def delete_avatar():
@@ -277,7 +283,7 @@ def send():
         else: c.hidden_by_user2 = False
         
     msg = Message(sender_id=session['uid'], receiver_id=oid, msg_type=data.get('type', 'text'),
-                  content=data['content'], timestamp=datetime.now().strftime('%H:%M'), created_at=time.time())
+                  content=data['content'], created_at=time.time()) # Убрали timestamp, будем брать created_at
     db.session.add(msg)
     db.session.commit()
     return jsonify({'ok': True, 'message': serialize_msg(msg)})
