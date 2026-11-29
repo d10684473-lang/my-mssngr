@@ -318,18 +318,33 @@
   }
 
   async function encryptTxt(t) {
-    if (!OTHER_PUB_KEY) return t;
-    try {
-      const aes = await window.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
-      const iv = window.crypto.getRandomValues(new Uint8Array(12));
-      const cipher = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, aes, new TextEncoder().encode(t));
-      const pub = await window.crypto.subtle.importKey("jwk", JSON.parse(atob(OTHER_PUB_KEY)), { name: "RSA-OAEP", hash: "SHA-256" }, true, ["encrypt"]);
-      const rawAes = await window.crypto.subtle.exportKey("raw", aes);
-      const encAes = await window.crypto.subtle.encrypt({ name: "RSA-OAEP" }, pub, rawAes);
-      return "🔒:" + btoa(JSON.stringify({ i: btoa(String.fromCharCode(...iv)), k: btoa(String.fromCharCode(...new Uint8Array(encAes))), d: btoa(String.fromCharCode(...new Uint8Array(cipher))) }));
-    } catch { return t; }
-  }
+  if (!OTHER_PUB_KEY) return t;
+  try {
+    const aes = await window.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+    const cipher = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, aes, new TextEncoder().encode(t));
+    const rawAes = await window.crypto.subtle.exportKey("raw", aes);
+    
+    // 1. Шифруем ключ для собеседника
+    const pubOther = await window.crypto.subtle.importKey("jwk", JSON.parse(atob(OTHER_PUB_KEY)), { name: "RSA-OAEP", hash: "SHA-256" }, true, ["encrypt"]);
+    const encAesOther = await window.crypto.subtle.encrypt({ name: "RSA-OAEP" }, pubOther, rawAes);
+    
+    // 2. Шифруем ключ для СЕБЯ (чтобы видеть свою историю)
+    let encAesMine = null;
+    const myPubStr = localStorage.getItem('ramplez_pub');
+    if (myPubStr) {
+      const pubMine = await window.crypto.subtle.importKey("jwk", JSON.parse(atob(myPubStr)), { name: "RSA-OAEP", hash: "SHA-256" }, true, ["encrypt"]);
+      encAesMine = await window.crypto.subtle.encrypt({ name: "RSA-OAEP" }, pubMine, rawAes);
+    }
 
+    return "🔒:" + btoa(JSON.stringify({ 
+      i: btoa(String.fromCharCode(...iv)), 
+      k: btoa(String.fromCharCode(...new Uint8Array(encAesOther))), 
+      k2: encAesMine ? btoa(String.fromCharCode(...new Uint8Array(encAesMine))) : null, 
+      d: btoa(String.fromCharCode(...new Uint8Array(cipher))) 
+    }));
+  } catch { return t; }
+}
   async function decryptTxt(c) {
     if (!c.startsWith("🔒:")) return c;
     try {
