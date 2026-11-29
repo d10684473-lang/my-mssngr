@@ -5,17 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0c">
 <title>Ramplez Supreme</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<!-- Подключаем Tesseract для OCR -->
 <script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
 <style>
   :root { --bg: #0a0a0c; --sidebar-bg: rgba(20, 20, 25, 0.8); --panel-bg: rgba(30, 30, 35, 0.9); --border: rgba(255, 255, 255, 0.08); --text-main: #f8fafc; --text-muted: #94a3b8; --accent: #6366f1; --accent-hover: #4f46e5; --accent-glow: rgba(99, 102, 241, 0.4); --msg-mine: linear-gradient(135deg, #6366f1, #8b5cf6); --msg-theirs: #1e1e24; --danger: #ef4444; --success: #10b981; }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { background: var(--bg); color: var(--text-main); height: 100dvh; display: flex; overflow: hidden; background-image: radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 40%), radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.03) 0%, transparent 40%); }
+  body { background: var(--bg); color: var(--text-main); height: 100dvh; display: flex; overflow: hidden; }
   ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
   
-  /* САЙДБАР */
   .sidebar { width: 340px; background: var(--sidebar-bg); backdrop-filter: blur(30px); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; z-index: 20; }
   .side-header { padding: 20px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
   .logo { font-size: 24px; font-weight: 800; background: linear-gradient(90deg, #fff, #a1a1aa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
@@ -33,7 +30,6 @@
   .chat-sub { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .unread-badge { background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 6px; border-radius: 10px; }
 
-  /* ОСНОВНОЙ ЧАТ */
   .main-panel { flex: 1; display: flex; flex-direction: column; position: relative; }
   .chat-header { padding: 15px 20px; background: var(--sidebar-bg); backdrop-filter: blur(30px); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 15px; z-index: 10; }
   .chat-title { font-size: 18px; font-weight: 700; }
@@ -42,13 +38,8 @@
   .icon-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text-main); width: 38px; height: 38px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: 0.2s; }
   .icon-btn:hover { background: rgba(255,255,255,0.1); }
   
-  /* ПИНЫ И ТРЕДЫ */
   .pinned-bar { background: rgba(99, 102, 241, 0.1); border-bottom: 1px solid var(--border); padding: 10px 20px; font-size: 13px; display: none; color: var(--accent); }
-  .threads-panel { position: absolute; right: 0; top: 0; bottom: 0; width: 350px; background: var(--sidebar-bg); backdrop-filter: blur(40px); border-left: 1px solid var(--border); display: none; flex-direction: column; z-index: 100; box-shadow: -10px 0 30px rgba(0,0,0,0.5); }
-  .threads-header { padding: 15px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; font-weight: bold; }
-  .threads-list { flex: 1; overflow-y: auto; padding: 15px; }
 
-  /* СООБЩЕНИЯ */
   .messages-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; position: relative; }
   .messages-inner { max-width: 900px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 12px; }
   .msg-row { display: flex; flex-direction: column; max-width: 80%; animation: slideIn 0.2s ease-out; position: relative; }
@@ -62,7 +53,6 @@
   
   .quote-block { border-left: 3px solid rgba(255,255,255,0.4); padding-left: 8px; margin-bottom: 6px; font-size: 13px; opacity: 0.8; cursor: pointer; }
   
-  /* Markdown стили */
   .bubble code { background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 13px; }
   .bubble pre { background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; overflow-x: auto; margin-top: 5px; }
   .bubble pre code { background: none; padding: 0; }
@@ -73,13 +63,11 @@
   .reactions-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-top: -10px; z-index: 2; }
   .reaction-pill { background: var(--panel-bg); border: 1px solid var(--border); border-radius: 12px; padding: 2px 8px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
   
-  /* СПЕЦИАЛЬНЫЕ ТИПЫ */
   .poll-box, .task-box { background: rgba(0,0,0,0.2); border-radius: 12px; padding: 12px; margin-top: 5px; }
   .poll-option { padding: 8px; background: rgba(255,255,255,0.05); border-radius: 8px; margin-bottom: 5px; cursor: pointer; position: relative; overflow: hidden; }
   .poll-option-bar { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(99,102,241,0.3); z-index: 0; }
   .poll-option-text { position: relative; z-index: 1; display: flex; justify-content: space-between; }
   
-  /* ВВОД */
   .composer { padding: 15px 20px; background: var(--sidebar-bg); backdrop-filter: blur(30px); border-top: 1px solid var(--border); z-index: 10; }
   .composer-tools { display: flex; gap: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
   .tool-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 14px; font-weight: 600; padding: 5px 10px; border-radius: 6px; transition: 0.2s; }
@@ -90,7 +78,6 @@
   .action-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
   .send-btn { background: var(--accent); border: none; color: #fff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; }
 
-  /* МОДАЛКИ */
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; opacity: 0; transition: 0.3s; }
   .modal.show { display: flex; opacity: 1; }
   .modal-card { background: var(--panel-bg); border: 1px solid var(--border); width: 100%; max-width: 500px; border-radius: 24px; padding: 25px; display: flex; flex-direction: column; gap: 15px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
@@ -98,7 +85,6 @@
   .btn-primary { background: var(--accent); color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 15px; }
   .btn-secondary { background: transparent; color: var(--text-main); border: 1px solid var(--border); padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 15px; text-align: center; }
   
-  /* МЕНЮ ДЕЙСТВИЙ */
   .ctx-menu { position: absolute; background: var(--panel-bg); border: 1px solid var(--border); border-radius: 12px; padding: 6px; display: none; z-index: 1000; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
   .ctx-item { padding: 10px 15px; cursor: pointer; border-radius: 8px; font-size: 14px; display: flex; gap: 10px; align-items: center; }
   .ctx-item:hover { background: rgba(255,255,255,0.1); }
@@ -106,14 +92,12 @@
   @media (max-width: 768px) {
     .sidebar { width: 100%; display: {{ 'none' if mode else 'flex' }}; }
     .main-panel { display: {{ 'flex' if mode else 'none' }}; }
-    .threads-panel { width: 100%; }
   }
 </style>
 </head>
 <body>
 
 <script>
-  // PWA + Manifest (Установка на телефон)
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('data:text/javascript,self.addEventListener("fetch",e=>{})');
   }
@@ -134,12 +118,11 @@
     <div class="logo">Ramplez Pro</div>
     <div style="display:flex; gap:5px;">
       <button class="icon-btn" onclick="document.getElementById('settingsModal').classList.add('show')">⚙️</button>
-      <button class="icon-btn" onclick="document.getElementById('bookmarksModal').classList.add('show')">🔖</button>
     </div>
   </div>
   
   <div class="me-panel" onclick="document.getElementById('profileModal').classList.add('show')">
-    <div class="avatar">{{ me.name[0]|upper }}</div>
+    <div class="avatar">{{ me.name[0]|upper if me.name else '?' }}</div>
     <div style="flex: 1;">
       <div style="font-weight: 700; font-size: 15px;">{{ me.name }}</div>
       <div style="font-size: 12px; color: var(--text-muted);">@{{ me.username }}</div>
@@ -148,13 +131,13 @@
 
   <div class="search-bar">
     <input type="text" class="search-input" id="searchInput" placeholder="Поиск людей..." oninput="searchUsers(this.value)">
-    <div class="search-results" id="searchResults" style="display:none; margin-top:10px;"></div>
+    <div id="searchResults" style="display:none; margin-top:10px;"></div>
   </div>
 
   <div class="chat-list" id="chatList">
     {% for c in conversations %}
-    <a href="/chat?u={{ c.id }}" class="chat-item {{ 'active' if mode == 'personal' and other.id == c.id else '' }}">
-      <div class="avatar {{ 'online' if c.online else '' }}">{{ c.title[0]|upper }}</div>
+    <a href="/chat?u={{ c.id }}" class="chat-item {{ 'active' if mode == 'personal' and other and other.id == c.id else '' }}">
+      <div class="avatar {{ 'online' if c.online else '' }}">{{ c.title[0]|upper if c.title else '?' }}</div>
       <div class="chat-info">
         <div class="chat-name">{{ c.title }}</div>
         <div class="chat-sub">Нажмите чтобы открыть</div>
@@ -166,31 +149,22 @@
 </div>
 
 <div class="main-panel" id="mainPanel">
-  {% if mode %}
+  {% if mode and other %}
   <div class="chat-header">
     <a href="/chat" class="icon-btn" style="text-decoration:none; color:#fff;">←</a>
-    <div class="avatar">{{ other.name[0]|upper }}</div>
+    <div class="avatar">{{ other.name[0]|upper if other.name else '?' }}</div>
     <div>
       <div class="chat-title">{{ other.name }}</div>
-      <div class="chat-status" id="chatStatus">Загрузка...</div>
+      <div class="chat-status" id="chatStatus">В сети</div>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" onclick="toggleThreadsPanel()" title="Ветки">💬</button>
       <button class="icon-btn" onclick="exportChat()" title="Экспорт">📥</button>
       <button class="icon-btn" onclick="summarizeChat()" title="AI Суммаризация">🧠</button>
     </div>
   </div>
 
-  <div class="pinned-bar" id="pinnedBar">📌 Закрепленное сообщение: <span id="pinnedText"></span></div>
-
   <div class="messages-container" id="msgsContainer" onclick="closeCtxMenu()">
     <div class="messages-inner" id="msgsInner"></div>
-  </div>
-
-  <!-- Панель тредов -->
-  <div class="threads-panel" id="threadsPanel">
-    <div class="threads-header"><span>Ветка</span> <button onclick="toggleThreadsPanel()" style="background:none;border:none;color:#fff;cursor:pointer;">✖</button></div>
-    <div class="threads-list" id="threadsList"></div>
   </div>
 
   <div class="composer">
@@ -219,22 +193,15 @@
 </div>
 
 <!-- МОДАЛКИ -->
-<!-- Профиль -->
 <div class="modal" id="profileModal"><div class="modal-card"><h2 class="modal-title">Профиль</h2><input type="text" id="profName" value="{{ me.name }}" placeholder="Имя" class="search-input"><button class="btn-primary" onclick="saveProfile()">Сохранить</button><button class="btn-secondary" onclick="document.getElementById('profileModal').classList.remove('show')">Отмена</button></div></div>
-
-<!-- Настройки -->
 <div class="modal" id="settingsModal"><div class="modal-card"><h2 class="modal-title">Настройки</h2><button class="btn-secondary" onclick="document.documentElement.style.setProperty('--bg', '#000');">AMOLED Черный</button><button class="btn-secondary" onclick="document.documentElement.style.setProperty('--bg', '#0a0a0c');">Стандартный</button><button class="btn-secondary" onclick="document.getElementById('settingsModal').classList.remove('show')">Закрыть</button></div></div>
-
-<!-- Опрос -->
 <div class="modal" id="pollModal"><div class="modal-card"><h2 class="modal-title">Создать опрос</h2><input type="text" id="pollQ" placeholder="Вопрос" class="search-input"><input type="text" id="pollO1" placeholder="Вариант 1" class="search-input"><input type="text" id="pollO2" placeholder="Вариант 2" class="search-input"><button class="btn-primary" onclick="sendPoll()">Создать</button></div></div>
 
-<!-- Контекстное меню -->
 <div class="ctx-menu" id="ctxMenu">
   <div class="ctx-item" onclick="ctxAction('reply')">↩️ Ответить</div>
   <div class="ctx-item" onclick="ctxAction('edit')">✏️ Редактировать</div>
   <div class="ctx-item" onclick="ctxAction('pin')">📌 Закрепить</div>
   <div class="ctx-item" onclick="ctxAction('delete')">🗑️ Удалить</div>
-  <div class="ctx-item" onclick="ctxAction('save')">🔖 В закладки</div>
 </div>
 
 <script>
@@ -248,7 +215,7 @@
   const container = document.getElementById('msgsContainer');
   const inner = document.getElementById('msgsInner');
 
-  // ================= КРИПТОГРАФИЯ =================
+  // КРИПТОГРАФИЯ
   async function initCrypto() {
     let priv = localStorage.getItem('ramplez_priv');
     let pub = localStorage.getItem('ramplez_pub');
@@ -289,7 +256,7 @@
     } catch { return "[Ошибка шифра]"; }
   }
 
-  // ================= MARKDOWN ПАРСЕР =================
+  // MARKDOWN
   function parseMD(text) {
     let html = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     html = html.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
@@ -299,7 +266,7 @@
     return html;
   }
 
-  // ================= ОТПРАВКА =================
+  // ОТПРАВКА
   async function sendMessage(e) {
     if(e) e.preventDefault();
     const input = document.getElementById('msgInput');
@@ -330,7 +297,7 @@
     if(d.ok) { renderMsg(d.message); document.getElementById('pollModal').classList.remove('show'); }
   }
 
-  // ================= РЕНДЕР =================
+  // РЕНДЕР
   async function renderMsg(m) {
     if(rendered.has(m.id)) return;
     rendered.add(m.id);
@@ -359,7 +326,6 @@
       else if(m.msg_type === 'audio') bodyHtml += `<audio controls src="${m.content}" style="max-width:200px;"></audio>`;
       else if(m.msg_type === 'text') bodyHtml += `<div>${parseMD(displayContent)}</div>`;
 
-      // Опросы
       if(m.msg_type === 'poll') {
         const opts = JSON.parse(m.poll_options);
         const votes = JSON.parse(m.poll_votes || '{}');
@@ -371,11 +337,6 @@
           specialHtml += `<div class="poll-option" onclick="vote('${m.id}', ${i})"><div class="poll-option-bar" style="width:${pct}%"></div><div class="poll-option-text"><span>${o}</span><span>${vCount}</span></div></div>`;
         });
         specialHtml += `</div>`;
-      }
-      
-      // Задачи
-      if(m.msg_type === 'task') {
-        specialHtml += `<div class="task-box"><div style="font-weight:bold;">📝 Задача: ${displayContent}</div><div>Статус: ${m.task_status}</div></div>`;
       }
     }
 
@@ -412,7 +373,6 @@
       if(!newText) return;
       data = { content: newText };
     }
-    
     await fetch(`/api/message/${mid}/${action}`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
     location.reload();
   }
@@ -426,7 +386,7 @@
     location.reload();
   }
 
-  // ================= ФАЙЛЫ И МЕДИА =================
+  // ФАЙЛЫ
   async function uploadFile(input) {
     if(!input.files.length) return;
     const fd = new FormData(); fd.append('file', input.files[0]);
@@ -464,7 +424,7 @@
     });
   }
 
-  // ================= AI & ЭКСПОРТ =================
+  // AI & ЭКСПОРТ
   async function summarizeChat() {
     const res = await fetch('/api/summarize/' + CHAT_ID);
     const d = await res.json();
@@ -477,7 +437,6 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'chat_export.json'; a.click();
   }
 
-  // ================= ЗАГРУЗКА =================
   async function loadHistory() {
     if(!CHAT_ID) return;
     const res = await fetch('/poll/' + CHAT_ID);
@@ -492,7 +451,6 @@
     });
   }
 
-  // Поиск
   async function searchUsers(q) {
     const resBox = document.getElementById('searchResults');
     const listBox = document.getElementById('chatList');
@@ -501,7 +459,7 @@
     const r = await fetch('/api/search_users?q=' + encodeURIComponent(q));
     const d = await r.json();
     if(d.ok) {
-      resBox.innerHTML = d.users.map(u => `<a href="/chat?u=${u.id}" class="chat-item" style="background:rgba(255,255,255,0.05)"><div class="avatar">${u.name[0].toUpperCase()}</div><div><div class="chat-name">${u.name}</div><div class="chat-sub">@${u.username}</div></div></a>`).join('');
+      resBox.innerHTML = d.users.map(u => `<a href="/chat?u=${u.id}" class="chat-item" style="background:rgba(255,255,255,0.05)"><div class="avatar">${u.name ? u.name[0].toUpperCase() : '?'}</div><div><div class="chat-name">${u.name || 'User'}</div><div class="chat-sub">@${u.username}</div></div></a>`).join('');
     }
   }
   async function saveProfile() {
