@@ -1,393 +1,722 @@
-import os
-import json
-import time
-import re
-import hmac
-import secrets
-from datetime import datetime
-from flask import (Flask, render_template, request, redirect, url_for,
-                   session, jsonify, send_from_directory)
-from flask_sqlalchemy import SQLAlchemy
-from werkzeug.security import generate_password_hash, check_password_hash
-from werkzeug.utils import secure_filename
-from sqlalchemy import event, inspect, text, or_, and_
-from sqlalchemy.engine import Engine
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Ramplez</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='25' fill='%231e1e24'/><text x='50' y='75' font-family='sans-serif' font-weight='bold' font-size='75' fill='%2310b981' text-anchor='middle'>r</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@800&display=swap" rel="stylesheet">
+<style>
+  :root, html.dark {
+    --bg: #0a0a0c; --sidebar-bg: rgba(20, 20, 25, 0.85); --panel-bg: rgba(30, 30, 35, 0.95);
+    --border: rgba(255, 255, 255, 0.08); --text-main: #f8fafc; --text-muted: #94a3b8;
+    --accent: #6366f1; --msg-mine: linear-gradient(135deg, #6366f1, #8b5cf6); --msg-theirs: #1e1e24;
+    --island-bg: rgba(255, 255, 255, 0.06); --btn-hover: rgba(255, 255, 255, 0.1);
+    --danger: #ef4444;
+  }
+  html.light {
+    --bg: #f8fafc; --sidebar-bg: rgba(255, 255, 255, 0.9); --panel-bg: rgba(255, 255, 255, 1);
+    --border: rgba(0, 0, 0, 0.1); --text-main: #0f172a; --text-muted: #64748b;
+    --accent: #3b82f6; --msg-mine: linear-gradient(135deg, #3b82f6, #2563eb); --msg-theirs: #e2e8f0;
+    --island-bg: rgba(0, 0, 0, 0.04); --btn-hover: rgba(0, 0, 0, 0.08);
+    --danger: #dc2626;
+  }
 
-app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', 'super-secure-ramplez-2026')
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text-main); height: 100dvh; display: flex; overflow: hidden; transition: background 0.3s; }
+  ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+  
+  .sidebar { width: 340px; background: var(--sidebar-bg); backdrop-filter: blur(30px); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; z-index: 20; }
+  .side-header { padding: 20px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+  .logo-img { height: 32px; object-fit: contain; }
 
-# ===================== НАСТРОЙКА БАЗЫ ДАННЫХ =====================
-_db_url = os.environ.get('DATABASE_URL', 'sqlite:///ramplez.db?timeout=30')
-if _db_url.startswith('postgres://'): 
-    _db_url = _db_url.replace('postgres://', 'postgresql+psycopg://', 1)
-elif _db_url.startswith('postgresql://'):
-    _db_url = _db_url.replace('postgresql://', 'postgresql+psycopg://', 1)
+  .me-panel { padding: 15px 20px; display: flex; align-items: center; gap: 12px; cursor: pointer; border-bottom: 1px solid var(--border); transition: 0.2s; }
+  .me-panel:hover { background: var(--btn-hover); }
+  .avatar { width: 44px; height: 44px; border-radius: 12px; background: var(--island-bg); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; position: relative; object-fit: cover; flex-shrink: 0; color: var(--text-main); }
+  .avatar.online::after { content: ''; position: absolute; bottom: -2px; right: -2px; width: 12px; height: 12px; background: #10b981; border: 2px solid var(--bg); border-radius: 50%; }
+  
+  .search-bar { padding: 15px; }
+  .search-input { width: 100%; padding: 12px; background: var(--island-bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text-main); outline: none; }
+  .chat-list { flex: 1; overflow-y: auto; padding: 10px; }
+  .chat-item { display: flex; gap: 12px; padding: 12px; border-radius: 12px; text-decoration: none; color: var(--text-main); cursor: pointer; margin-bottom: 4px; transition: 0.2s; user-select: none; }
+  .chat-item:hover { background: var(--btn-hover); }
+  .chat-item.active { background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); }
+  .chat-info { flex: 1; min-width: 0; }
+  .chat-name { font-weight: 600; font-size: 15px; }
+  .chat-sub { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .unread-badge { background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 6px; border-radius: 10px; }
 
-app.config['SQLALCHEMY_DATABASE_URI'] = _db_url
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {"pool_pre_ping": True, "pool_recycle": 300}
-app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER', 'uploads')
-app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
-app.config['SESSION_COOKIE_HTTPONLY'] = True
+  .main-panel { flex: 1; display: flex; flex-direction: column; position: relative; }
+  .chat-header { padding: 15px 20px; background: var(--sidebar-bg); backdrop-filter: blur(30px); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 15px; z-index: 10; }
+  .chat-title { font-size: 18px; font-weight: 700; }
+  .chat-status { font-size: 13px; color: #10b981; }
+  
+  .header-actions { margin-left: auto; display: flex; gap: 10px; }
+  .icon-btn { background: var(--island-bg); border: 1px solid var(--border); color: var(--text-main); width: 38px; height: 38px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: 0.2s; }
+  .icon-btn:hover { background: var(--btn-hover); }
 
-os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+  .messages-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .messages-inner { max-width: 900px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 12px; }
+  
+  .msg-row { display: flex; flex-direction: column; max-width: 80%; animation: slideIn 0.2s ease-out; position: relative; user-select: none; }
+  .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+  .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  
+  .bubble { padding: 12px 16px; border-radius: 18px; font-size: 15px; line-height: 1.5; position: relative; box-shadow: 0 4px 15px rgba(0,0,0,0.05); word-break: break-word; min-width: 80px; }
+  .mine .bubble { background: var(--msg-mine); color: #fff; border-bottom-right-radius: 4px; }
+  .theirs .bubble { background: var(--msg-theirs); color: var(--text-main); border-bottom-left-radius: 4px; }
+  
+  .msg-footer { display: flex; align-items: center; justify-content: flex-end; gap: 5px; font-size: 11px; margin-top: 6px; opacity: 0.7; }
+  .read-icon { color: #10b981; font-weight: bold; }
 
-@event.listens_for(Engine, "connect")
-def _set_sqlite_pragma(dbapi_connection, connection_record):
-    if 'sqlite' in str(db.engine.url):
-        try:
-            cur = dbapi_connection.cursor()
-            cur.execute("PRAGMA journal_mode=WAL")
-            cur.execute("PRAGMA busy_timeout=5000")
-            cur.close()
-        except Exception: pass
+  .composer { padding: 15px 20px; background: var(--sidebar-bg); backdrop-filter: blur(30px); border-top: 1px solid var(--border); z-index: 10; }
+  .composer-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: flex-end; gap: 10px; background: var(--island-bg); border: 1px solid var(--border); padding: 8px 12px; border-radius: 20px; }
+  .composer textarea { flex: 1; background: transparent; border: none; color: var(--text-main); font-size: 15px; resize: none; max-height: 120px; padding: 8px 0; outline: none; }
+  .action-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 6px; border-radius: 8px; font-size: 18px; transition: 0.2s; }
+  .action-btn:hover { color: var(--text-main); background: var(--btn-hover); }
+  .send-btn { background: var(--accent); border: none; color: #fff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; }
 
-db = SQLAlchemy(app)
+  .ctx-menu { display: none; position: fixed; background: var(--panel-bg); border: 1px solid var(--border); border-radius: 12px; padding: 6px; z-index: 10000; box-shadow: 0 8px 30px rgba(0,0,0,0.5); flex-direction: column; min-width: 170px; backdrop-filter: blur(20px); }
+  .ctx-item { padding: 12px 16px; cursor: pointer; border-radius: 8px; font-size: 14px; font-weight: 500; transition: 0.2s; color: var(--text-main); }
+  .ctx-item:hover { background: var(--btn-hover); }
+  .ctx-danger { color: var(--danger) !important; }
 
-# ===================== МОДЕЛИ =====================
-class User(db.Model):
-    __tablename__ = 'user'
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(50), unique=True, nullable=False, index=True)
-    name = db.Column(db.String(80), nullable=False, default='Пользователь')
-    password = db.Column(db.String(200), nullable=False)
-    bio = db.Column(db.String(200), default='')
-    avatar = db.Column(db.Text, default='')
-    last_seen = db.Column(db.Float, default=0.0)
-    public_key = db.Column(db.Text, default='')
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; opacity: 0; transition: 0.3s; }
+  .modal.show { display: flex; opacity: 1; }
+  .modal-card { background: var(--panel-bg); border: 1px solid var(--border); width: 100%; max-width: 420px; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.4); max-height: 90vh; overflow-y: auto; }
+  
+  .modal-title { font-size: 22px; font-weight: 800; text-align: center; letter-spacing: -0.5px; }
+  .my-profile-avatar-wrap { position: relative; display: flex; justify-content: center; margin: 10px 0; }
+  .my-profile-avatar { width: 110px; height: 110px; border-radius: 36px; object-fit: cover; border: 3px solid var(--border); background: var(--island-bg); display: flex; align-items: center; justify-content: center; font-size: 42px; font-weight: 800; color: var(--text-main); }
+  .btn-delete-avatar { position: absolute; bottom: 0; right: calc(50% - 55px); background: var(--danger); color: #fff; border: 3px solid var(--panel-bg); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: 0.2s; }
+  .btn-delete-avatar:hover { transform: scale(1.1); }
+  .btn-upload { background: var(--island-bg); color: var(--text-main); border: 1px solid var(--border); padding: 10px 20px; border-radius: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; margin: 0 auto; }
+  .btn-upload:hover { background: var(--btn-hover); }
+  
+  .form-group { display: flex; flex-direction: column; gap: 8px; }
+  .form-label { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-left: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-input { width: 100%; padding: 14px; background: var(--island-bg); border: 1px solid var(--border); border-radius: 14px; color: var(--text-main); font-size: 15px; outline: none; transition: 0.2s; }
+  .form-input:focus { border-color: var(--accent); }
 
-class Message(db.Model):
-    __tablename__ = 'message'
-    id = db.Column(db.Integer, primary_key=True)
-    sender_id = db.Column(db.Integer, nullable=False)
-    receiver_id = db.Column(db.Integer, nullable=False, index=True)
-    msg_type = db.Column(db.String(20), default='text')
-    content = db.Column(db.Text, nullable=False)
-    timestamp = db.Column(db.String(10), default='')
-    created_at = db.Column(db.Float, default=0.0, index=True)
-    read_at = db.Column(db.Float, default=0.0)
-    deleted_by_sender = db.Column(db.Boolean, default=False)
-    deleted_by_receiver = db.Column(db.Boolean, default=False)
+  .btn-row { display: flex; gap: 10px; margin-top: 10px; }
+  .btn-primary { flex: 1; background: var(--accent); color: #fff; border: none; padding: 14px; border-radius: 14px; font-weight: 700; font-size: 15px; cursor: pointer; transition: 0.2s; }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+  .btn-secondary { flex: 1; background: var(--island-bg); color: var(--text-main); border: 1px solid var(--border); padding: 14px; border-radius: 14px; font-weight: 600; font-size: 15px; cursor: pointer; text-align: center; text-decoration: none; transition: 0.2s; }
+  .btn-secondary:hover { background: var(--btn-hover); }
+  .btn-danger { flex: 1; background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.2); padding: 14px; border-radius: 14px; font-weight: 600; font-size: 15px; cursor: pointer; text-align: center; text-decoration: none; transition: 0.2s; }
+  .btn-danger:hover { background: rgba(239, 68, 68, 0.2); }
 
-class Chat(db.Model):
-    __tablename__ = 'chat'
-    id = db.Column(db.Integer, primary_key=True)
-    user1_id = db.Column(db.Integer, nullable=False, index=True)
-    user2_id = db.Column(db.Integer, nullable=False, index=True)
-    hidden_by_user1 = db.Column(db.Boolean, default=False)
-    hidden_by_user2 = db.Column(db.Boolean, default=False)
-    updated_at = db.Column(db.Float, default=0.0)
+  .profile-header { position: relative; height: 180px; border-radius: 20px; overflow: hidden; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; }
+  .profile-mesh { position: absolute; inset: 0; opacity: 0.9; filter: blur(25px); z-index: 0; transition: background 0.5s; transform: scale(1.1); }
+  .profile-avatar-wrap { position: relative; z-index: 1; width: 100px; height: 100px; }
+  .profile-avatar { width: 100%; height: 100%; border-radius: 32px; object-fit: cover; border: 4px solid rgba(255,255,255,0.2); box-shadow: 0 10px 30px rgba(0,0,0,0.3); background: var(--panel-bg); display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: bold; color: var(--text-main); }
+  .profile-avatar.online { border-color: #10b981; }
 
-# ===================== ИНИЦИАЛИЗАЦИЯ =====================
-with app.app_context():
-    try:
-        db.session.rollback()
-        db.create_all()
-        db.session.commit()
-    except Exception as e:
-        db.session.rollback()
-        print(f"DB Init Error: {e}")
+  .quick-actions { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 15px; scrollbar-width: none; }
+  .quick-actions::-webkit-scrollbar { display: none; }
+  .quick-btn { background: var(--island-bg); border: 1px solid var(--border); padding: 10px 18px; border-radius: 50px; font-weight: 600; font-size: 14px; color: var(--text-main); cursor: pointer; white-space: nowrap; transition: 0.2s; display: flex; align-items: center; gap: 6px; }
+  .quick-btn:hover { background: var(--btn-hover); transform: translateY(-2px); }
+  .quick-btn.accent { background: var(--accent); color: #fff; border: none; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4); }
 
-# ===================== БЕЗОПАСНОСТЬ =====================
-@app.after_request
-def add_header(response):
-    response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
-    return response
+  .info-island { background: var(--island-bg); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 12px; }
+  .island-title { font-size: 12px; color: var(--text-muted); font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .island-content { font-size: 15px; line-height: 1.5; }
+  .nickname-row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; background: rgba(0,0,0,0.15); padding: 12px; border-radius: 12px; cursor: pointer; transition: 0.2s; }
+  .nickname-row:active { background: rgba(0,0,0,0.25); transform: scale(0.98); }
 
-@app.before_request
-def _ensure_csrf():
-    if 'csrf_token' not in session: session['csrf_token'] = secrets.token_urlsafe(32)
+  .sticky-tabs-wrap { position: sticky; top: -24px; background: var(--panel-bg); z-index: 10; padding-top: 10px; margin-top: 5px; border-bottom: 1px solid var(--border); }
+  .sticky-tabs { display: flex; justify-content: space-around; padding-bottom: 10px; }
+  .tab-btn { background: transparent; border: none; color: var(--text-muted); font-weight: 600; font-size: 14px; cursor: pointer; padding: 8px 16px; border-radius: 20px; transition: 0.2s; }
+  .tab-btn.active { background: var(--island-bg); color: var(--text-main); }
+  
+  .tab-content { padding: 15px 0; min-height: 100px; }
+  
+  .media-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .media-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; cursor: pointer; transition: 0.2s; }
+  .media-grid img:hover { opacity: 0.8; transform: scale(0.98); }
 
-@app.before_request
-def _csrf_protect():
-    if request.method in ('GET', 'HEAD', 'OPTIONS'): return
-    if request.path == '/': return
-    token = session.get('csrf_token', '')
-    sent = request.headers.get('X-CSRFToken', '')
-    if not token or not sent or not hmac.compare_digest(token, sent):
-        return jsonify({'ok': False, 'error': 'csrf'}), 403
+  .call-overlay { display: none; position: fixed; inset: 0; background: #000; z-index: 10000; flex-direction: column; }
+  .call-overlay.show { display: flex; }
+  .call-video-container { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #remoteVideo { width: 100%; height: 100%; object-fit: cover; }
+  #localVideo { position: absolute; top: 30px; right: 30px; width: 140px; height: 190px; object-fit: cover; border-radius: 20px; border: 2px solid var(--accent); z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  .call-header { position: absolute; top: 40px; left: 0; right: 0; text-align: center; z-index: 10; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+  .call-header h2 { font-size: 32px; font-weight: 700; }
+  .call-header p { color: #10b981; font-size: 16px; margin-top: 5px; font-weight: 500; }
+  .call-controls { position: absolute; bottom: 50px; left: 0; right: 0; display: flex; justify-content: center; gap: 30px; z-index: 10; }
+  .call-btn { width: 70px; height: 70px; border-radius: 50%; border: none; font-size: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; transition: 0.2s; backdrop-filter: blur(10px); }
+  .btn-mute { background: rgba(255,255,255,0.2); }
+  .btn-mute.active { background: var(--danger); }
+  .btn-end { background: var(--danger); box-shadow: 0 10px 20px rgba(239,68,68,0.4); }
 
-def is_online(u): return bool(u and u.last_seen and (time.time() - u.last_seen) < 30)
+  @media (max-width: 768px) {
+    .sidebar { width: 100%; display: {{ 'none' if mode else 'flex' }}; }
+    .main-panel { display: {{ 'flex' if mode else 'none' }}; }
+  }
+</style>
+</head>
+<body>
 
-def serialize_msg(m):
-    data = {}
-    for c in m.__table__.columns: data[c.name] = getattr(m, c.name)
-    return data
+<script>
+  const CSRF = "{{ session.get('csrf_token', '') }}";
+  const _fetch = window.fetch;
+  window.fetch = function(url, opts) {
+    opts = opts || {};
+    if ((opts.method || 'GET').toUpperCase() !== 'GET') {
+      opts.headers = new Headers(opts.headers || {});
+      opts.headers.set('X-CSRFToken', CSRF);
+    }
+    return _fetch(url, opts);
+  };
+  document.documentElement.className = localStorage.getItem('theme') || 'dark';
+</script>
 
-def get_chat(u1, u2):
-    return Chat.query.filter(
-        or_(
-            and_(Chat.user1_id == u1, Chat.user2_id == u2),
-            and_(Chat.user1_id == u2, Chat.user2_id == u1)
-        )
-    ).first()
+<div class="sidebar" id="sidebar">
+  <div class="side-header">
+    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'><text x='0' y='45' font-family='Nunito, sans-serif' font-weight='800' font-size='46' fill='%233C6C73' letter-spacing='-2'>ramplez</text></svg>" class="logo-img" alt="ramplez">
+    <button class="action-btn" onclick="toggleTheme()">🌓</button>
+  </div>
+  
+  <div class="me-panel" onclick="document.getElementById('profileModal').classList.add('show')">
+    {% if me.avatar %}<img src="{{ me.avatar }}" class="avatar" alt="avatar">{% else %}<div class="avatar">{{ me.name[0]|upper if me.name else '?' }}</div>{% endif %}
+    <div style="flex: 1;">
+      <div style="font-weight: 700; font-size: 15px;">{{ me.name }}</div>
+      <div style="font-size: 12px; color: var(--text-muted);">@{{ me.username }}</div>
+    </div>
+  </div>
 
-# ЖЕЛЕЗОБЕТОННАЯ СБОРКА КОНТАКТОВ
-def _build_convs(me):
-    try:
-        if not me: return []
-        
-        # 1. Ищем всех, с кем есть переписка (даже старые сообщения)
-        sent = {r[0] for r in db.session.query(Message.receiver_id).filter(Message.sender_id == me.id, Message.receiver_id > 0).distinct()}
-        recv = {r[0] for r in db.session.query(Message.sender_id).filter(Message.receiver_id == me.id).distinct()}
-        msg_uids = sent | recv
+  <div class="search-bar">
+    <input type="text" class="search-input" id="searchInput" placeholder="Поиск..." oninput="searchUsers(this.value)">
+    <div id="searchResults" style="display:none; margin-top:10px;"></div>
+  </div>
 
-        # 2. Ищем всех, у кого есть запись в новой таблице Chat
-        chats = Chat.query.filter(or_(Chat.user1_id == me.id, Chat.user2_id == me.id)).all()
-        chat_map = {}
-        for c in chats:
-            other_id = c.user2_id if c.user1_id == me.id else c.user1_id
-            chat_map[other_id] = c
+  <div class="chat-list" id="chatList"></div>
+</div>
 
-        # 3. Объединяем списки
-        all_uids = list(msg_uids | set(chat_map.keys()))
-        convs = []
-        
-        for uid in all_uids:
-            c = chat_map.get(uid)
-            # Если чат скрыт (удален) мной - пропускаем
-            if c:
-                if c.user1_id == me.id and c.hidden_by_user1: continue
-                if c.user2_id == me.id and c.hidden_by_user2: continue
-                
-            u = db.session.get(User, uid)
-            if not u: continue
-            
-            unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0, deleted_by_receiver=False).count()
-            convs.append({'type': 'user', 'id': u.id, 'title': u.name or u.username, 'avatar': u.avatar, 'online': is_online(u), 'unread': unread})
-            
-        convs.sort(key=lambda x: (-x['unread'], not x['online'], x['title'].lower()))
-        return convs
-    except Exception as e:
-        print(f"Conv Error: {e}")
-        return []
+<div class="main-panel" id="mainPanel">
+  {% if mode and other %}
+  <div class="chat-header">
+    <a href="/chat" class="action-btn" style="text-decoration:none; color:var(--text-main);">←</a>
+    <div onclick="openProfile({{ other.id }})" style="display:flex; gap:10px; align-items:center; cursor:pointer;">
+      {% if other.avatar %}<img src="{{ other.avatar }}" class="avatar" alt="avatar">{% else %}<div class="avatar">{{ other.name[0]|upper if other.name else '?' }}</div>{% endif %}
+      <div>
+        <div class="chat-title">{{ other.name }}</div>
+        <div class="chat-status">в сети</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="startCall(false)">📞</button>
+      <button class="icon-btn" onclick="startCall(true)">📹</button>
+    </div>
+  </div>
 
-# ===================== РОУТЫ =====================
-@app.route('/', methods=['GET', 'POST'])
-def index():
-    if 'uid' in session: return redirect(url_for('chat'))
-    error = None
-    if request.method == 'POST':
-        act = request.form.get('action')
-        un = request.form.get('username', '').strip().lower()
-        pw = request.form.get('password', '')
-        nm = request.form.get('name', '').strip() or un
-        try:
-            if act == 'register':
-                if User.query.filter_by(username=un).first(): error = 'Логин занят'
-                else:
-                    u = User(username=un, name=nm, password=generate_password_hash(pw))
-                    db.session.add(u); db.session.commit()
-                    session['uid'] = u.id; return redirect(url_for('chat'))
-            else:
-                u = User.query.filter_by(username=un).first()
-                if u and check_password_hash(u.password, pw): session['uid'] = u.id; return redirect(url_for('chat'))
-                error = 'Неверный логин или пароль'
-        except Exception as e: db.session.rollback(); error = f'Ошибка БД: {e}'
-    return render_template('login.html', error=error)
+  <div class="messages-container" id="msgsContainer">
+    <div class="messages-inner" id="msgsInner"></div>
+  </div>
 
-@app.route('/logout')
-def logout(): session.clear(); return redirect(url_for('index'))
+  <div class="composer">
+    <div class="composer-inner">
+      <input type="file" id="fileInput" hidden onchange="uploadFile(this)">
+      <button class="action-btn" onclick="document.getElementById('fileInput').click()">📎</button>
+      <textarea id="msgInput" rows="1" placeholder="Сообщение..." onkeydown="if(event.key==='Enter' && !event.shiftKey) sendMessage(event)"></textarea>
+      <button class="send-btn" onclick="sendMessage(event)">➤</button>
+    </div>
+  </div>
+  {% else %}
+  <div style="margin: auto; text-align: center;">
+    <h1 style="font-size: 50px; margin-bottom: 10px;">💬</h1>
+    <h2 style="font-weight: 700;">Добро пожаловать</h2>
+    <p style="color: var(--text-muted); margin-top: 10px;">Выберите чат слева</p>
+  </div>
+  {% endif %}
+</div>
 
-@app.route('/chat')
-def chat():
-    if 'uid' not in session: return redirect(url_for('index'))
-    me = db.session.get(User, session['uid'])
-    if not me: session.clear(); return redirect(url_for('index'))
-    try: me.last_seen = time.time(); db.session.commit()
-    except: db.session.rollback()
+<div class="ctx-menu" id="ctxMenu">
+  <div class="ctx-item" id="ctxDeleteMe" onclick="doDelete('me')">Удалить у себя</div>
+  <div class="ctx-item ctx-danger" id="ctxDeleteAll" onclick="doDelete('all')">Удалить у всех</div>
+  <div class="ctx-item ctx-danger" id="ctxDeleteChat" onclick="doDeleteChat()">Удалить чат</div>
+</div>
+
+<div class="modal" id="profileModal">
+  <div class="modal-card">
+    <h2 class="modal-title">Мой профиль</h2>
+    <div class="my-profile-avatar-wrap">
+        <img id="avatarPreview" class="my-profile-avatar" style="display:{{ 'block' if me.avatar else 'none' }};" src="{{ me.avatar or '' }}">
+        <div id="avatarPlaceholder" class="my-profile-avatar" style="display:{{ 'none' if me.avatar else 'flex' }};">{{ me.name[0]|upper }}</div>
+        <button id="deleteAvatarBtn" onclick="deleteAvatar()" class="btn-delete-avatar" style="display:{{ 'flex' if me.avatar else 'none' }};">✕</button>
+    </div>
+    <input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="processAvatar(this)">
+    <button type="button" class="btn-upload" onclick="document.getElementById('avatarInput').click()">📷 Сменить фото</button>
+    <div class="form-group">
+      <label class="form-label">Ваше имя</label>
+      <input type="text" id="profName" value="{{ me.name }}" placeholder="Введите имя" class="form-input">
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn-primary" id="saveBtn" onclick="saveProfile(this)">Сохранить</button>
+      <button type="button" class="btn-secondary" onclick="document.getElementById('profileModal').classList.remove('show')">Отмена</button>
+    </div>
+    <a href="/logout" class="btn-danger" style="margin-top: 5px;">Выйти из аккаунта</a>
+  </div>
+</div>
+
+<div class="modal" id="userProfileModal" style="align-items:center;">
+  <div class="modal-card" style="padding: 20px;">
+    <div style="position:relative;">
+        <div class="profile-header">
+            <div class="profile-mesh" id="meshGradient"></div>
+            <div class="profile-avatar-wrap">
+                <div id="viewAvatar" class="profile-avatar online"></div>
+            </div>
+        </div>
+        <button onclick="document.getElementById('userProfileModal').classList.remove('show')" style="position:absolute; top:10px; right:10px; background:rgba(0,0,0,0.5); color:#fff; border:none; width:30px; height:30px; border-radius:50%; cursor:pointer; z-index:10; display:flex; align-items:center; justify-content:center;">✕</button>
+    </div>
     
-    oid = request.args.get('u', type=int)
-    other = db.session.get(User, oid) if oid else None
-    mode = 'personal' if other else None
+    <div class="quick-actions">
+        <button class="quick-btn accent" onclick="window.location.href='/chat?u=' + currentViewProfileId">✍️ Написать</button>
+        <button class="quick-btn" onclick="if(CHAT_ID) { document.getElementById('userProfileModal').classList.remove('show'); startCall(false); } else { window.location.href='/chat?u=' + currentViewProfileId; }">📞 Аудио</button>
+        <button class="quick-btn" onclick="if(CHAT_ID) { document.getElementById('userProfileModal').classList.remove('show'); startCall(true); } else { window.location.href='/chat?u=' + currentViewProfileId; }">📹 Видео</button>
+    </div>
+
+    <div class="info-island">
+        <div class="island-title">О себе</div>
+        <div class="island-content" id="viewBio">Пользователь пока ничего не написал.</div>
+        <div class="nickname-row" onclick="copyNick()">
+            <span id="viewUsername" style="color:var(--accent); font-weight:600;">@username</span>
+            <span style="font-size:12px; color:var(--text-muted);">Копировать</span>
+        </div>
+    </div>
+
+    <div class="info-island">
+        <div class="island-title">Общее</div>
+        <div style="display:flex; gap:20px; margin-top:10px;">
+            <div><div style="font-size:20px; font-weight:800;" id="statMedia">0</div><div style="font-size:12px; color:var(--text-muted);">Фото</div></div>
+            <div><div style="font-size:20px; font-weight:800;" id="statGroups">0</div><div style="font-size:12px; color:var(--text-muted);">Группы</div></div>
+        </div>
+    </div>
+
+    <div class="sticky-tabs-wrap">
+        <div class="sticky-tabs">
+            <button class="tab-btn active" onclick="switchTab(this, 'Медиа')">Медиа</button>
+            <button class="tab-btn" onclick="switchTab(this, 'Файлы')">Файлы</button>
+            <button class="tab-btn" onclick="switchTab(this, 'Ссылки')">Ссылки</button>
+        </div>
+    </div>
     
-    if other:
-        c = get_chat(me.id, other.id)
-        if not c:
-            c = Chat(user1_id=me.id, user2_id=other.id, updated_at=time.time())
-            db.session.add(c)
-        else:
-            if c.user1_id == me.id: c.hidden_by_user1 = False
-            else: c.hidden_by_user2 = False
-        db.session.commit()
-            
-    return render_template('chat.html', me=me, other=other, mode=mode, conversations=_build_convs(me), now=time.time())
+    <div class="tab-content" id="tabContent"></div>
+  </div>
+</div>
 
-@app.route('/api/user_profile/<int:uid>')
-def user_profile(uid):
-    if 'uid' not in session: return jsonify({'ok': False}), 401
-    u = db.session.get(User, uid)
-    if not u: return jsonify({'ok': False}), 404
+<div class="call-overlay" id="callOverlay">
+  <div class="call-video-container">
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideo" autoplay playsinline muted></video>
+  </div>
+  <div class="call-header"><h2 id="callPeerName">Собеседник</h2><p id="callStatus">Соединение...</p></div>
+  <div class="call-controls">
+    <button class="call-btn btn-mute" id="muteBtn" onclick="toggleMute()">🎤</button>
+    <button class="call-btn btn-end" onclick="endCall()">📞</button>
+  </div>
+</div>
+
+<script>
+  const ME_ID = {{ me.id }};
+  const CHAT_ID = {{ other.id if mode == 'personal' and other else 0 }};
+  let newAvatarBase64 = '';
+  const rendered = new Set();
+  const container = document.getElementById('msgsContainer');
+  const inner = document.getElementById('msgsInner');
+  let currentChatHash = '';
+  let currentViewProfileId = 0;
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    const newTheme = html.className === 'dark' ? 'light' : 'dark';
+    html.className = newTheme;
+    localStorage.setItem('theme', newTheme);
+  }
+
+  function switchTab(btn, tabName) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
     
-    media_count = Message.query.filter(
-        or_(
-            and_(Message.sender_id == session['uid'], Message.receiver_id == uid),
-            and_(Message.sender_id == uid, Message.receiver_id == session['uid'])
-        ),
-        Message.msg_type == 'image',
-        Message.deleted_by_sender == False,
-        Message.deleted_by_receiver == False
-    ).count()
+    if (tabName === 'Медиа') loadMedia(currentViewProfileId);
+    else document.getElementById('tabContent').innerHTML = `<div style="text-align:center; color:var(--text-muted); padding-top:20px;">Тут появятся ${tabName.toLowerCase()}</div>`;
+  }
 
-    return jsonify({
-        'ok': True, 
-        'user': {'id': u.id, 'username': u.username, 'name': u.name, 'bio': u.bio, 'avatar': u.avatar, 'online': is_online(u)},
-        'stats': {'media': media_count, 'groups': 0}
-    })
-
-@app.route('/api/user_media/<int:uid>')
-def user_media(uid):
-    if 'uid' not in session: return jsonify({'ok': False}), 401
-    msgs = Message.query.filter(
-        or_(
-            and_(Message.sender_id == session['uid'], Message.receiver_id == uid),
-            and_(Message.sender_id == uid, Message.receiver_id == session['uid'])
-        ),
-        Message.msg_type == 'image',
-        Message.deleted_by_sender == False,
-        Message.deleted_by_receiver == False
-    ).order_by(Message.id.desc()).all()
-    return jsonify({'ok': True, 'media': [m.content for m in msgs]})
-
-@app.route('/api/delete_avatar', methods=['POST'])
-def delete_avatar():
-    me = db.session.get(User, session['uid'])
-    if me:
-        me.avatar = ''
-        db.session.commit()
-    return jsonify({'ok': True})
-
-@app.route('/update_settings', methods=['POST'])
-def update_settings():
-    if 'uid' not in session: return jsonify({'ok': False}), 401
-    try:
-        me = db.session.get(User, session['uid'])
-        if not me: return jsonify({'ok': False}), 404
-        
-        data = request.json or {}
-        if 'name' in data: me.name = str(data['name']).strip()
-        if 'bio' in data: me.bio = str(data['bio']).strip()
-        if 'avatar' in data and data['avatar']: me.avatar = data['avatar']
-            
-        db.session.commit()
-        return jsonify({'ok': True})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'ok': False, 'error': str(e)}), 500
-
-@app.route('/send', methods=['POST'])
-def send():
-    data = request.json
-    oid = int(data.get('oid', 0))
+  async function loadMedia(uid) {
+    const content = document.getElementById('tabContent');
+    content.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding-top:20px;">Загрузка...</div>';
     
-    c = get_chat(session['uid'], oid)
-    if not c:
-        c = Chat(user1_id=session['uid'], user2_id=oid, updated_at=time.time())
-        db.session.add(c)
-    else:
-        c.updated_at = time.time()
-        if c.user1_id == session['uid']: c.hidden_by_user1 = False
-        else: c.hidden_by_user2 = False
-        
-    msg = Message(sender_id=session['uid'], receiver_id=oid, msg_type=data.get('type', 'text'),
-                  content=data['content'], created_at=time.time())
-    db.session.add(msg)
-    db.session.commit()
-    return jsonify({'ok': True, 'message': serialize_msg(msg)})
-
-@app.route('/poll/<int:oid>')
-def poll(oid):
-    uid = session['uid']
-    now = time.time()
-    me = db.session.get(User, uid)
-    if me: me.last_seen = now; db.session.commit()
+    const res = await fetch('/api/user_media/' + uid);
+    const data = await res.json();
     
-    Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0, deleted_by_receiver=False).update({'read_at': now})
-    db.session.commit()
+    if (data.ok && data.media.length > 0) {
+      content.innerHTML = `<div class="media-grid">${data.media.map(url => `<img src="${url}" onclick="window.open('${url}')">`).join('')}</div>`;
+    } else {
+      content.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding-top:20px;">Нет медиафайлов</div>';
+    }
+  }
+
+  async function openProfile(uid) {
+    currentViewProfileId = uid;
+    const res = await fetch(`/api/user_profile/${uid}`);
+    const data = await res.json();
+    if (!data.ok) return;
+
+    const u = data.user;
+    const viewAvatar = document.getElementById('viewAvatar');
+    document.getElementById('viewBio').textContent = u.bio || 'Пользователь пока ничего не написал.';
+    document.getElementById('viewUsername').textContent = '@' + u.username;
+    document.getElementById('statMedia').textContent = data.stats.media;
+    document.getElementById('statGroups').textContent = data.stats.groups;
+
+    if (u.avatar) {
+        viewAvatar.innerHTML = `<img src="${u.avatar}" style="width:100%; height:100%; object-fit:cover; border-radius:28px;">`;
+    } else {
+        viewAvatar.textContent = u.name[0].toUpperCase();
+        viewAvatar.style.background = 'var(--island-bg)';
+    }
+
+    const colors = ['#6366f1', '#ec4899', '#8b5cf6', '#3b82f6', '#10b981'];
+    const c1 = colors[Math.floor(Math.random() * colors.length)];
+    const c2 = colors[Math.floor(Math.random() * colors.length)];
+    document.getElementById('meshGradient').style.background = `radial-gradient(circle at 20% 30%, ${c1}, transparent 50%), radial-gradient(circle at 80% 70%, ${c2}, transparent 50%)`;
+
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.tab-btn').classList.add('active');
+    loadMedia(uid);
+
+    document.getElementById('userProfileModal').classList.add('show');
+  }
+
+  function copyNick() {
+    const un = document.getElementById('viewUsername').textContent;
+    navigator.clipboard.writeText(un);
+    if (navigator.vibrate) navigator.vibrate(50);
+    const el = document.getElementById('viewUsername');
+    const old = el.textContent;
+    el.textContent = 'Скопировано!';
+    setTimeout(() => el.textContent = old, 1000);
+  }
+
+  let currentCtxTarget = null;
+  let longPressTimer;
+
+  function showCtxMenu(x, y, type, targetId, isMine) {
+    const menu = document.getElementById('ctxMenu');
+    menu.style.display = 'flex';
+    const menuW = 170, menuH = 150;
+    if (x + menuW > window.innerWidth) x -= menuW;
+    if (y + menuH > window.innerHeight) y -= menuH;
+    menu.style.left = x + 'px';
+    menu.style.top = y + 'px';
+    currentCtxTarget = { type, targetId, isMine };
+
+    document.getElementById('ctxDeleteMe').style.display = (type === 'msg') ? 'block' : 'none';
+    document.getElementById('ctxDeleteAll').style.display = (type === 'msg' && isMine) ? 'block' : 'none';
+    document.getElementById('ctxDeleteChat').style.display = (type === 'chat') ? 'block' : 'none';
+  }
+
+  function hideCtxMenu() { document.getElementById('ctxMenu').style.display = 'none'; }
+  document.addEventListener('click', (e) => { if (!e.target.closest('.ctx-menu')) hideCtxMenu(); });
+
+  inner.addEventListener('contextmenu', e => {
+    const row = e.target.closest('.msg-row');
+    if (!row || row.querySelector('.deleted-msg')) return;
+    e.preventDefault();
+    showCtxMenu(e.clientX, e.clientY, 'msg', parseInt(row.id.replace('msg-', '')), row.classList.contains('mine'));
+  });
+  inner.addEventListener('touchstart', e => {
+    const row = e.target.closest('.msg-row');
+    if (!row || row.querySelector('.deleted-msg')) return;
+    longPressTimer = setTimeout(() => {
+      showCtxMenu(e.touches[0].clientX, e.touches[0].clientY, 'msg', parseInt(row.id.replace('msg-', '')), row.classList.contains('mine'));
+    }, 500);
+  });
+  inner.addEventListener('touchend', () => clearTimeout(longPressTimer));
+  inner.addEventListener('touchmove', () => clearTimeout(longPressTimer));
+
+  document.getElementById('chatList').addEventListener('contextmenu', e => {
+    const item = e.target.closest('.chat-item');
+    if (!item) return;
+    e.preventDefault();
+    const oid = parseInt(new URL(item.href).searchParams.get('u'));
+    showCtxMenu(e.clientX, e.clientY, 'chat', oid, false);
+  });
+  document.getElementById('chatList').addEventListener('touchstart', e => {
+    const item = e.target.closest('.chat-item');
+    if (!item) return;
+    longPressTimer = setTimeout(() => {
+      const oid = parseInt(new URL(item.href).searchParams.get('u'));
+      showCtxMenu(e.touches[0].clientX, e.touches[0].clientY, 'chat', oid, false);
+    }, 500);
+  });
+  document.getElementById('chatList').addEventListener('touchend', () => clearTimeout(longPressTimer));
+  document.getElementById('chatList').addEventListener('touchmove', () => clearTimeout(longPressTimer));
+
+  async function doDelete(mode) {
+    hideCtxMenu();
+    if (!currentCtxTarget || currentCtxTarget.type !== 'msg') return;
+    const res = await fetch('/api/delete_message', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ msg_id: currentCtxTarget.targetId, mode: mode })
+    });
+    if (res.ok) {
+      const el = document.getElementById('msg-' + currentCtxTarget.targetId);
+      if (el) {
+        if (mode === 'all') el.querySelector('.bubble').innerHTML = `<div class="deleted-msg" style="opacity:0.6; font-style:italic;">🚫 Сообщение удалено</div><div class="msg-footer"></div>`;
+        else el.remove();
+      }
+    }
+  }
+
+  async function doDeleteChat() {
+    hideCtxMenu();
+    if (!currentCtxTarget || currentCtxTarget.type !== 'chat') return;
+    await fetch('/api/delete_chat', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ oid: currentCtxTarget.targetId }) });
+    fetchConversations();
+    if (CHAT_ID === currentCtxTarget.targetId) window.location.href = '/chat';
+  }
+
+  async function deleteAvatar() {
+    if(!confirm('Удалить аватарку?')) return;
+    const res = await fetch('/api/delete_avatar', { method: 'POST' });
+    if (res.ok) location.reload();
+  }
+
+  async function saveProfile(btn) {
+    btn.textContent = 'Сохранение...';
+    btn.disabled = true;
+    const payload = { name: document.getElementById('profName').value };
+    if(newAvatarBase64) payload.avatar = newAvatarBase64;
+    try {
+      const res = await fetch('/update_settings', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (data.ok) setTimeout(() => location.reload(), 500);
+      else { alert('Ошибка: ' + data.error); btn.textContent = 'Сохранить'; btn.disabled = false; }
+    } catch(e) { alert('Ошибка сети'); btn.textContent = 'Сохранить'; btn.disabled = false; }
+  }
+
+  function processAvatar(input) {
+    if(!input.files.length) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const max = 200;
+        let w = img.width, h = img.height;
+        if (w > h && w > max) { h = h * max / w; w = max; } 
+        else if (h > max) { w = w * max / h; h = max; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        newAvatarBase64 = canvas.toDataURL('image/jpeg', 0.8);
+        const prev = document.getElementById('avatarPreview');
+        prev.src = newAvatarBase64;
+        prev.style.display = 'block';
+        document.getElementById('avatarPlaceholder').style.display = 'none';
+        document.getElementById('deleteAvatarBtn').style.display = 'flex';
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+
+  async function sendMessage(e) {
+    if(e) e.preventDefault();
+    const input = document.getElementById('msgInput');
+    const text = input.value.trim();
+    if(!text) return;
+    const payload = { oid: CHAT_ID, content: text, type: 'text' };
+    input.value = ''; input.style.height = 'auto';
+    try {
+      const res = await fetch('/send', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if(data.ok) renderMsg(data.message);
+    } catch(err) {}
+  }
+
+  async function renderMsg(m) {
+    if(rendered.has(m.id)) return;
+    rendered.add(m.id);
+
+    const isMine = m.sender_id === ME_ID;
+    const div = document.createElement('div');
+    div.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
+    div.id = 'msg-' + m.id;
     
-    msgs = Message.query.filter(
-        or_(
-            (Message.sender_id == uid) & (Message.receiver_id == oid) & (Message.deleted_by_sender == False),
-            (Message.sender_id == oid) & (Message.receiver_id == uid) & (Message.deleted_by_receiver == False)
-        )
-    ).order_by(Message.id.asc()).all()
-    return jsonify({'ok': True, 'messages': [serialize_msg(m) for m in msgs]})
+    const time = new Date(m.created_at * 1000).toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'});
+    const readStatus = isMine ? (m.read_at > 0 ? '<span class="read-icon">✓✓</span>' : '<span>✓</span>') : '';
+    
+    let bodyHtml = '';
+    if (m.msg_type === 'deleted') bodyHtml = `<div class="deleted-msg" style="opacity:0.6; font-style:italic;">🚫 Сообщение удалено</div>`;
+    else if(m.msg_type === 'image') bodyHtml = `<img src="${m.content}" style="max-width:100%;border-radius:10px;margin-bottom:5px;cursor:pointer;" onclick="window.open('${m.content}')">`;
+    else bodyHtml = `<div>${m.content.replace(/\n/g,'<br>')}</div>`;
 
-@app.route('/api/delete_message', methods=['POST'])
-def delete_message():
-    data = request.json or {}
-    msg_id = data.get('msg_id')
-    mode = data.get('mode')
-    msg = db.session.get(Message, msg_id)
-    if msg:
-        if mode == 'all' and msg.sender_id == session['uid']:
-            msg.msg_type = 'deleted'
-            msg.content = 'Сообщение удалено'
-        else:
-            if msg.sender_id == session['uid']: msg.deleted_by_sender = True
-            else: msg.deleted_by_receiver = True
-        db.session.commit()
-    return jsonify({'ok': True})
+    div.innerHTML = `<div class="bubble">${bodyHtml}<div class="msg-footer">${time} ${readStatus}</div></div>`;
+    inner.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+  }
 
-@app.route('/api/delete_chat', methods=['POST'])
-def delete_chat():
-    oid = request.json.get('oid')
-    c = get_chat(session['uid'], oid)
-    if c:
-        if c.user1_id == session['uid']: c.hidden_by_user1 = True
-        else: c.hidden_by_user2 = True
-        db.session.commit()
-    return jsonify({'ok': True})
+  async function uploadFile(input) {
+    if(!input.files.length) return;
+    const fd = new FormData(); fd.append('file', input.files[0]);
+    const res = await fetch('/upload', { method: 'POST', body: fd });
+    const d = await res.json();
+    if(d.ok) {
+      await fetch('/send', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({oid: CHAT_ID, content: d.url, type: 'image'}) });
+      location.reload();
+    }
+  }
 
-@app.route('/api/search_users')
-def search_users():
-    q = (request.args.get('q') or '').strip()
-    if not q: return jsonify({'ok': True, 'users': []})
-    users = User.query.filter(or_(User.username.ilike(f'%{q}%'), User.name.ilike(f'%{q}%')), User.id != session['uid']).limit(10).all()
-    return jsonify({'ok': True, 'users': [{'id': u.id, 'username': u.username, 'name': u.name, 'avatar': u.avatar, 'online': is_online(u)} for u in users]})
+  async function fetchConversations() {
+    try {
+      const res = await fetch('/api/conversations');
+      const data = await res.json();
+      if(data.ok) {
+        const hash = JSON.stringify(data.conversations);
+        if (hash !== currentChatHash) {
+          currentChatHash = hash;
+          const chatList = document.getElementById('chatList');
+          chatList.innerHTML = data.conversations.map(c => `
+            <a href="/chat?u=${c.id}" class="chat-item ${CHAT_ID === c.id ? 'active' : ''}">
+              ${c.avatar ? `<img src="${c.avatar}" class="avatar ${c.online ? 'online' : ''}">` : `<div class="avatar ${c.online ? 'online' : ''}">${c.title[0].toUpperCase()}</div>`}
+              <div class="chat-info">
+                <div class="chat-name">${c.title}</div>
+                <div class="chat-sub">${c.online ? 'В сети' : 'Не в сети'}</div>
+              </div>
+              ${c.unread > 0 ? `<div class="unread-badge">${c.unread}</div>` : ''}
+            </a>
+          `).join('');
+        }
+      }
+    } catch(e) {}
+  }
 
-@app.route('/api/conversations')
-def api_convs():
-    me = db.session.get(User, session['uid'])
-    return jsonify({'ok': True, 'conversations': _build_convs(me)})
+  async function loadHistory() {
+    if(!CHAT_ID) return;
+    const res = await fetch('/poll/' + CHAT_ID);
+    const data = await res.json();
+    if(data.ok) {
+      data.messages.forEach(m => {
+        if (m.msg_type === 'deleted') {
+          const el = document.getElementById('msg-' + m.id);
+          if (el && !el.querySelector('.deleted-msg')) {
+            el.querySelector('.bubble').innerHTML = `<div class="deleted-msg" style="opacity:0.6; font-style:italic;">🚫 Сообщение удалено</div><div class="msg-footer"></div>`;
+          }
+        } else {
+          renderMsg(m);
+        }
+      });
+    }
+  }
 
-@app.route('/api/save_pubkey', methods=['POST'])
-def save_pubkey():
-    me = db.session.get(User, session['uid'])
-    if me: me.public_key = request.json.get('key', ''); db.session.commit()
-    return jsonify({'ok': True})
+  let pc = null, localStream = null, currentCallTarget = null, isMuted = false;
+  const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
-@app.route('/upload', methods=['POST'])
-def upload():
-    f = request.files.get('file')
-    if not f: return jsonify({'ok': False}), 400
-    saved = f"{int(time.time())}_{secure_filename(f.filename)}"
-    f.save(os.path.join(app.config['UPLOAD_FOLDER'], saved))
-    return jsonify({'ok': True, 'url': url_for('uploaded_file', fn=saved), 'name': f.filename})
+  async function startCall(video) {
+    if(!CHAT_ID) return;
+    currentCallTarget = CHAT_ID;
+    document.getElementById('callOverlay').classList.add('show');
+    document.getElementById('localVideo').style.display = video ? 'block' : 'none';
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+      if(video) document.getElementById('localVideo').srcObject = localStream;
+      pc = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      
+      pc.onicecandidate = e => { if(e.candidate) sendSignal('ice', e.candidate); };
+      pc.ontrack = e => { document.getElementById('remoteVideo').srcObject = e.streams[0]; };
+      
+      pc.onconnectionstatechange = () => {
+          if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+              endCall(true);
+          }
+      };
 
-@app.route('/uploads/<path:fn>')
-def uploaded_file(fn):
-    return send_from_directory(os.path.abspath(app.config['UPLOAD_FOLDER']), fn)
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      sendSignal('offer', offer);
+    } catch(e) { alert('Нет доступа к камере'); endCall(); }
+  }
 
-# ===================== ЗВОНКИ =====================
-call_signals = {}
+  function sendSignal(type, payload) { fetch('/call_signal', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: currentCallTarget, type, payload}) }); }
 
-@app.route('/call_signal', methods=['POST'])
-def call_signal():
-    if 'uid' not in session: return jsonify({'ok': False}), 401
-    data = request.json
-    target_id = int(data.get('target_id'))
-    if target_id not in call_signals: call_signals[target_id] = []
-    call_signals[target_id].append({'from': session['uid'], 'type': data.get('type'), 'payload': data.get('payload')})
-    return jsonify({'ok': True})
+  async function checkSignals() {
+    try {
+      const res = await fetch('/get_call_signal');
+      const data = await res.json();
+      if(!data.ok || !data.signals.length) return;
+      data.signals.forEach(async sig => {
+        if(sig.type === 'offer') {
+          if(!confirm('Входящий звонок. Принять?')) return;
+          currentCallTarget = sig.from;
+          document.getElementById('callOverlay').classList.add('show');
+          localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+          document.getElementById('localVideo').srcObject = localStream;
+          pc = new RTCPeerConnection(rtcConfig);
+          localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+          
+          pc.onicecandidate = e => { if(e.candidate) sendSignal('ice', e.candidate); };
+          pc.ontrack = e => { document.getElementById('remoteVideo').srcObject = e.streams[0]; };
+          
+          pc.onconnectionstatechange = () => {
+              if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+                  endCall(true);
+              }
+          };
 
-@app.route('/get_call_signal')
-def get_call_signal():
-    if 'uid' not in session: return jsonify({'ok': False}), 401
-    uid = session['uid']
-    signals = call_signals.get(uid, [])
-    call_signals[uid] = []
-    return jsonify({'ok': True, 'signals': signals})
+          await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          sendSignal('answer', answer);
+        } 
+        else if(sig.type === 'answer' && pc) { await pc.setRemoteDescription(new RTCSessionDescription(sig.payload)); }
+        else if(sig.type === 'ice' && pc) { await pc.addIceCandidate(new RTCIceCandidate(sig.payload)); }
+        else if (sig.type === 'end') { endCall(true); }
+      });
+    } catch(e) {}
+  }
 
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), threaded=True)
+  function toggleMute() { if(!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach(t => t.enabled = !isMuted); document.getElementById('muteBtn').classList.toggle('active', isMuted); }
+  
+  function endCall(isRemote = false) { 
+      if (!isRemote && currentCallTarget) {
+          sendSignal('end', {});
+      }
+      if(pc) { pc.close(); pc = null; } 
+      if(localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; } 
+      document.getElementById('callOverlay').classList.remove('show'); 
+      currentCallTarget = null;
+  }
+
+  fetchConversations();
+  setInterval(fetchConversations, 2000);
+  setInterval(checkSignals, 2000); 
+  if(CHAT_ID) {
+    loadHistory();
+    setInterval(() => { if(!document.hidden) loadHistory(); }, 2000);
+  }
+
+  async function searchUsers(q) {
+    const resBox = document.getElementById('searchResults');
+    const listBox = document.getElementById('chatList');
+    if(!q.trim()) { resBox.style.display = 'none'; listBox.style.display = 'block'; return; }
+    listBox.style.display = 'none'; resBox.style.display = 'block';
+    const r = await fetch('/api/search_users?q=' + encodeURIComponent(q));
+    const d = await r.json();
+    if(d.ok) {
+      resBox.innerHTML = d.users.map(u => `
+        <a href="/chat?u=${u.id}" class="chat-item" style="background:rgba(128,128,128,0.1)">
+          ${u.avatar ? `<img src="${u.avatar}" class="avatar">` : `<div class="avatar">${u.name[0].toUpperCase()}</div>`}
+          <div><div class="chat-name">${u.name}</div><div class="chat-sub">@${u.username}</div></div>
+        </a>
+      `).join('');
+    }
+  }
+</script>
+</body>
+</html>
