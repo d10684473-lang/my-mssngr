@@ -11,16 +11,19 @@ from flask import (Flask, render_template, request, redirect, url_for,
                    session, jsonify, send_from_directory, abort, Response)
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
-from sqlalchemy import event, inspect, text, or_  # ВАЖНО: добавлен or_
+from werkzeug.utils import secure_filename
+from sqlalchemy import event, inspect, text, or_
 from sqlalchemy.engine import Engine
 
 app = Flask(__name__)
-
-app.secret_key = os.environ.get('SECRET_KEY', 'ramplez-secret-2026')
+app.secret_key = os.environ.get('SECRET_KEY', 'ultra-secure-ramplez-2026')
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///ramplez.db?timeout=30'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
+app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER', 'uploads')
+app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024 # 100MB
 app.config['SESSION_COOKIE_HTTPONLY'] = True
+
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 @event.listens_for(Engine, "connect")
 def _set_sqlite_pragma(dbapi_connection, connection_record):
@@ -33,6 +36,7 @@ def _set_sqlite_pragma(dbapi_connection, connection_record):
 
 db = SQLAlchemy(app)
 
+# ================= МОДЕЛИ =================
 class User(db.Model):
     __tablename__ = 'user'
     id = db.Column(db.Integer, primary_key=True)
@@ -43,19 +47,38 @@ class User(db.Model):
     avatar = db.Column(db.Text, default='')
     last_seen = db.Column(db.Float, default=0.0)
     public_key = db.Column(db.Text, default='')
+    is_admin = db.Column(db.Integer, default=0)
+    settings = db.Column(db.Text, default='{}')
 
 class Message(db.Model):
     __tablename__ = 'message'
     id = db.Column(db.Integer, primary_key=True)
     sender_id = db.Column(db.Integer, nullable=False)
-    receiver_id = db.Column(db.Integer, nullable=False, index=True)
-    msg_type = db.Column(db.String(20), default='text')
+    receiver_id = db.Column(db.Integer, nullable=False, index=True) # >0 user, <0 chat
+    msg_type = db.Column(db.String(20), default='text') # text, image, file, audio, video, poll, task, location
     content = db.Column(db.Text, nullable=False)
     file_name = db.Column(db.String(200), default='')
     timestamp = db.Column(db.String(10), default='')
     created_at = db.Column(db.Float, default=0.0, index=True)
     read_at = db.Column(db.Float, default=0.0)
-    is_secret = db.Column(db.Integer, default=0)
+    
+    parent_id = db.Column(db.Integer, default=0) # Threads
+    quote_text = db.Column(db.Text, default='')
+    is_pinned = db.Column(db.Integer, default=0)
+    is_deleted = db.Column(db.Integer, default=0)
+    edit_history = db.Column(db.Text, default='[]')
+    reactions = db.Column(db.Text, default='{}') # JSON {emoji: [user_ids]}
+    
+    poll_options = db.Column(db.Text, default='[]')
+    poll_votes = db.Column(db.Text, default='{}') # JSON {option_index: [user_ids]}
+    
+    task_status = db.Column(db.String(20), default='todo')
+    task_assignee = db.Column(db.Integer, default=0)
+    task_deadline = db.Column(db.Float, default=0.0)
+    
+    lat = db.Column(db.Float, default=0.0)
+    lng = db.Column(db.Float, default=0.0)
+    transcript = db.Column(db.Text, default='')
 
 class Chat(db.Model):
     __tablename__ = 'chat'
@@ -63,27 +86,50 @@ class Chat(db.Model):
     title = db.Column(db.String(100), nullable=False)
     owner_id = db.Column(db.Integer, nullable=False)
     created_at = db.Column(db.Float, default=0.0)
+    is_channel = db.Column(db.Integer, default=0)
+    invite_link = db.Column(db.String(100), default='')
 
 class ChatMember(db.Model):
     __tablename__ = 'chat_member'
     chat_id = db.Column(db.Integer, primary_key=True, index=True)
     user_id = db.Column(db.Integer, primary_key=True, index=True)
+    role = db.Column(db.String(20), default='member')
+    muted_until = db.Column(db.Float, default=0.0)
+
+class Bookmark(db.Model):
+    __tablename__ = 'bookmark'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, index=True)
+    message_id = db.Column(db.Integer)
+    folder = db.Column(db.String(50), default='Default')
 
 with app.app_context():
     try:
         db.session.rollback()
         db.create_all()
         insp = inspect(db.engine)
+        # Авто-миграция при обновлении
         if 'user' in insp.get_table_names():
             cols = [c['name'] for c in insp.get_columns('user')]
             if 'public_key' not in cols: db.session.execute(text('ALTER TABLE "user" ADD COLUMN public_key TEXT DEFAULT ""'))
-            if 'avatar' not in cols: db.session.execute(text('ALTER TABLE "user" ADD COLUMN avatar TEXT DEFAULT ""'))
+            if 'settings' not in cols: db.session.execute(text('ALTER TABLE "user" ADD COLUMN settings TEXT DEFAULT "{}"'))
         if 'message' in insp.get_table_names():
             cols = [c['name'] for c in insp.get_columns('message')]
-            if 'is_secret' not in cols: db.session.execute(text('ALTER TABLE "message" ADD COLUMN is_secret INTEGER DEFAULT 0'))
+            new_cols = {
+                'parent_id': 'INTEGER DEFAULT 0', 'quote_text': 'TEXT DEFAULT ""',
+                'is_pinned': 'INTEGER DEFAULT 0', 'is_deleted': 'INTEGER DEFAULT 0',
+                'edit_history': 'TEXT DEFAULT "[]"', 'reactions': 'TEXT DEFAULT "{}"',
+                'poll_options': 'TEXT DEFAULT "[]"', 'poll_votes': 'TEXT DEFAULT "{}"',
+                'task_status': 'VARCHAR(20) DEFAULT "todo"', 'task_assignee': 'INTEGER DEFAULT 0',
+                'task_deadline': 'FLOAT DEFAULT 0.0', 'lat': 'FLOAT DEFAULT 0.0',
+                'lng': 'FLOAT DEFAULT 0.0', 'transcript': 'TEXT DEFAULT ""'
+            }
+            for c, defn in new_cols.items():
+                if c not in cols: db.session.execute(text(f'ALTER TABLE "message" ADD COLUMN {c} {defn}'))
         db.session.commit()
-    except Exception as e: db.session.rollback()
+    except Exception as e: db.session.rollback(); print(e)
 
+# ================= БЕЗОПАСНОСТЬ / CSRF =================
 @app.after_request
 def add_header(response):
     response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
@@ -102,190 +148,226 @@ def _csrf_protect():
     if not token or not sent or not hmac.compare_digest(token, sent):
         return jsonify({'ok': False, 'error': 'csrf'}), 403
 
-_sse_subscribers = {}
-_sse_lock = threading.Lock()
+# ================= SSE =================
+_sse = {}
+_lock = threading.Lock()
 
-def sse_publish(user_ids, event_type, data):
-    payload = (event_type, data)
-    with _sse_lock:
-        for uid in user_ids:
-            for q in _sse_subscribers.get(uid, []):
-                try: q.put_nowait(payload)
-                except queue.Full: pass
+def sse_publish(uids, event, data):
+    with _lock:
+        for u in uids:
+            for q in _sse.get(u, []):
+                try: q.put_nowait((event, data))
+                except: pass
 
 @app.route('/stream')
 def stream():
-    if 'uid' not in session: return Response('unauthorized', 401)
+    if 'uid' not in session: return Response('', 401)
     uid = session['uid']
-    q = queue.Queue(maxsize=200)
-    with _sse_lock: _sse_subscribers.setdefault(uid, []).append(q)
+    q = queue.Queue(maxsize=100)
+    with _lock: _sse.setdefault(uid, []).append(q)
     def gen():
         try:
-            yield f"event: hello\ndata: {json.dumps({'ok': True})}\n\n"
+            yield "event: ping\ndata: {}\n\n"
             while True:
                 try:
-                    event, data = q.get(timeout=2.0)
-                    yield f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+                    e, d = q.get(timeout=2.0)
+                    yield f"event: {e}\ndata: {json.dumps(d, ensure_ascii=False)}\n\n"
                 except queue.Empty: yield ": ping\n\n"
         except GeneratorExit: pass
         finally:
-            with _sse_lock:
-                if q in _sse_subscribers[uid]: _sse_subscribers[uid].remove(q)
-    resp = Response(gen(), mimetype='text/event-stream')
-    resp.headers['Cache-Control'] = 'no-cache'; resp.headers['X-Accel-Buffering'] = 'no'
-    return resp
+            with _lock:
+                if q in _sse[uid]: _sse[uid].remove(q)
+    return Response(gen(), mimetype='text/event-stream')
 
+# ================= ХЕЛПЕРЫ =================
 def is_online(u): return bool(u and u.last_seen and (time.time() - u.last_seen) < 30)
-def is_member(uid, gid): return ChatMember.query.filter_by(chat_id=gid, user_id=uid).first() is not None
-
-def get_my_contacts(me_id):
-    sent = {r[0] for r in db.session.query(Message.receiver_id).filter(Message.sender_id == me_id, Message.receiver_id > 0).distinct()}
-    received = {r[0] for r in db.session.query(Message.sender_id).filter(Message.receiver_id == me_id).distinct()}
-    return list(sent | received)
-
 def serialize_msg(m):
-    return {'id': m.id, 'sender_id': m.sender_id, 'receiver_id': m.receiver_id, 'msg_type': m.msg_type,
-            'content': m.content, 'file_name': m.file_name, 'timestamp': m.timestamp,
-            'created_at': m.created_at, 'read_at': m.read_at or 0.0, 'is_secret': m.is_secret}
+    return {c.name: getattr(m, c.name) for c in m.__table__.columns}
 
-def _build_conversations(me, active_oid=None):
-    contact_ids = get_my_contacts(me.id)
-    users = User.query.filter(User.id.in_(contact_ids)).all() if contact_ids else []
-    
-    if active_oid:
-        existing_ids = {u.id for u in users}
-        if active_oid not in existing_ids:
-            active_user = db.session.get(User, active_oid)
-            if active_user: users.append(active_user)
-    
+def _build_convs(me):
+    sent = {r[0] for r in db.session.query(Message.receiver_id).filter(Message.sender_id == me.id, Message.receiver_id > 0).distinct()}
+    recv = {r[0] for r in db.session.query(Message.sender_id).filter(Message.receiver_id == me.id).distinct()}
+    uids = list(sent | recv)
+    users = User.query.filter(User.id.in_(uids)).all() if uids else []
     convs = []
     for u in users:
         unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0).count()
-        convs.append({'type': 'user', 'id': u.id, 'title': u.name, 'avatar': u.avatar, 'sub': u.bio or ('@'+u.username), 'online': is_online(u), 'unread': unread})
-    
-    my_groups = (db.session.query(Chat).join(ChatMember, ChatMember.chat_id == Chat.id).filter(ChatMember.user_id == me.id).all())
-    for g in my_groups:
-        convs.append({'type': 'group', 'id': g.id, 'title': g.title, 'avatar': '', 'sub': 'Групповой чат', 'online': False, 'unread': 0})
-    
-    convs.sort(key=lambda c: (not c['online'], -c['unread'], c['title'].lower()))
+        convs.append({'type': 'user', 'id': u.id, 'title': u.name, 'avatar': u.avatar, 'online': is_online(u), 'unread': unread})
+    for g in Chat.query.join(ChatMember).filter(ChatMember.user_id == me.id).all():
+        convs.append({'type': 'chat', 'id': g.id, 'title': g.title, 'avatar': '', 'online': False, 'unread': 0})
     return convs
 
+# ================= AUTH =================
 @app.route('/', methods=['GET', 'POST'])
 def index():
     if 'uid' in session: return redirect(url_for('chat'))
     error = None
     if request.method == 'POST':
-        action = request.form.get('action', 'login')
-        username = request.form.get('username', '').strip().lower()
-        password = request.form.get('password', '')
-        name = request.form.get('name', '').strip() or username
+        act = request.form.get('action')
+        un = request.form.get('username', '').strip().lower()
+        pw = request.form.get('password', '')
+        nm = request.form.get('name', '').strip() or un
         try:
-            if action == 'register':
-                if User.query.filter_by(username=username).first(): error = 'Логин занят'
+            if act == 'register':
+                if User.query.filter_by(username=un).first(): error = 'Занят'
                 else:
-                    u = User(username=username, name=name, password=generate_password_hash(password))
+                    u = User(username=un, name=nm, password=generate_password_hash(pw))
                     db.session.add(u); db.session.commit()
                     session['uid'] = u.id; return redirect(url_for('chat'))
             else:
-                u = User.query.filter_by(username=username).first()
-                if u and check_password_hash(u.password, password): session['uid'] = u.id; return redirect(url_for('chat'))
-                error = 'Неверный логин или пароль'
+                u = User.query.filter_by(username=un).first()
+                if u and check_password_hash(u.password, pw): session['uid'] = u.id; return redirect(url_for('chat'))
+                error = 'Ошибка входа'
         except: db.session.rollback(); error = 'Ошибка БД'
     return render_template('login.html', error=error)
 
 @app.route('/logout')
 def logout(): session.clear(); return redirect(url_for('index'))
 
+# ================= ОСНОВНЫЕ РОУТЫ =================
 @app.route('/chat')
 def chat():
     if 'uid' not in session: return redirect(url_for('index'))
     me = db.session.get(User, session['uid'])
-    if not me: session.clear(); return redirect(url_for('index'))
     try: me.last_seen = time.time(); db.session.commit()
     except: db.session.rollback()
-
-    gid, oid = request.args.get('g', type=int), request.args.get('u', type=int)
-    mode, other, group, other_key = None, None, None, ""
     
-    if gid and is_member(me.id, gid): group = db.session.get(Chat, gid); mode = 'group'
-    elif oid: 
-        other = db.session.get(User, oid); mode = 'personal' if other and other.id != me.id else None
-        if other: other_key = other.public_key
-
+    oid = request.args.get('u', type=int)
+    gid = request.args.get('g', type=int)
+    other = db.session.get(User, oid) if oid else None
+    group = db.session.get(Chat, gid) if gid else None
+    mode = 'personal' if other else ('group' if group else None)
+    other_key = other.public_key if other else ""
+    
     return render_template('chat.html', me=me, other=other, group=group, mode=mode, 
-                           conversations=_build_conversations(me, active_oid=oid), 
-                           now=time.time(), other_key=other_key)
+                           conversations=_build_convs(me), now=time.time(), other_key=other_key)
 
 @app.route('/api/save_pubkey', methods=['POST'])
 def save_pubkey():
-    if 'uid' not in session: return jsonify({'ok': False}), 401
     me = db.session.get(User, session['uid'])
     if me: me.public_key = request.json.get('key', ''); db.session.commit()
     return jsonify({'ok': True})
 
 @app.route('/api/search_users')
-def api_search_users():
-    if 'uid' not in session: return jsonify({'ok': False}), 401
+def search_users():
     q = (request.args.get('q') or '').strip()
     if not q: return jsonify({'ok': True, 'users': []})
-    
-    # Ищем всех, КРОМЕ себя
-    users = User.query.filter(
-        or_(User.username.ilike(f'%{q}%'), User.name.ilike(f'%{q}%')),
-        User.id != session['uid']
-    ).limit(15).all()
-    
-    return jsonify({'ok': True, 'users': [
-        {'id': u.id, 'username': u.username, 'name': u.name, 'avatar': u.avatar, 'online': is_online(u)} 
-        for u in users
-    ]})
+    users = User.query.filter(or_(User.username.ilike(f'%{q}%'), User.name.ilike(f'%{q}%')), User.id != session['uid']).limit(10).all()
+    return jsonify({'ok': True, 'users': [{'id': u.id, 'username': u.username, 'name': u.name, 'avatar': u.avatar, 'online': is_online(u)} for u in users]})
 
 @app.route('/api/conversations')
-def api_conversations():
-    if 'uid' not in session: return jsonify({'ok': False}), 401
+def api_convs():
     me = db.session.get(User, session['uid'])
-    return jsonify({'ok': True, 'conversations': _build_conversations(me)})
+    return jsonify({'ok': True, 'conversations': _build_convs(me)})
 
 @app.route('/update_settings', methods=['POST'])
 def update_settings():
-    if 'uid' not in session: return jsonify({'ok': False}), 401
-    data = request.get_json()
     me = db.session.get(User, session['uid'])
+    data = request.json
     if me:
         if 'name' in data: me.name = str(data['name']).strip()
         if 'bio' in data: me.bio = str(data['bio']).strip()
-        if 'avatar' in data and str(data['avatar']).startswith('data:image/'): me.avatar = data['avatar']
+        if 'avatar' in data: me.avatar = data['avatar']
         db.session.commit()
     return jsonify({'ok': True})
 
+# ================= ОТПРАВКА / ДЕЙСТВИЯ =================
 @app.route('/send', methods=['POST'])
 def send():
-    if 'uid' not in session: return jsonify({'ok': False}), 401
-    data = request.get_json()
+    data = request.json
     oid = int(data.get('oid', 0))
-    msg = Message(sender_id=session['uid'], receiver_id=oid, content=data['content'], 
-                  timestamp=datetime.now().strftime('%H:%M'), created_at=time.time(), is_secret=int(data.get('is_secret', 0)))
+    msg = Message(
+        sender_id=session['uid'], receiver_id=oid, msg_type=data.get('type', 'text'),
+        content=data['content'], file_name=data.get('file_name', ''), timestamp=datetime.now().strftime('%H:%M'),
+        created_at=time.time(), quote_text=data.get('quote_text', ''), parent_id=int(data.get('parent_id', 0)),
+        poll_options=json.dumps(data.get('poll_options', [])), lat=data.get('lat', 0.0), lng=data.get('lng', 0.0)
+    )
     db.session.add(msg); db.session.commit()
     msg_data = serialize_msg(msg)
     sse_publish([oid, session['uid']], 'new_message', msg_data)
     return jsonify({'ok': True, 'message': msg_data})
 
+@app.route('/api/message/<int:mid>/<action>', methods=['POST'])
+def msg_action(mid, action):
+    msg = db.session.get(Message, mid)
+    if not msg: return jsonify({'ok': False}), 404
+    data = request.json or {}
+    
+    if action == 'edit':
+        hist = json.loads(msg.edit_history)
+        hist.append({'content': msg.content, 'at': time.time()})
+        msg.edit_history = json.dumps(hist)
+        msg.content = data.get('content', msg.content)
+    elif action == 'delete':
+        msg.is_deleted = 1
+        msg.content = "Сообщение удалено"
+    elif action == 'pin':
+        msg.is_pinned = 1 if msg.is_pinned == 0 else 0
+    elif action == 'react':
+        reacts = json.loads(msg.reactions)
+        emoji = data.get('emoji')
+        uid = str(session['uid'])
+        if emoji not in reacts: reacts[emoji] = []
+        if uid in reacts[emoji]: reacts[emoji].remove(uid)
+        else: reacts[emoji].append(uid)
+        if not reacts[emoji]: del reacts[emoji]
+        msg.reactions = json.dumps(reacts)
+    elif action == 'poll_vote':
+        votes = json.loads(msg.poll_votes)
+        idx = str(data.get('index'))
+        uid = str(session['uid'])
+        if idx not in votes: votes[idx] = []
+        if uid not in votes[idx]: votes[idx].append(uid)
+        msg.poll_votes = json.dumps(votes)
+    elif action == 'task_status':
+        msg.task_status = data.get('status', 'done')
+    elif action == 'bookmark':
+        db.session.add(Bookmark(user_id=session['uid'], message_id=mid))
+        
+    db.session.commit()
+    sse_publish([msg.sender_id, msg.receiver_id], 'msg_update', serialize_msg(msg))
+    return jsonify({'ok': True, 'message': serialize_msg(msg)})
+
 @app.route('/poll/<int:oid>')
 def poll(oid):
-    if 'uid' not in session: return jsonify({'ok': False}), 401
     uid = session['uid']
     now = time.time()
     me = db.session.get(User, uid)
     if me: me.last_seen = now; db.session.commit()
-    
-    unread = Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0).all()
-    for m in unread:
-        m.read_at = now
-        if m.is_secret: db.session.delete(m)
+    Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0).update({'read_at': now})
     db.session.commit()
-
     msgs = Message.query.filter(((Message.sender_id == uid) & (Message.receiver_id == oid)) | ((Message.sender_id == oid) & (Message.receiver_id == uid))).order_by(Message.id.asc()).all()
     return jsonify({'ok': True, 'messages': [serialize_msg(m) for m in msgs]})
+
+# ================= ЗАГРУЗКА ФАЙЛОВ =================
+@app.route('/upload', methods=['POST'])
+def upload():
+    f = request.files.get('file')
+    if not f: return jsonify({'ok': False}), 400
+    saved = f"{int(time.time())}_{f.filename}"
+    f.save(os.path.join(app.config['UPLOAD_FOLDER'], saved))
+    return jsonify({'ok': True, 'url': url_for('uploaded_file', fn=saved), 'name': f.filename})
+
+@app.route('/uploads/<path:fn>')
+def uploaded_file(fn):
+    return send_from_directory(os.path.abspath(app.config['UPLOAD_FOLDER']), fn)
+
+# ================= AI & EXPORT =================
+@app.route('/api/summarize/<int:oid>')
+def summarize(oid):
+    # Простая TF-IDF суммаризация (без внешних API)
+    msgs = Message.query.filter(((Message.sender_id == session['uid']) & (Message.receiver_id == oid)) | ((Message.sender_id == oid) & (Message.receiver_id == session['uid']))).order_by(Message.id.desc()).limit(50).all()
+    text = " ".join([m.content for m in msgs if m.msg_type == 'text' and not m.is_deleted])
+    words = re.findall(r'\w+', text.lower())
+    freq = {}
+    for w in words: freq[w] = freq.get(w, 0) + 1
+    sorted_words = sorted(freq.items(), key=lambda x: x[1], reverse=True)[:10]
+    return jsonify({'ok': True, 'summary': "Главные темы: " + ", ".join([w[0] for w in sorted_words])})
+
+@app.route('/api/export/<int:oid>')
+def export(oid):
+    msgs = Message.query.filter(((Message.sender_id == session['uid']) & (Message.receiver_id == oid)) | ((Message.sender_id == oid) & (Message.receiver_id == session['uid']))).all()
+    return jsonify([serialize_msg(m) for m in msgs])
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), threaded=True)
