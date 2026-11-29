@@ -82,12 +82,10 @@
   .ctx-item:hover { background: var(--btn-hover); }
   .ctx-danger { color: var(--danger) !important; }
 
-  /* МОДАЛКИ */
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; opacity: 0; transition: 0.3s; }
   .modal.show { display: flex; opacity: 1; }
   .modal-card { background: var(--panel-bg); border: 1px solid var(--border); width: 100%; max-width: 420px; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.4); max-height: 90vh; overflow-y: auto; }
   
-  /* МОЙ ПРОФИЛЬ */
   .modal-title { font-size: 22px; font-weight: 800; text-align: center; letter-spacing: -0.5px; }
   .my-profile-avatar-wrap { position: relative; display: flex; justify-content: center; margin: 10px 0; }
   .my-profile-avatar { width: 110px; height: 110px; border-radius: 36px; object-fit: cover; border: 3px solid var(--border); background: var(--island-bg); display: flex; align-items: center; justify-content: center; font-size: 42px; font-weight: 800; color: var(--text-main); }
@@ -110,7 +108,6 @@
   .btn-danger { flex: 1; background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.2); padding: 14px; border-radius: 14px; font-weight: 600; font-size: 15px; cursor: pointer; text-align: center; text-decoration: none; transition: 0.2s; }
   .btn-danger:hover { background: rgba(239, 68, 68, 0.2); }
 
-  /* ПРОФИЛЬ СОБЕСЕДНИКА */
   .profile-header { position: relative; height: 180px; border-radius: 20px; overflow: hidden; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; }
   .profile-mesh { position: absolute; inset: 0; opacity: 0.9; filter: blur(25px); z-index: 0; transition: background 0.5s; transform: scale(1.1); }
   .profile-avatar-wrap { position: relative; z-index: 1; width: 100px; height: 100px; }
@@ -134,9 +131,13 @@
   .tab-btn { background: transparent; border: none; color: var(--text-muted); font-weight: 600; font-size: 14px; cursor: pointer; padding: 8px 16px; border-radius: 20px; transition: 0.2s; }
   .tab-btn.active { background: var(--island-bg); color: var(--text-main); }
   
-  .tab-content { padding: 20px 0; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 14px; min-height: 100px; }
+  .tab-content { padding: 15px 0; min-height: 100px; }
+  
+  /* Сетка для медиа */
+  .media-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .media-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; cursor: pointer; transition: 0.2s; }
+  .media-grid img:hover { opacity: 0.8; transform: scale(0.98); }
 
-  /* ЗВОНКИ */
   .call-overlay { display: none; position: fixed; inset: 0; background: #000; z-index: 10000; flex-direction: column; }
   .call-overlay.show { display: flex; }
   .call-video-container { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -233,32 +234,26 @@
   {% endif %}
 </div>
 
-<!-- КОНТЕКСТНОЕ МЕНЮ (ТОЛЬКО УДАЛЕНИЕ) -->
 <div class="ctx-menu" id="ctxMenu">
   <div class="ctx-item" id="ctxDeleteMe" onclick="doDelete('me')">Удалить у себя</div>
   <div class="ctx-item ctx-danger" id="ctxDeleteAll" onclick="doDelete('all')">Удалить у всех</div>
   <div class="ctx-item ctx-danger" id="ctxDeleteChat" onclick="doDeleteChat()">Удалить чат</div>
 </div>
 
-<!-- МОДАЛКА: МОЙ ПРОФИЛЬ (ПЕРЕДЕЛАНА) -->
 <div class="modal" id="profileModal">
   <div class="modal-card">
     <h2 class="modal-title">Мой профиль</h2>
-    
     <div class="my-profile-avatar-wrap">
         <img id="avatarPreview" class="my-profile-avatar" style="display:{{ 'block' if me.avatar else 'none' }};" src="{{ me.avatar or '' }}">
         <div id="avatarPlaceholder" class="my-profile-avatar" style="display:{{ 'none' if me.avatar else 'flex' }};">{{ me.name[0]|upper }}</div>
         <button id="deleteAvatarBtn" onclick="deleteAvatar()" class="btn-delete-avatar" style="display:{{ 'flex' if me.avatar else 'none' }};">✕</button>
     </div>
-    
     <input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="processAvatar(this)">
     <button type="button" class="btn-upload" onclick="document.getElementById('avatarInput').click()">📷 Сменить фото</button>
-
     <div class="form-group">
       <label class="form-label">Ваше имя</label>
       <input type="text" id="profName" value="{{ me.name }}" placeholder="Введите имя" class="form-input">
     </div>
-
     <div class="btn-row">
       <button type="button" class="btn-primary" id="saveBtn" onclick="saveProfile(this)">Сохранить</button>
       <button type="button" class="btn-secondary" onclick="document.getElementById('profileModal').classList.remove('show')">Отмена</button>
@@ -267,7 +262,6 @@
   </div>
 </div>
 
-<!-- МОДАЛКА: ПРОФИЛЬ СОБЕСЕДНИКА -->
 <div class="modal" id="userProfileModal" style="align-items:center;">
   <div class="modal-card" style="padding: 20px;">
     <div style="position:relative;">
@@ -312,12 +306,11 @@
     </div>
     
     <div class="tab-content" id="tabContent">
-        Тут появятся медиафайлы
+        <!-- Тут будет сетка с фото -->
     </div>
   </div>
 </div>
 
-<!-- ЗВОНКИ -->
 <div class="call-overlay" id="callOverlay">
   <div class="call-video-container">
     <video id="remoteVideo" autoplay playsinline></video>
@@ -351,10 +344,23 @@
   function switchTab(btn, tabName) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+    
+    if (tabName === 'Медиа') loadMedia(currentViewProfileId);
+    else document.getElementById('tabContent').innerHTML = `<div style="text-align:center; color:var(--text-muted); padding-top:20px;">Тут появятся ${tabName.toLowerCase()}</div>`;
+  }
+
+  async function loadMedia(uid) {
     const content = document.getElementById('tabContent');
-    if (tabName === 'Медиа') content.textContent = 'Тут появятся медиафайлы';
-    if (tabName === 'Файлы') content.textContent = 'Тут появятся документы';
-    if (tabName === 'Ссылки') content.textContent = 'Тут появятся ссылки';
+    content.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding-top:20px;">Загрузка...</div>';
+    
+    const res = await fetch('/api/user_media/' + uid);
+    const data = await res.json();
+    
+    if (data.ok && data.media.length > 0) {
+      content.innerHTML = `<div class="media-grid">${data.media.map(url => `<img src="${url}" onclick="window.open('${url}')">`).join('')}</div>`;
+    } else {
+      content.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding-top:20px;">Нет медиафайлов</div>';
+    }
   }
 
   // ПРОФИЛЬ СОБЕСЕДНИКА
@@ -383,6 +389,11 @@
     const c2 = colors[Math.floor(Math.random() * colors.length)];
     document.getElementById('meshGradient').style.background = `radial-gradient(circle at 20% 30%, ${c1}, transparent 50%), radial-gradient(circle at 80% 70%, ${c2}, transparent 50%)`;
 
+    // Сброс вкладок на "Медиа" и подгрузка
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.tab-btn').classList.add('active');
+    loadMedia(uid);
+
     document.getElementById('userProfileModal').classList.add('show');
   }
 
@@ -396,7 +407,7 @@
     setTimeout(() => el.textContent = old, 1000);
   }
 
-  // КОНТЕКСТНОЕ МЕНЮ (ТОЛЬКО УДАЛЕНИЕ)
+  // КОНТЕКСТНОЕ МЕНЮ
   let currentCtxTarget = null;
   let longPressTimer;
 
@@ -545,7 +556,8 @@
     div.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
     div.id = 'msg-' + m.id;
     
-    const time = m.timestamp || new Date(m.created_at*1000).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+    // ИСПРАВЛЕНИЕ ВРЕМЕНИ: Берем created_at (Unix) и переводим в локальное время браузера
+    const time = new Date(m.created_at * 1000).toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'});
     const readStatus = isMine ? (m.read_at > 0 ? '<span class="read-icon">✓✓</span>' : '<span>✓</span>') : '';
     
     let bodyHtml = '';
@@ -599,7 +611,6 @@
     const data = await res.json();
     if(data.ok) {
       data.messages.forEach(m => {
-        // Исправление бага: если сообщение удалено у всех, обновляем его у собеседника в реальном времени
         if (m.msg_type === 'deleted') {
           const el = document.getElementById('msg-' + m.id);
           if (el && !el.querySelector('.deleted-msg')) {
