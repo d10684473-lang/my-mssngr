@@ -330,19 +330,33 @@
     const encAesOther = await window.crypto.subtle.encrypt({ name: "RSA-OAEP" }, pubOther, rawAes);
     
     // 2. Шифруем ключ для СЕБЯ (чтобы видеть свою историю)
-    let encAesMine = null;
-    const myPubStr = localStorage.getItem('ramplez_pub');
-    if (myPubStr) {
-      const pubMine = await window.crypto.subtle.importKey("jwk", JSON.parse(atob(myPubStr)), { name: "RSA-OAEP", hash: "SHA-256" }, true, ["encrypt"]);
-      encAesMine = await window.crypto.subtle.encrypt({ name: "RSA-OAEP" }, pubMine, rawAes);
+   async function decryptTxt(c) {
+  if (!c.startsWith("🔒:")) return c;
+  try {
+    const p = JSON.parse(atob(c.replace("🔒:", "")));
+    const iv = new Uint8Array(atob(p.i).split('').map(x=>x.charCodeAt(0)));
+    const data = new Uint8Array(atob(p.d).split('').map(x=>x.charCodeAt(0)));
+    
+    let raw = null;
+    try {
+      // Пытаемся расшифровать для входящего (ключ собеседника)
+      const encAes = new Uint8Array(atob(p.k).split('').map(x=>x.charCodeAt(0)));
+      raw = await window.crypto.subtle.decrypt({ name: "RSA-OAEP" }, myPrivateKey, encAes);
+    } catch (e) {
+      // Если не вышло, значит это наше сообщение (ключ k2)
+      if (p.k2) {
+        const encAesMine = new Uint8Array(atob(p.k2).split('').map(x=>x.charCodeAt(0)));
+        raw = await window.crypto.subtle.decrypt({ name: "RSA-OAEP" }, myPrivateKey, encAesMine);
+      } else {
+        throw e;
+      }
     }
-
-    return "🔒:" + btoa(JSON.stringify({ 
-      i: btoa(String.fromCharCode(...iv)), 
-      k: btoa(String.fromCharCode(...new Uint8Array(encAesOther))), 
-      k2: encAesMine ? btoa(String.fromCharCode(...new Uint8Array(encAesMine))) : null, 
-      d: btoa(String.fromCharCode(...new Uint8Array(cipher))) 
-    }));
+    
+    const aes = await window.crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["decrypt"]);
+    const dec = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, aes, data);
+    return new TextDecoder().decode(dec);
+  } catch { return "🔒 Зашифровано"; }
+}
   } catch { return t; }
 }
   async function decryptTxt(c) {
