@@ -66,8 +66,7 @@ with app.app_context():
             if 'public_key' not in cols:
                 db.session.execute(text('ALTER TABLE "user" ADD COLUMN public_key TEXT DEFAULT ""'))
         db.session.commit()
-    except Exception as e:
-        db.session.rollback()
+    except Exception as e: db.session.rollback()
 
 @app.after_request
 def add_header(response):
@@ -95,23 +94,14 @@ def serialize_msg(m):
     return data
 
 def _build_convs(me):
-    # Получаем всех, с кем была переписка
     sent = {r[0] for r in db.session.query(Message.receiver_id).filter(Message.sender_id == me.id, Message.receiver_id > 0).distinct()}
     recv = {r[0] for r in db.session.query(Message.sender_id).filter(Message.receiver_id == me.id).distinct()}
     uids = list(sent | recv)
-    
     users = User.query.filter(User.id.in_(uids)).all() if uids else []
     convs = []
-    
     for u in users:
-        # Считаем непрочитанные
         unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0).count()
-        convs.append({
-            'type': 'user', 'id': u.id, 'title': u.name or u.username, 
-            'avatar': u.avatar, 'online': is_online(u), 'unread': unread
-        })
-    
-    # Сортируем: сначала те, у кого есть непрочитанные, потом по онлайну
+        convs.append({'type': 'user', 'id': u.id, 'title': u.name or u.username, 'avatar': u.avatar, 'online': is_online(u), 'unread': unread})
     convs.sort(key=lambda c: (-c['unread'], not c['online'], c['title'].lower()))
     return convs
 
@@ -202,7 +192,6 @@ def poll(oid):
     me = db.session.get(User, uid)
     if me: me.last_seen = now; db.session.commit()
     
-    # Отмечаем прочитанными
     Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0).update({'read_at': now})
     db.session.commit()
     
@@ -220,6 +209,26 @@ def upload():
 @app.route('/uploads/<path:fn>')
 def uploaded_file(fn):
     return send_from_directory(os.path.abspath(app.config['UPLOAD_FOLDER']), fn)
+
+# ===================== СИГНАЛИНГ ДЛЯ ЗВОНКОВ =====================
+call_signals = {}
+
+@app.route('/call_signal', methods=['POST'])
+def call_signal():
+    if 'uid' not in session: return jsonify({'ok': False}), 401
+    data = request.json
+    target_id = int(data.get('target_id'))
+    if target_id not in call_signals: call_signals[target_id] = []
+    call_signals[target_id].append({'from': session['uid'], 'type': data.get('type'), 'payload': data.get('payload')})
+    return jsonify({'ok': True})
+
+@app.route('/get_call_signal')
+def get_call_signal():
+    if 'uid' not in session: return jsonify({'ok': False}), 401
+    uid = session['uid']
+    signals = call_signals.get(uid, [])
+    call_signals[uid] = [] # Очищаем после получения
+    return jsonify({'ok': True, 'signals': signals})
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), threaded=True)
