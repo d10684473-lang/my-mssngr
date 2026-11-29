@@ -15,66 +15,78 @@ from werkzeug.utils import secure_filename
 from sqlalchemy import event, inspect, text, or_
 from sqlalchemy.engine import Engine
 
+# ==============================================================================
+# ИНИЦИАЛИЗАЦИЯ ПРИЛОЖЕНИЯ
+# ==============================================================================
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', 'ultra-secure-ramplez-2026')
+app.secret_key = os.environ.get('SECRET_KEY', 'super-secure-ramplez-military-grade-2026')
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///ramplez.db?timeout=30'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER', 'uploads')
-app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
+app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024 # Максимум 100MB на файл
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 
+# Создаем папку для загрузок, если её нет
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
+# Настройка SQLite для высокой нагрузки
 @event.listens_for(Engine, "connect")
 def _set_sqlite_pragma(dbapi_connection, connection_record):
     try:
         cur = dbapi_connection.cursor()
         cur.execute("PRAGMA journal_mode=WAL")
         cur.execute("PRAGMA busy_timeout=5000")
+        cur.execute("PRAGMA synchronous=NORMAL")
         cur.close()
-    except Exception: pass
+    except Exception: 
+        pass
 
 db = SQLAlchemy(app)
 
+# ==============================================================================
+# МОДЕЛИ БАЗЫ ДАННЫХ (User, Message, Chat, ChatMember)
+# ==============================================================================
 class User(db.Model):
     __tablename__ = 'user'
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(50), unique=True, nullable=False, index=True)
-    name = db.Column(db.String(80), nullable=False, default='User')
+    name = db.Column(db.String(80), nullable=False, default='Пользователь')
     password = db.Column(db.String(200), nullable=False)
     bio = db.Column(db.String(200), default='')
     avatar = db.Column(db.Text, default='')
     last_seen = db.Column(db.Float, default=0.0)
-    public_key = db.Column(db.Text, default='')
+    public_key = db.Column(db.Text, default='') # Публичный ключ E2EE
     is_admin = db.Column(db.Integer, default=0)
-    settings = db.Column(db.Text, default='{}')
+    settings = db.Column(db.Text, default='{}') # JSON настройки
 
 class Message(db.Model):
     __tablename__ = 'message'
     id = db.Column(db.Integer, primary_key=True)
     sender_id = db.Column(db.Integer, nullable=False)
-    receiver_id = db.Column(db.Integer, nullable=False, index=True)
-    msg_type = db.Column(db.String(20), default='text')
-    content = db.Column(db.Text, nullable=False)
+    receiver_id = db.Column(db.Integer, nullable=False, index=True) # >0 для юзеров, <0 для групп
+    msg_type = db.Column(db.String(20), default='text') # text, image, file, audio, video, poll, task, location
+    content = db.Column(db.Text, nullable=False) # Зашифрованный текст
     file_name = db.Column(db.String(200), default='')
     timestamp = db.Column(db.String(10), default='')
     created_at = db.Column(db.Float, default=0.0, index=True)
     read_at = db.Column(db.Float, default=0.0)
     
-    parent_id = db.Column(db.Integer, default=0)
-    quote_text = db.Column(db.Text, default='')
-    is_pinned = db.Column(db.Integer, default=0)
-    is_deleted = db.Column(db.Integer, default=0)
-    edit_history = db.Column(db.Text, default='[]')
-    reactions = db.Column(db.Text, default='{}')
+    # Функции для чата
+    parent_id = db.Column(db.Integer, default=0) # ID сообщения, на которое отвечаем
+    quote_text = db.Column(db.Text, default='') # Текст цитаты
+    is_pinned = db.Column(db.Integer, default=0) # Закреплено
+    is_deleted = db.Column(db.Integer, default=0) # Удалено
+    edit_history = db.Column(db.Text, default='[]') # История правок
+    reactions = db.Column(db.Text, default='{}') # Реакции {emoji: [user_ids]}
     
+    # Опросы и задачи
     poll_options = db.Column(db.Text, default='[]')
     poll_votes = db.Column(db.Text, default='{}')
-    
     task_status = db.Column(db.String(20), default='todo')
     task_assignee = db.Column(db.Integer, default=0)
     task_deadline = db.Column(db.Float, default=0.0)
     
+    # Геолокация и расшифровка
     lat = db.Column(db.Float, default=0.0)
     lng = db.Column(db.Float, default=0.0)
     transcript = db.Column(db.Text, default='')
@@ -94,12 +106,14 @@ class ChatMember(db.Model):
     user_id = db.Column(db.Integer, primary_key=True, index=True)
     role = db.Column(db.String(20), default='member')
 
+# ==============================================================================
+# АВТО-МИГРАЦИЯ БАЗЫ ДАННЫХ (Защита от падений при обновлении)
+# ==============================================================================
 with app.app_context():
     try:
         db.session.rollback()
         db.create_all()
         insp = inspect(db.engine)
-        # Бронебойная миграция
         if 'user' in insp.get_table_names():
             cols = [c['name'] for c in insp.get_columns('user')]
             if 'public_key' not in cols:
@@ -128,8 +142,12 @@ with app.app_context():
         db.session.rollback()
         print(f"DB Init Error: {e}")
 
+# ==============================================================================
+# БЕЗОПАСНОСТЬ, CSRF И ЗАГОЛОВКИ КЭША
+# ==============================================================================
 @app.after_request
 def add_header(response):
+    # Запрет кэширования для безопасности
     response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     return response
 
@@ -146,6 +164,9 @@ def _csrf_protect():
     if not token or not sent or not hmac.compare_digest(token, sent):
         return jsonify({'ok': False, 'error': 'csrf'}), 403
 
+# ==============================================================================
+# SSE (МГНОВЕННАЯ ДОСТАВКА СООБЩЕНИЙ)
+# ==============================================================================
 _sse = {}
 _lock = threading.Lock()
 
@@ -176,6 +197,9 @@ def stream():
                 if q in _sse[uid]: _sse[uid].remove(q)
     return Response(gen(), mimetype='text/event-stream')
 
+# ==============================================================================
+# ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+# ==============================================================================
 def is_online(u): return bool(u and u.last_seen and (time.time() - u.last_seen) < 30)
 
 def serialize_msg(m):
@@ -195,6 +219,9 @@ def _build_convs(me):
         convs.append({'type': 'user', 'id': u.id, 'title': u.name or u.username, 'avatar': u.avatar, 'online': is_online(u), 'unread': unread})
     return convs
 
+# ==============================================================================
+# АУТЕНТИФИКАЦИЯ (ВХОД/РЕГИСТРАЦИЯ)
+# ==============================================================================
 @app.route('/', methods=['GET', 'POST'])
 def index():
     if 'uid' in session: return redirect(url_for('chat'))
@@ -206,7 +233,7 @@ def index():
         nm = request.form.get('name', '').strip() or un
         try:
             if act == 'register':
-                if User.query.filter_by(username=un).first(): error = 'Занят'
+                if User.query.filter_by(username=un).first(): error = 'Логин занят'
                 else:
                     u = User(username=un, name=nm, password=generate_password_hash(pw))
                     db.session.add(u); db.session.commit()
@@ -214,13 +241,16 @@ def index():
             else:
                 u = User.query.filter_by(username=un).first()
                 if u and check_password_hash(u.password, pw): session['uid'] = u.id; return redirect(url_for('chat'))
-                error = 'Ошибка входа'
+                error = 'Неверный логин или пароль'
         except Exception as e: db.session.rollback(); error = f'Ошибка БД: {e}'
     return render_template('login.html', error=error)
 
 @app.route('/logout')
 def logout(): session.clear(); return redirect(url_for('index'))
 
+# ==============================================================================
+# ОСНОВНОЙ ЧАТ
+# ==============================================================================
 @app.route('/chat')
 def chat():
     if 'uid' not in session: return redirect(url_for('index'))
@@ -237,6 +267,9 @@ def chat():
     return render_template('chat.html', me=me, other=other, mode=mode, 
                            conversations=_build_convs(me), now=time.time(), other_key=other_key)
 
+# ==============================================================================
+# API ДЛЯ ФРОНТЕНДА (ПОИСК, КЛЮЧИ, НАСТРОЙКИ)
+# ==============================================================================
 @app.route('/api/save_pubkey', methods=['POST'])
 def save_pubkey():
     me = db.session.get(User, session['uid'])
@@ -266,6 +299,9 @@ def update_settings():
         db.session.commit()
     return jsonify({'ok': True})
 
+# ==============================================================================
+# ОТПРАВКА СООБЩЕНИЙ И ДЕЙСТВИЯ С НИМИ
+# ==============================================================================
 @app.route('/send', methods=['POST'])
 def send():
     data = request.json
@@ -330,6 +366,9 @@ def poll(oid):
     msgs = Message.query.filter(((Message.sender_id == uid) & (Message.receiver_id == oid)) | ((Message.sender_id == oid) & (Message.receiver_id == uid))).order_by(Message.id.asc()).all()
     return jsonify({'ok': True, 'messages': [serialize_msg(m) for m in msgs]})
 
+# ==============================================================================
+# ФАЙЛЫ, AI И ЭКСПОРТ
+# ==============================================================================
 @app.route('/upload', methods=['POST'])
 def upload():
     f = request.files.get('file')
