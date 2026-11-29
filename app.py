@@ -20,7 +20,7 @@ app.secret_key = os.environ.get('SECRET_KEY', 'ultra-secure-ramplez-2026')
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///ramplez.db?timeout=30'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER', 'uploads')
-app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024 # 100MB
+app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
@@ -36,12 +36,11 @@ def _set_sqlite_pragma(dbapi_connection, connection_record):
 
 db = SQLAlchemy(app)
 
-# ================= МОДЕЛИ =================
 class User(db.Model):
     __tablename__ = 'user'
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(50), unique=True, nullable=False, index=True)
-    name = db.Column(db.String(80), nullable=False)
+    name = db.Column(db.String(80), nullable=False, default='User')
     password = db.Column(db.String(200), nullable=False)
     bio = db.Column(db.String(200), default='')
     avatar = db.Column(db.Text, default='')
@@ -54,23 +53,23 @@ class Message(db.Model):
     __tablename__ = 'message'
     id = db.Column(db.Integer, primary_key=True)
     sender_id = db.Column(db.Integer, nullable=False)
-    receiver_id = db.Column(db.Integer, nullable=False, index=True) # >0 user, <0 chat
-    msg_type = db.Column(db.String(20), default='text') # text, image, file, audio, video, poll, task, location
+    receiver_id = db.Column(db.Integer, nullable=False, index=True)
+    msg_type = db.Column(db.String(20), default='text')
     content = db.Column(db.Text, nullable=False)
     file_name = db.Column(db.String(200), default='')
     timestamp = db.Column(db.String(10), default='')
     created_at = db.Column(db.Float, default=0.0, index=True)
     read_at = db.Column(db.Float, default=0.0)
     
-    parent_id = db.Column(db.Integer, default=0) # Threads
+    parent_id = db.Column(db.Integer, default=0)
     quote_text = db.Column(db.Text, default='')
     is_pinned = db.Column(db.Integer, default=0)
     is_deleted = db.Column(db.Integer, default=0)
     edit_history = db.Column(db.Text, default='[]')
-    reactions = db.Column(db.Text, default='{}') # JSON {emoji: [user_ids]}
+    reactions = db.Column(db.Text, default='{}')
     
     poll_options = db.Column(db.Text, default='[]')
-    poll_votes = db.Column(db.Text, default='{}') # JSON {option_index: [user_ids]}
+    poll_votes = db.Column(db.Text, default='{}')
     
     task_status = db.Column(db.String(20), default='todo')
     task_assignee = db.Column(db.Integer, default=0)
@@ -94,25 +93,21 @@ class ChatMember(db.Model):
     chat_id = db.Column(db.Integer, primary_key=True, index=True)
     user_id = db.Column(db.Integer, primary_key=True, index=True)
     role = db.Column(db.String(20), default='member')
-    muted_until = db.Column(db.Float, default=0.0)
-
-class Bookmark(db.Model):
-    __tablename__ = 'bookmark'
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, index=True)
-    message_id = db.Column(db.Integer)
-    folder = db.Column(db.String(50), default='Default')
 
 with app.app_context():
     try:
         db.session.rollback()
         db.create_all()
         insp = inspect(db.engine)
-        # Авто-миграция при обновлении
+        # Бронебойная миграция
         if 'user' in insp.get_table_names():
             cols = [c['name'] for c in insp.get_columns('user')]
-            if 'public_key' not in cols: db.session.execute(text('ALTER TABLE "user" ADD COLUMN public_key TEXT DEFAULT ""'))
-            if 'settings' not in cols: db.session.execute(text('ALTER TABLE "user" ADD COLUMN settings TEXT DEFAULT "{}"'))
+            if 'public_key' not in cols:
+                try: db.session.execute(text('ALTER TABLE "user" ADD COLUMN public_key TEXT DEFAULT ""'))
+                except: pass
+            if 'settings' not in cols:
+                try: db.session.execute(text('ALTER TABLE "user" ADD COLUMN settings TEXT DEFAULT "{}"'))
+                except: pass
         if 'message' in insp.get_table_names():
             cols = [c['name'] for c in insp.get_columns('message')]
             new_cols = {
@@ -125,11 +120,14 @@ with app.app_context():
                 'lng': 'FLOAT DEFAULT 0.0', 'transcript': 'TEXT DEFAULT ""'
             }
             for c, defn in new_cols.items():
-                if c not in cols: db.session.execute(text(f'ALTER TABLE "message" ADD COLUMN {c} {defn}'))
+                if c not in cols:
+                    try: db.session.execute(text(f'ALTER TABLE "message" ADD COLUMN {c} {defn}'))
+                    except: pass
         db.session.commit()
-    except Exception as e: db.session.rollback(); print(e)
+    except Exception as e:
+        db.session.rollback()
+        print(f"DB Init Error: {e}")
 
-# ================= БЕЗОПАСНОСТЬ / CSRF =================
 @app.after_request
 def add_header(response):
     response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
@@ -148,7 +146,6 @@ def _csrf_protect():
     if not token or not sent or not hmac.compare_digest(token, sent):
         return jsonify({'ok': False, 'error': 'csrf'}), 403
 
-# ================= SSE =================
 _sse = {}
 _lock = threading.Lock()
 
@@ -179,10 +176,13 @@ def stream():
                 if q in _sse[uid]: _sse[uid].remove(q)
     return Response(gen(), mimetype='text/event-stream')
 
-# ================= ХЕЛПЕРЫ =================
 def is_online(u): return bool(u and u.last_seen and (time.time() - u.last_seen) < 30)
+
 def serialize_msg(m):
-    return {c.name: getattr(m, c.name) for c in m.__table__.columns}
+    data = {}
+    for c in m.__table__.columns:
+        data[c.name] = getattr(m, c.name)
+    return data
 
 def _build_convs(me):
     sent = {r[0] for r in db.session.query(Message.receiver_id).filter(Message.sender_id == me.id, Message.receiver_id > 0).distinct()}
@@ -192,12 +192,9 @@ def _build_convs(me):
     convs = []
     for u in users:
         unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0).count()
-        convs.append({'type': 'user', 'id': u.id, 'title': u.name, 'avatar': u.avatar, 'online': is_online(u), 'unread': unread})
-    for g in Chat.query.join(ChatMember).filter(ChatMember.user_id == me.id).all():
-        convs.append({'type': 'chat', 'id': g.id, 'title': g.title, 'avatar': '', 'online': False, 'unread': 0})
+        convs.append({'type': 'user', 'id': u.id, 'title': u.name or u.username, 'avatar': u.avatar, 'online': is_online(u), 'unread': unread})
     return convs
 
-# ================= AUTH =================
 @app.route('/', methods=['GET', 'POST'])
 def index():
     if 'uid' in session: return redirect(url_for('chat'))
@@ -218,28 +215,26 @@ def index():
                 u = User.query.filter_by(username=un).first()
                 if u and check_password_hash(u.password, pw): session['uid'] = u.id; return redirect(url_for('chat'))
                 error = 'Ошибка входа'
-        except: db.session.rollback(); error = 'Ошибка БД'
+        except Exception as e: db.session.rollback(); error = f'Ошибка БД: {e}'
     return render_template('login.html', error=error)
 
 @app.route('/logout')
 def logout(): session.clear(); return redirect(url_for('index'))
 
-# ================= ОСНОВНЫЕ РОУТЫ =================
 @app.route('/chat')
 def chat():
     if 'uid' not in session: return redirect(url_for('index'))
     me = db.session.get(User, session['uid'])
+    if not me: session.clear(); return redirect(url_for('index'))
     try: me.last_seen = time.time(); db.session.commit()
     except: db.session.rollback()
     
     oid = request.args.get('u', type=int)
-    gid = request.args.get('g', type=int)
     other = db.session.get(User, oid) if oid else None
-    group = db.session.get(Chat, gid) if gid else None
-    mode = 'personal' if other else ('group' if group else None)
+    mode = 'personal' if other else None
     other_key = other.public_key if other else ""
     
-    return render_template('chat.html', me=me, other=other, group=group, mode=mode, 
+    return render_template('chat.html', me=me, other=other, mode=mode, 
                            conversations=_build_convs(me), now=time.time(), other_key=other_key)
 
 @app.route('/api/save_pubkey', methods=['POST'])
@@ -271,7 +266,6 @@ def update_settings():
         db.session.commit()
     return jsonify({'ok': True})
 
-# ================= ОТПРАВКА / ДЕЙСТВИЯ =================
 @app.route('/send', methods=['POST'])
 def send():
     data = request.json
@@ -299,8 +293,7 @@ def msg_action(mid, action):
         msg.edit_history = json.dumps(hist)
         msg.content = data.get('content', msg.content)
     elif action == 'delete':
-        msg.is_deleted = 1
-        msg.content = "Сообщение удалено"
+        msg.is_deleted = 1; msg.content = "Сообщение удалено"
     elif action == 'pin':
         msg.is_pinned = 1 if msg.is_pinned == 0 else 0
     elif action == 'react':
@@ -321,8 +314,6 @@ def msg_action(mid, action):
         msg.poll_votes = json.dumps(votes)
     elif action == 'task_status':
         msg.task_status = data.get('status', 'done')
-    elif action == 'bookmark':
-        db.session.add(Bookmark(user_id=session['uid'], message_id=mid))
         
     db.session.commit()
     sse_publish([msg.sender_id, msg.receiver_id], 'msg_update', serialize_msg(msg))
@@ -339,12 +330,11 @@ def poll(oid):
     msgs = Message.query.filter(((Message.sender_id == uid) & (Message.receiver_id == oid)) | ((Message.sender_id == oid) & (Message.receiver_id == uid))).order_by(Message.id.asc()).all()
     return jsonify({'ok': True, 'messages': [serialize_msg(m) for m in msgs]})
 
-# ================= ЗАГРУЗКА ФАЙЛОВ =================
 @app.route('/upload', methods=['POST'])
 def upload():
     f = request.files.get('file')
     if not f: return jsonify({'ok': False}), 400
-    saved = f"{int(time.time())}_{f.filename}"
+    saved = f"{int(time.time())}_{secure_filename(f.filename)}"
     f.save(os.path.join(app.config['UPLOAD_FOLDER'], saved))
     return jsonify({'ok': True, 'url': url_for('uploaded_file', fn=saved), 'name': f.filename})
 
@@ -352,10 +342,8 @@ def upload():
 def uploaded_file(fn):
     return send_from_directory(os.path.abspath(app.config['UPLOAD_FOLDER']), fn)
 
-# ================= AI & EXPORT =================
 @app.route('/api/summarize/<int:oid>')
 def summarize(oid):
-    # Простая TF-IDF суммаризация (без внешних API)
     msgs = Message.query.filter(((Message.sender_id == session['uid']) & (Message.receiver_id == oid)) | ((Message.sender_id == oid) & (Message.receiver_id == session['uid']))).order_by(Message.id.desc()).limit(50).all()
     text = " ".join([m.content for m in msgs if m.msg_type == 'text' and not m.is_deleted])
     words = re.findall(r'\w+', text.lower())
