@@ -257,7 +257,6 @@ def send() -> Response:
             created_at=time.time()
         )
         
-        # Фикс: принудительно поднимаем чат и снимаем скрытие у обоих
         c = get_chat(session['uid'], receiver_id)
         if not c:
             id1, id2 = min(session['uid'], receiver_id), max(session['uid'], receiver_id)
@@ -289,7 +288,6 @@ def poll(oid: int) -> Response:
         Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0, deleted_by_receiver=False).update({'read_at': time.time()})
         db.session.commit()
         
-        # Оптимизация: берем только последние 100 сообщений, чтобы не вешать браузер
         msgs = Message.query.filter(
             or_(
                 and_(Message.sender_id == uid, Message.receiver_id == oid, Message.deleted_by_sender == False),
@@ -298,7 +296,15 @@ def poll(oid: int) -> Response:
         ).order_by(Message.id.desc()).limit(100).all()
         
         msgs.reverse()
-        return jsonify({'ok': True, 'messages': [serialize_msg(m) for m in msgs]})
+        
+        result = []
+        for m in msgs:
+            d = serialize_msg(m)
+            sender = db.session.get(User, m.sender_id)
+            d['sender_name'] = sender.name if sender else "Unknown"
+            result.append(d)
+            
+        return jsonify({'ok': True, 'messages': result})
     except Exception as e:
         db.session.rollback()
         return jsonify({'ok': False, 'error': str(e)}), 500
@@ -440,8 +446,6 @@ def uploaded_file(fn: str) -> Response:
     return send_from_directory(os.path.abspath(app.config['UPLOAD_FOLDER']), fn)
 
 # ===================== WEBRTC =====================
-# ВАЖНО: Для продакшена на Render запускайте Gunicorn с 1 воркером (--workers 1), 
-# чтобы in-memory словарь call_signals работал корректно!
 call_signals: Dict[int, List[Dict[str, Any]]] = {}
 
 @app.route('/call_signal', methods=['POST'])
