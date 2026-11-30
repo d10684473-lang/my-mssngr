@@ -343,4 +343,380 @@
     btn.classList.add('active');
     
     if (tabName === 'Медиа') loadMedia(currentViewProfileId);
-    else document.getElementById('tabContent').innerHTML = `<div style="text-align:center; color:var(--text-muted); padding-top:20px;">Т
+    else document.getElementById('tabContent').innerHTML = `<div style="text-align:center; color:var(--text-muted); padding-top:20px;">Тут появятся ${tabName.toLowerCase()}</div>`;
+  }
+
+  async function loadMedia(uid) {
+    const content = document.getElementById('tabContent');
+    content.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding-top:20px;">Загрузка...</div>';
+    
+    const res = await fetch('/api/user_media/' + uid);
+    const data = await res.json();
+    
+    if (data.ok && data.media.length > 0) {
+      content.innerHTML = `<div class="media-grid">${data.media.map(url => `<img src="${url}" onclick="window.open('${url}')">`).join('')}</div>`;
+    } else {
+      content.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding-top:20px;">Нет медиафайлов</div>';
+    }
+  }
+
+  async function openProfile(uid) {
+    currentViewProfileId = uid;
+    const res = await fetch(`/api/user_profile/${uid}`);
+    const data = await res.json();
+    if (!data.ok) return;
+
+    const u = data.user;
+    const viewAvatar = document.getElementById('viewAvatar');
+    document.getElementById('viewBio').textContent = u.bio || 'Пользователь пока ничего не написал.';
+    document.getElementById('viewUsername').textContent = '@' + u.username;
+    document.getElementById('statMedia').textContent = data.stats.media;
+    document.getElementById('statGroups').textContent = data.stats.groups;
+
+    if (u.avatar) {
+        viewAvatar.innerHTML = `<img src="${u.avatar}" style="width:100%; height:100%; object-fit:cover; border-radius:28px;">`;
+    } else {
+        viewAvatar.textContent = u.name[0].toUpperCase();
+        viewAvatar.style.background = 'var(--island-bg)';
+    }
+
+    const colors = ['#6366f1', '#ec4899', '#8b5cf6', '#3b82f6', '#10b981'];
+    const c1 = colors[Math.floor(Math.random() * colors.length)];
+    const c2 = colors[Math.floor(Math.random() * colors.length)];
+    document.getElementById('meshGradient').style.background = `radial-gradient(circle at 20% 30%, ${c1}, transparent 50%), radial-gradient(circle at 80% 70%, ${c2}, transparent 50%)`;
+
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.tab-btn').classList.add('active');
+    loadMedia(uid);
+
+    document.getElementById('userProfileModal').classList.add('show');
+  }
+
+  function copyNick() {
+    const un = document.getElementById('viewUsername').textContent;
+    navigator.clipboard.writeText(un);
+    if (navigator.vibrate) navigator.vibrate(50);
+    const el = document.getElementById('viewUsername');
+    const old = el.textContent;
+    el.textContent = 'Скопировано!';
+    setTimeout(() => el.textContent = old, 1000);
+  }
+
+  let currentCtxTarget = null;
+  let longPressTimer;
+
+  function showCtxMenu(x, y, type, targetId, isMine) {
+    const menu = document.getElementById('ctxMenu');
+    menu.style.display = 'flex';
+    const menuW = 170, menuH = 150;
+    if (x + menuW > window.innerWidth) x -= menuW;
+    if (y + menuH > window.innerHeight) y -= menuH;
+    menu.style.left = x + 'px';
+    menu.style.top = y + 'px';
+    currentCtxTarget = { type, targetId, isMine };
+
+    document.getElementById('ctxDeleteMe').style.display = (type === 'msg') ? 'block' : 'none';
+    document.getElementById('ctxDeleteAll').style.display = (type === 'msg' && isMine) ? 'block' : 'none';
+    document.getElementById('ctxDeleteChat').style.display = (type === 'chat') ? 'block' : 'none';
+  }
+
+  function hideCtxMenu() { document.getElementById('ctxMenu').style.display = 'none'; }
+  document.addEventListener('click', (e) => { if (!e.target.closest('.ctx-menu')) hideCtxMenu(); });
+
+  inner.addEventListener('contextmenu', e => {
+    const row = e.target.closest('.msg-row');
+    if (!row || row.querySelector('.deleted-msg')) return;
+    e.preventDefault();
+    showCtxMenu(e.clientX, e.clientY, 'msg', parseInt(row.id.replace('msg-', '')), row.classList.contains('mine'));
+  });
+  inner.addEventListener('touchstart', e => {
+    const row = e.target.closest('.msg-row');
+    if (!row || row.querySelector('.deleted-msg')) return;
+    longPressTimer = setTimeout(() => {
+      showCtxMenu(e.touches[0].clientX, e.touches[0].clientY, 'msg', parseInt(row.id.replace('msg-', '')), row.classList.contains('mine'));
+    }, 500);
+  });
+  inner.addEventListener('touchend', () => clearTimeout(longPressTimer));
+  inner.addEventListener('touchmove', () => clearTimeout(longPressTimer));
+
+  document.getElementById('chatList').addEventListener('contextmenu', e => {
+    const item = e.target.closest('.chat-item');
+    if (!item) return;
+    e.preventDefault();
+    const oid = parseInt(new URL(item.href).searchParams.get('u'));
+    showCtxMenu(e.clientX, e.clientY, 'chat', oid, false);
+  });
+  document.getElementById('chatList').addEventListener('touchstart', e => {
+    const item = e.target.closest('.chat-item');
+    if (!item) return;
+    longPressTimer = setTimeout(() => {
+      const oid = parseInt(new URL(item.href).searchParams.get('u'));
+      showCtxMenu(e.touches[0].clientX, e.touches[0].clientY, 'chat', oid, false);
+    }, 500);
+  });
+  document.getElementById('chatList').addEventListener('touchend', () => clearTimeout(longPressTimer));
+  document.getElementById('chatList').addEventListener('touchmove', () => clearTimeout(longPressTimer));
+
+  async function doDelete(mode) {
+    hideCtxMenu();
+    if (!currentCtxTarget || currentCtxTarget.type !== 'msg') return;
+    const res = await fetch('/api/delete_message', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ msg_id: currentCtxTarget.targetId, mode: mode })
+    });
+    if (res.ok) {
+      const el = document.getElementById('msg-' + currentCtxTarget.targetId);
+      if (el) {
+        if (mode === 'all') el.querySelector('.bubble').innerHTML = `<div class="deleted-msg" style="opacity:0.6; font-style:italic;">🚫 Сообщение удалено</div><div class="msg-footer"></div>`;
+        else el.remove();
+      }
+    }
+  }
+
+  async function doDeleteChat() {
+    hideCtxMenu();
+    if (!currentCtxTarget || currentCtxTarget.type !== 'chat') return;
+    await fetch('/api/delete_chat', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ oid: currentCtxTarget.targetId }) });
+    fetchConversations();
+    if (CHAT_ID === currentCtxTarget.targetId) window.location.href = '/chat';
+  }
+
+  async function deleteAvatar() {
+    if(!confirm('Удалить аватарку?')) return;
+    const res = await fetch('/api/delete_avatar', { method: 'POST' });
+    if (res.ok) location.reload();
+  }
+
+  async function saveProfile(btn) {
+    btn.textContent = 'Сохранение...';
+    btn.disabled = true;
+    const payload = { name: document.getElementById('profName').value };
+    if(newAvatarBase64) payload.avatar = newAvatarBase64;
+    try {
+      const res = await fetch('/update_settings', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (data.ok) setTimeout(() => location.reload(), 500);
+      else { alert('Ошибка: ' + data.error); btn.textContent = 'Сохранить'; btn.disabled = false; }
+    } catch(e) { alert('Ошибка сети'); btn.textContent = 'Сохранить'; btn.disabled = false; }
+  }
+
+  function processAvatar(input) {
+    if(!input.files.length) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const max = 200;
+        let w = img.width, h = img.height;
+        if (w > h && w > max) { h = h * max / w; w = max; } 
+        else if (h > max) { w = w * max / h; h = max; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        newAvatarBase64 = canvas.toDataURL('image/jpeg', 0.8);
+        const prev = document.getElementById('avatarPreview');
+        prev.src = newAvatarBase64;
+        prev.style.display = 'block';
+        document.getElementById('avatarPlaceholder').style.display = 'none';
+        document.getElementById('deleteAvatarBtn').style.display = 'flex';
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+
+  async function sendMessage(e) {
+    if(e) e.preventDefault();
+    const input = document.getElementById('msgInput');
+    const text = input.value.trim();
+    if(!text) return;
+    const payload = { oid: CHAT_ID, content: text, type: 'text' };
+    input.value = ''; input.style.height = 'auto';
+    try {
+      const res = await fetch('/send', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if(data.ok) renderMsg(data.message);
+    } catch(err) {}
+  }
+
+  async function renderMsg(m) {
+    if(rendered.has(m.id)) return;
+    rendered.add(m.id);
+
+    const isMine = m.sender_id === ME_ID;
+    const div = document.createElement('div');
+    div.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
+    div.id = 'msg-' + m.id;
+    
+    const time = new Date(m.created_at * 1000).toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'});
+    const readStatus = isMine ? (m.read_at > 0 ? '<span class="read-icon">✓✓</span>' : '<span>✓</span>') : '';
+    
+    let bodyHtml = '';
+    if (m.msg_type === 'deleted') bodyHtml = `<div class="deleted-msg" style="opacity:0.6; font-style:italic;">🚫 Сообщение удалено</div>`;
+    else if(m.msg_type === 'image') bodyHtml = `<img src="${m.content}" style="max-width:100%;border-radius:10px;margin-bottom:5px;cursor:pointer;" onclick="window.open('${m.content}')">`;
+    else bodyHtml = `<div>${m.content.replace(/\n/g,'<br>')}</div>`;
+
+    div.innerHTML = `<div class="bubble">${bodyHtml}<div class="msg-footer">${time} ${readStatus}</div></div>`;
+    inner.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  async function uploadFile(input) {
+    if(!input.files.length) return;
+    const fd = new FormData(); fd.append('file', input.files[0]);
+    const res = await fetch('/upload', { method: 'POST', body: fd });
+    const d = await res.json();
+    if(d.ok) {
+      await fetch('/send', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({oid: CHAT_ID, content: d.url, type: 'image'}) });
+      location.reload();
+    }
+  }
+
+  async function fetchConversations() {
+    try {
+      const res = await fetch('/api/conversations');
+      const data = await res.json();
+      if(data.ok) {
+        const hash = JSON.stringify(data.conversations);
+        if (hash !== currentChatHash) {
+          currentChatHash = hash;
+          const chatList = document.getElementById('chatList');
+          chatList.innerHTML = data.conversations.map(c => `
+            <a href="/chat?u=${c.id}" class="chat-item ${CHAT_ID === c.id ? 'active' : ''}">
+              ${c.avatar ? `<img src="${c.avatar}" class="avatar ${c.online ? 'online' : ''}">` : `<div class="avatar ${c.online ? 'online' : ''}">${c.title[0].toUpperCase()}</div>`}
+              <div class="chat-info">
+                <div class="chat-name">${c.title}</div>
+                <div class="chat-sub">${c.online ? 'В сети' : 'Не в сети'}</div>
+              </div>
+              ${c.unread > 0 ? `<div class="unread-badge">${c.unread}</div>` : ''}
+            </a>
+          `).join('');
+        }
+      }
+    } catch(e) {}
+  }
+
+  async function loadHistory() {
+    if(!CHAT_ID) return;
+    const res = await fetch('/poll/' + CHAT_ID);
+    const data = await res.json();
+    if(data.ok) {
+      data.messages.forEach(m => {
+        if (m.msg_type === 'deleted') {
+          const el = document.getElementById('msg-' + m.id);
+          if (el && !el.querySelector('.deleted-msg')) {
+            el.querySelector('.bubble').innerHTML = `<div class="deleted-msg" style="opacity:0.6; font-style:italic;">🚫 Сообщение удалено</div><div class="msg-footer"></div>`;
+          }
+        } else {
+          renderMsg(m);
+        }
+      });
+    }
+  }
+
+  let pc = null, localStream = null, currentCallTarget = null, isMuted = false;
+  const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+  async function startCall(video) {
+    if(!CHAT_ID) return;
+    currentCallTarget = CHAT_ID;
+    document.getElementById('callOverlay').classList.add('show');
+    document.getElementById('localVideo').style.display = video ? 'block' : 'none';
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+      if(video) document.getElementById('localVideo').srcObject = localStream;
+      pc = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      
+      pc.onicecandidate = e => { if(e.candidate) sendSignal('ice', e.candidate); };
+      pc.ontrack = e => { document.getElementById('remoteVideo').srcObject = e.streams[0]; };
+      
+      pc.onconnectionstatechange = () => {
+          if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+              endCall(true);
+          }
+      };
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      sendSignal('offer', offer);
+    } catch(e) { alert('Нет доступа к камере'); endCall(); }
+  }
+
+  function sendSignal(type, payload) { fetch('/call_signal', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: currentCallTarget, type, payload}) }); }
+
+  async function checkSignals() {
+    try {
+      const res = await fetch('/get_call_signal');
+      const data = await res.json();
+      if(!data.ok || !data.signals.length) return;
+      data.signals.forEach(async sig => {
+        if(sig.type === 'offer') {
+          if(!confirm('Входящий звонок. Принять?')) return;
+          currentCallTarget = sig.from;
+          document.getElementById('callOverlay').classList.add('show');
+          localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+          document.getElementById('localVideo').srcObject = localStream;
+          pc = new RTCPeerConnection(rtcConfig);
+          localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+          
+          pc.onicecandidate = e => { if(e.candidate) sendSignal('ice', e.candidate); };
+          pc.ontrack = e => { document.getElementById('remoteVideo').srcObject = e.streams[0]; };
+          
+          pc.onconnectionstatechange = () => {
+              if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+                  endCall(true);
+              }
+          };
+
+          await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          sendSignal('answer', answer);
+        } 
+        else if(sig.type === 'answer' && pc) { await pc.setRemoteDescription(new RTCSessionDescription(sig.payload)); }
+        else if(sig.type === 'ice' && pc) { await pc.addIceCandidate(new RTCIceCandidate(sig.payload)); }
+        else if (sig.type === 'end') { endCall(true); }
+      });
+    } catch(e) {}
+  }
+
+  function toggleMute() { if(!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach(t => t.enabled = !isMuted); document.getElementById('muteBtn').classList.toggle('active', isMuted); }
+  
+  function endCall(isRemote = false) { 
+      if (!isRemote && currentCallTarget) {
+          sendSignal('end', {});
+      }
+      if(pc) { pc.close(); pc = null; } 
+      if(localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; } 
+      document.getElementById('callOverlay').classList.remove('show'); 
+      currentCallTarget = null;
+  }
+
+  fetchConversations();
+  setInterval(fetchConversations, 2000);
+  setInterval(checkSignals, 2000); 
+  if(CHAT_ID) {
+    loadHistory();
+    setInterval(() => { if(!document.hidden) loadHistory(); }, 2000);
+  }
+
+  async function searchUsers(q) {
+    const resBox = document.getElementById('searchResults');
+    const listBox = document.getElementById('chatList');
+    if(!q.trim()) { resBox.style.display = 'none'; listBox.style.display = 'block'; return; }
+    listBox.style.display = 'none'; resBox.style.display = 'block';
+    const r = await fetch('/api/search_users?q=' + encodeURIComponent(q));
+    const d = await r.json();
+    if(d.ok) {
+      resBox.innerHTML = d.users.map(u => `
+        <a href="/chat?u=${u.id}" class="chat-item" style="background:rgba(128,128,128,0.1)">
+          ${u.avatar ? `<img src="${u.avatar}" class="avatar">` : `<div class="avatar">${u.name[0].toUpperCase()}</div>`}
+          <div><div class="chat-name">${u.name}</div><div class="chat-sub">@${u.username}</div></div>
+        </a>
+      `).join('');
+    }
+  }
+</script>
+</body>
+</html>
