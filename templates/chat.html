@@ -140,7 +140,7 @@
 
   .call-overlay { display: none; position: fixed; inset: 0; background: #000; z-index: 10000; flex-direction: column; }
   .call-overlay.show { display: flex; }
-  .call-video-container { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .call-video-container { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #000; }
   #remoteVideo { width: 100%; height: 100%; object-fit: cover; }
   #localVideo { position: absolute; top: 30px; right: 30px; width: 140px; height: 190px; object-fit: cover; border-radius: 20px; border: 2px solid var(--accent); z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
   .call-header { position: absolute; top: 40px; left: 0; right: 0; text-align: center; z-index: 10; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
@@ -193,7 +193,19 @@
     <div id="searchResults" style="display:none; margin-top:10px;"></div>
   </div>
 
-  <div class="chat-list" id="chatList"></div>
+  <!-- Серверный рендеринг списка чатов для мгновенной загрузки -->
+  <div class="chat-list" id="chatList">
+    {% for c in conversations %}
+      <a href="/chat?u={{ c.id }}" class="chat-item {{ 'active' if other and other.id == c.id else '' }}">
+        {% if c.avatar %}<img src="{{ c.avatar }}" class="avatar {{ 'online' if c.online else '' }}">{% else %}<div class="avatar {{ 'online' if c.online else '' }}">{{ c.title[0]|upper }}</div>{% endif %}
+        <div class="chat-info">
+          <div class="chat-name">{{ c.title }}</div>
+          <div class="chat-sub">{{ 'В сети' if c.online else 'Не в сети' }}</div>
+        </div>
+        {% if c.unread > 0 %}<div class="unread-badge">{{ c.unread }}</div>{% endif %}
+      </a>
+    {% endfor %}
+  </div>
 </div>
 
 <div class="main-panel" id="mainPanel">
@@ -310,9 +322,16 @@
 </div>
 
 <div class="call-overlay" id="callOverlay">
-  <div class="call-video-container">
+  <div class="call-video-container" id="callVideoContainer">
     <video id="remoteVideo" autoplay playsinline></video>
     <video id="localVideo" autoplay playsinline muted></video>
+    
+    <!-- Заглушка для аудиозвонка -->
+    <div id="audioCallBg" style="display:none; width:100%; height:100%; align-items:center; justify-content:center; flex-direction:column; background: radial-gradient(circle, #1e1e24, #0a0a0c);">
+        <div class="avatar" id="audioCallAvatar" style="width:100px; height:100px; font-size:40px; border-radius:32px; background: var(--accent); color:#fff; margin-bottom:15px;">?</div>
+        <h2 id="audioCallName" style="color:#fff; font-size:24px;">Аудиозвонок</h2>
+        <p style="color:#10b981; margin-top:5px;">Соединение...</p>
+    </div>
   </div>
   <div class="call-header"><h2 id="callPeerName">Собеседник</h2><p id="callStatus">Соединение...</p></div>
   <div class="call-controls">
@@ -324,6 +343,7 @@
 <script>
   const ME_ID = {{ me.id }};
   const CHAT_ID = {{ other.id if mode == 'personal' and other else 0 }};
+  const OTHER_NAME = "{{ other.name if other else 'Собеседник' }}";
   let newAvatarBase64 = '';
   const rendered = new Set();
   const container = document.getElementById('msgsContainer');
@@ -535,7 +555,10 @@
     try {
       const res = await fetch('/send', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
       const data = await res.json();
-      if(data.ok) renderMsg(data.message);
+      if(data.ok) {
+          data.message.sender_name = "Вы";
+          renderMsg(data.message);
+      }
     } catch(err) {}
   }
 
@@ -593,7 +616,7 @@
           `).join('');
         }
       }
-    } catch(e) {}
+    } catch(e) { console.error("Ошибка обновления чатов:", e); }
   }
 
   async function loadHistory() {
@@ -614,22 +637,48 @@
     }
   }
 
+  // === ЗВОНКИ (ИСПРАВЛЕНО) ===
   let pc = null, localStream = null, currentCallTarget = null, isMuted = false;
   const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+  function showCallUI(isVideo, name) {
+    document.getElementById('callOverlay').classList.add('show');
+    if (isVideo) {
+        document.getElementById('localVideo').style.display = 'block';
+        document.getElementById('remoteVideo').style.display = 'block';
+        document.getElementById('audioCallBg').style.display = 'none';
+    } else {
+        document.getElementById('localVideo').style.display = 'none';
+        document.getElementById('remoteVideo').style.display = 'none';
+        document.getElementById('audioCallBg').style.display = 'flex';
+        
+        // Устанавливаем аватар и имя для аудиозвонка
+        const av = document.getElementById('audioCallAvatar');
+        av.textContent = name ? name[0].toUpperCase() : '?';
+        document.getElementById('audioCallName').textContent = name || 'Собеседник';
+    }
+  }
 
   async function startCall(video) {
     if(!CHAT_ID) return;
     currentCallTarget = CHAT_ID;
-    document.getElementById('callOverlay').classList.add('show');
-    document.getElementById('localVideo').style.display = video ? 'block' : 'none';
+    showCallUI(video, OTHER_NAME);
+    
     try {
-      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: video });
       if(video) document.getElementById('localVideo').srcObject = localStream;
+      
       pc = new RTCPeerConnection(rtcConfig);
       localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
       
       pc.onicecandidate = e => { if(e.candidate) sendSignal('ice', e.candidate); };
-      pc.ontrack = e => { document.getElementById('remoteVideo').srcObject = e.streams[0]; };
+      pc.ontrack = e => { 
+          document.getElementById('remoteVideo').srcObject = e.streams[0]; 
+          if (e.streams[0].getVideoTracks().length > 0) {
+              document.getElementById('remoteVideo').style.display = 'block';
+              document.getElementById('audioCallBg').style.display = 'none';
+          }
+      };
       
       pc.onconnectionstatechange = () => {
           if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
@@ -639,29 +688,48 @@
 
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      sendSignal('offer', offer);
-    } catch(e) { alert('Нет доступа к камере'); endCall(); }
+      // Передаем флаг isVideo вместе с SDP
+      sendSignal('offer', { sdp: offer, isVideo: video });
+    } catch(e) { alert('Нет доступа к камере/микрофону'); endCall(); }
   }
 
-  function sendSignal(type, payload) { fetch('/call_signal', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: currentCallTarget, type, payload}) }); }
+  function sendSignal(type, payload) { 
+      fetch('/call_signal', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: currentCallTarget, type, payload}) }); 
+  }
 
   async function checkSignals() {
     try {
       const res = await fetch('/get_call_signal');
       const data = await res.json();
       if(!data.ok || !data.signals.length) return;
+      
       data.signals.forEach(async sig => {
         if(sig.type === 'offer') {
           if(!confirm('Входящий звонок. Принять?')) return;
+          
+          const isVideo = sig.payload.isVideo;
+          const offerSdp = sig.payload.sdp;
+          
           currentCallTarget = sig.from;
-          document.getElementById('callOverlay').classList.add('show');
-          localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-          document.getElementById('localVideo').srcObject = localStream;
+          
+          // Получаем имя звонящего (если мы не в чате с ним, ставим "Собеседник")
+          const callerName = (CHAT_ID === sig.from) ? OTHER_NAME : "Собеседник";
+          showCallUI(isVideo, callerName);
+
+          localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
+          if(isVideo) document.getElementById('localVideo').srcObject = localStream;
+          
           pc = new RTCPeerConnection(rtcConfig);
           localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
           
           pc.onicecandidate = e => { if(e.candidate) sendSignal('ice', e.candidate); };
-          pc.ontrack = e => { document.getElementById('remoteVideo').srcObject = e.streams[0]; };
+          pc.ontrack = e => { 
+              document.getElementById('remoteVideo').srcObject = e.streams[0]; 
+              if (e.streams[0].getVideoTracks().length > 0) {
+                  document.getElementById('remoteVideo').style.display = 'block';
+                  document.getElementById('audioCallBg').style.display = 'none';
+              }
+          };
           
           pc.onconnectionstatechange = () => {
               if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
@@ -669,7 +737,7 @@
               }
           };
 
-          await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
+          await pc.setRemoteDescription(new RTCSessionDescription(offerSdp));
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           sendSignal('answer', answer);
@@ -678,10 +746,15 @@
         else if(sig.type === 'ice' && pc) { await pc.addIceCandidate(new RTCIceCandidate(sig.payload)); }
         else if (sig.type === 'end') { endCall(true); }
       });
-    } catch(e) {}
+    } catch(e) { console.error(e); }
   }
 
-  function toggleMute() { if(!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach(t => t.enabled = !isMuted); document.getElementById('muteBtn').classList.toggle('active', isMuted); }
+  function toggleMute() { 
+      if(!localStream) return; 
+      isMuted = !isMuted; 
+      localStream.getAudioTracks().forEach(t => t.enabled = !isMuted); 
+      document.getElementById('muteBtn').classList.toggle('active', isMuted); 
+  }
   
   function endCall(isRemote = false) { 
       if (!isRemote && currentCallTarget) {
@@ -693,6 +766,7 @@
       currentCallTarget = null;
   }
 
+  // Инициализация
   fetchConversations();
   setInterval(fetchConversations, 2000);
   setInterval(checkSignals, 2000); 
