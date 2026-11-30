@@ -122,22 +122,17 @@ def serialize_msg(m: Message) -> Dict[str, Any]:
     return {c.name: getattr(m, c.name) for c in m.__table__.columns}
 
 def get_chat(u1: int, u2: int) -> Optional[Chat]:
-    # Гарантируем строгий порядок ID для предотвращения дублирования
     id1, id2 = min(u1, u2), max(u1, u2)
     return Chat.query.filter_by(user1_id=id1, user2_id=id2).first()
 
-# ===================== CONVERSATIONS BUILDER =====================
 def _build_convs(me: User) -> List[Dict[str, Any]]:
     try:
         if not me: return []
-        
         convs: List[Dict[str, Any]] = []
         
-        # Получаем ID всех, с кем была переписка (в обе стороны)
         sent_uids: Set[int] = {r[0] for r in db.session.query(Message.receiver_id).filter_by(sender_id=me.id).all() if r[0]}
         recv_uids: Set[int] = {r[0] for r in db.session.query(Message.sender_id).filter_by(receiver_id=me.id).all()}
         
-        # Получаем все чаты из таблицы
         chats = Chat.query.filter(or_(Chat.user1_id == me.id, Chat.user2_id == me.id)).all()
         chat_map: Dict[int, Chat] = {(c.user2_id if c.user1_id == me.id else c.user1_id): c for c in chats}
         
@@ -147,7 +142,6 @@ def _build_convs(me: User) -> List[Dict[str, Any]]:
             if uid == me.id: continue
                 
             c = chat_map.get(uid)
-            # Если чат скрыт мной (удален), пропускаем. 
             if c:
                 if c.user1_id == me.id and c.hidden_by_user1: continue
                 if c.user2_id == me.id and c.hidden_by_user2: continue
@@ -157,7 +151,6 @@ def _build_convs(me: User) -> List[Dict[str, Any]]:
             
             unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0, deleted_by_receiver=False).count()
             
-            # Если нет записи в Chat, берем время из последнего сообщения
             last_msg = Message.query.filter(
                 or_(
                     and_(Message.sender_id == me.id, Message.receiver_id == u.id),
@@ -173,7 +166,6 @@ def _build_convs(me: User) -> List[Dict[str, Any]]:
                 'unread': unread, 'updated_at': updated_at
             })
 
-        # Сортировка: сначала непрочитанные, потом по времени последнего сообщения
         convs.sort(key=lambda x: (-x['unread'], -x['updated_at']))
         return convs
     except Exception as e:
@@ -227,14 +219,12 @@ def chat() -> Union[str, Response]:
     try:
         me.last_seen = time.time()
         db.session.commit()
-    except:
-        db.session.rollback()
+    except: db.session.rollback()
     
     oid = request.args.get('u', type=int)
     other = db.session.get(User, oid) if oid else None
     mode = 'personal' if other else None
     
-    # При открытии чата, снимаем скрытие и обновляем время
     if other:
         c = get_chat(me.id, other.id)
         if not c:
@@ -267,7 +257,7 @@ def send() -> Response:
             created_at=time.time()
         )
         
-        # КРИТИЧЕСКИЙ ФИКС: Обновляем Chat и снимаем скрытие у ОБОИХ
+        # Фикс: принудительно поднимаем чат и снимаем скрытие у обоих
         c = get_chat(session['uid'], receiver_id)
         if not c:
             id1, id2 = min(session['uid'], receiver_id), max(session['uid'], receiver_id)
@@ -275,10 +265,8 @@ def send() -> Response:
             db.session.add(c)
         else:
             c.updated_at = time.time()
-            # Если собеседник удалил чат, новое сообщение снова его покажет
             if c.user1_id == receiver_id: c.hidden_by_user1 = False
             else: c.hidden_by_user2 = False
-            # Мы отправили, значит у нас он точно виден
             if c.user1_id == session['uid']: c.hidden_by_user1 = False
             else: c.hidden_by_user2 = False
                 
@@ -298,17 +286,18 @@ def poll(oid: int) -> Response:
             me.last_seen = time.time()
             db.session.commit()
             
-        # Отмечаем прочитанными сообщения от этого пользователя
         Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0, deleted_by_receiver=False).update({'read_at': time.time()})
         db.session.commit()
         
+        # Оптимизация: берем только последние 100 сообщений, чтобы не вешать браузер
         msgs = Message.query.filter(
             or_(
                 and_(Message.sender_id == uid, Message.receiver_id == oid, Message.deleted_by_sender == False),
                 and_(Message.sender_id == oid, Message.receiver_id == uid, Message.deleted_by_receiver == False)
             )
-        ).order_by(Message.id.asc()).all()
+        ).order_by(Message.id.desc()).limit(100).all()
         
+        msgs.reverse()
         return jsonify({'ok': True, 'messages': [serialize_msg(m) for m in msgs]})
     except Exception as e:
         db.session.rollback()
@@ -396,6 +385,45 @@ def update_settings() -> Response:
         db.session.rollback()
         return jsonify({'ok': False, 'error': str(e)}), 500
 
+@app.route('/api/user_profile/<int:uid>')
+def user_profile(uid: int) -> Response:
+    if 'uid' not in session: return jsonify({'ok': False}), 401
+    u = db.session.get(User, uid)
+    if not u: return jsonify({'ok': False}), 404
+    
+    media_count = Message.query.filter(
+        or_(
+            and_(Message.sender_id == session['uid'], Message.receiver_id == uid),
+            and_(Message.sender_id == uid, Message.receiver_id == session['uid'])
+        ),
+        Message.msg_type == 'image',
+        Message.deleted_by_sender == False,
+        Message.deleted_by_receiver == False
+    ).count()
+
+    return jsonify({
+        'ok': True, 
+        'user': {'id': u.id, 'username': u.username, 'name': u.name, 'bio': u.bio, 'avatar': u.avatar, 'online': is_online(u)},
+        'stats': {'media': media_count, 'groups': 0}
+    })
+
+@app.route('/api/user_media/<int:uid>')
+def user_media(uid: int) -> Response:
+    if 'uid' not in session: return jsonify({'ok': False}), 401
+    try:
+        msgs = Message.query.filter(
+            or_(
+                and_(Message.sender_id == session['uid'], Message.receiver_id == uid),
+                and_(Message.sender_id == uid, Message.receiver_id == session['uid'])
+            ),
+            Message.msg_type == 'image',
+            Message.deleted_by_sender == False,
+            Message.deleted_by_receiver == False
+        ).order_by(Message.id.desc()).limit(20).all()
+        return jsonify({'ok': True, 'media': [m.content for m in msgs]})
+    except Exception:
+        return jsonify({'ok': True, 'media': []})
+
 @app.route('/upload', methods=['POST'])
 def upload() -> Response:
     f = request.files.get('file')
@@ -410,6 +438,31 @@ def upload() -> Response:
 @app.route('/uploads/<path:fn>')
 def uploaded_file(fn: str) -> Response:
     return send_from_directory(os.path.abspath(app.config['UPLOAD_FOLDER']), fn)
+
+# ===================== WEBRTC =====================
+# ВАЖНО: Для продакшена на Render запускайте Gunicorn с 1 воркером (--workers 1), 
+# чтобы in-memory словарь call_signals работал корректно!
+call_signals: Dict[int, List[Dict[str, Any]]] = {}
+
+@app.route('/call_signal', methods=['POST'])
+def call_signal() -> Response:
+    if 'uid' not in session: return jsonify({'ok': False}), 401
+    data = request.json or {}
+    try:
+        target_id = int(data.get('target_id', 0))
+        if target_id not in call_signals: call_signals[target_id] = []
+        call_signals[target_id].append({'from': session['uid'], 'type': data.get('type'), 'payload': data.get('payload')})
+        return jsonify({'ok': True})
+    except Exception:
+        return jsonify({'ok': False}), 400
+
+@app.route('/get_call_signal')
+def get_call_signal() -> Response:
+    if 'uid' not in session: return jsonify({'ok': False}), 401
+    uid = session['uid']
+    signals = call_signals.get(uid, [])
+    call_signals[uid] = []
+    return jsonify({'ok': True, 'signals': signals})
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), threaded=True)
