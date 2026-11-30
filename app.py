@@ -3,20 +3,20 @@ import time
 import hmac
 import secrets
 from datetime import datetime
-from typing import List, Dict, Any, Optional, Union, Set, Tuple
+from typing import List, Dict, Any, Optional, Union, Set
 from flask import (Flask, render_template, request, redirect, url_for,
                    session, jsonify, send_from_directory, Response)
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
-from sqlalchemy import event, inspect, text, or_, and_, func
+from sqlalchemy import event, inspect, text, or_, and_
 from sqlalchemy.engine import Engine
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', secrets.token_hex(32))
 
 # ===================== DATABASE CONFIG =====================
-_db_url: str = os.environ.get('DATABASE_URL', 'sqlite:///fishchat.db?timeout=30')
+_db_url: str = os.environ.get('DATABASE_URL', 'sqlite:///ramplez.db?timeout=30')
 if _db_url.startswith('postgres://'):
     _db_url = _db_url.replace('postgres://', 'postgresql+psycopg://', 1)
 elif _db_url.startswith('postgresql://'):
@@ -26,7 +26,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = _db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {"pool_pre_ping": True, "pool_recycle": 300}
 app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER', 'uploads')
-app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024 # Снижено до 50MB для безопасности
+app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
@@ -56,13 +56,13 @@ class User(db.Model):
     bio = db.Column(db.String(200), default='')
     avatar = db.Column(db.Text, default='')
     last_seen = db.Column(db.Float, default=0.0)
+    public_key = db.Column(db.Text, default='')
 
 class Message(db.Model):
     __tablename__ = 'message'
     id = db.Column(db.Integer, primary_key=True)
     sender_id = db.Column(db.Integer, nullable=False, index=True)
-    receiver_id = db.Column(db.Integer, nullable=True, index=True)
-    group_id = db.Column(db.Integer, nullable=True, index=True)
+    receiver_id = db.Column(db.Integer, nullable=False, index=True)
     msg_type = db.Column(db.String(20), default='text')
     content = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.Float, default=0.0, index=True)
@@ -77,29 +77,22 @@ class Chat(db.Model):
     user2_id = db.Column(db.Integer, nullable=False, index=True)
     hidden_by_user1 = db.Column(db.Boolean, default=False)
     hidden_by_user2 = db.Column(db.Boolean, default=False)
-    is_pinned_user1 = db.Column(db.Boolean, default=False)
-    is_pinned_user2 = db.Column(db.Boolean, default=False)
     updated_at = db.Column(db.Float, default=0.0, index=True)
 
-class Group(db.Model):
-    __tablename__ = 'group'
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(100), nullable=False)
-    creator_id = db.Column(db.Integer, nullable=False)
-    created_at = db.Column(db.Float, default=0.0)
-    is_pinned = db.Column(db.Boolean, default=False)
-    hidden = db.Column(db.Boolean, default=False)
-
-class GroupMember(db.Model):
-    __tablename__ = 'group_member'
-    id = db.Column(db.Integer, primary_key=True)
-    group_id = db.Column(db.Integer, nullable=False, index=True)
-    user_id = db.Column(db.Integer, nullable=False, index=True)
-
+# ===================== DB INIT & MIGRATIONS =====================
 with app.app_context():
     try:
         db.create_all()
+        insp = inspect(db.engine)
+        if 'message' in insp.get_table_names():
+            cols = [c['name'] for c in insp.get_columns('message')]
+            if 'deleted_by_sender' not in cols:
+                db.session.execute(text('ALTER TABLE message ADD COLUMN deleted_by_sender BOOLEAN DEFAULT FALSE'))
+            if 'deleted_by_receiver' not in cols:
+                db.session.execute(text('ALTER TABLE message ADD COLUMN deleted_by_receiver BOOLEAN DEFAULT FALSE'))
+        db.session.commit()
     except Exception as e:
+        db.session.rollback()
         print(f"DB Init Error: {e}")
 
 # ===================== SECURITY =====================
@@ -115,10 +108,8 @@ def _ensure_csrf() -> Optional[Response]:
 
 @app.before_request
 def _csrf_protect() -> Optional[Response]:
-    if request.method in ('GET', 'HEAD', 'OPTIONS'):
-        return None
-    if request.path == '/':
-        return None
+    if request.method in ('GET', 'HEAD', 'OPTIONS'): return None
+    if request.path == '/': return None
     token = session.get('csrf_token', '')
     sent = request.headers.get('X-CSRFToken', '')
     if not token or not sent or not hmac.compare_digest(token, sent):
@@ -131,50 +122,39 @@ def serialize_msg(m: Message) -> Dict[str, Any]:
     return {c.name: getattr(m, c.name) for c in m.__table__.columns}
 
 def get_chat(u1: int, u2: int) -> Optional[Chat]:
-    # Гарантируем строгий порядок ID для предотвращения дублирования чатов
+    # Гарантируем строгий порядок ID для предотвращения дублирования
     id1, id2 = min(u1, u2), max(u1, u2)
     return Chat.query.filter_by(user1_id=id1, user2_id=id2).first()
 
 # ===================== CONVERSATIONS BUILDER =====================
 def _build_convs(me: User) -> List[Dict[str, Any]]:
-    """
-    Собирает список чатов. Приоритет: Закрепленные -> Непрочитанные -> По времени последнего сообщения.
-    """
     try:
-        if not me:
-            return []
+        if not me: return []
         
         convs: List[Dict[str, Any]] = []
         
-        # 1. Личные чаты
-        # Получаем всех, с кем была переписка
-        sent_uids = {r[0] for r in db.session.query(Message.receiver_id).filter_by(sender_id=me.id).all() if r[0]}
-        recv_uids = {r[0] for r in db.session.query(Message.sender_id).filter_by(receiver_id=me.id).all()}
+        # Получаем ID всех, с кем была переписка (в обе стороны)
+        sent_uids: Set[int] = {r[0] for r in db.session.query(Message.receiver_id).filter_by(sender_id=me.id).all() if r[0]}
+        recv_uids: Set[int] = {r[0] for r in db.session.query(Message.sender_id).filter_by(receiver_id=me.id).all()}
         
-        # Получаем все чаты из таблицы Chat, где я участник
+        # Получаем все чаты из таблицы
         chats = Chat.query.filter(or_(Chat.user1_id == me.id, Chat.user2_id == me.id)).all()
         chat_map: Dict[int, Chat] = {(c.user2_id if c.user1_id == me.id else c.user1_id): c for c in chats}
         
         all_uids = sent_uids | recv_uids | set(chat_map.keys())
         
         for uid in all_uids:
-            if uid == me.id:
-                continue
+            if uid == me.id: continue
                 
             c = chat_map.get(uid)
-            # Если чат скрыт мной (удален), пропускаем
+            # Если чат скрыт мной (удален), пропускаем. 
             if c:
                 if c.user1_id == me.id and c.hidden_by_user1: continue
                 if c.user2_id == me.id and c.hidden_by_user2: continue
                 
             u = db.session.get(User, uid)
-            if not u:
-                continue
-                
-            is_pin = False
-            if c:
-                is_pin = c.is_pinned_user1 if c.user1_id == me.id else c.is_pinned_user2
-                
+            if not u: continue
+            
             unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0, deleted_by_receiver=False).count()
             
             # Если нет записи в Chat, берем время из последнего сообщения
@@ -188,29 +168,13 @@ def _build_convs(me: User) -> List[Dict[str, Any]]:
             updated_at = c.updated_at if c else (last_msg.created_at if last_msg else 0)
             
             convs.append({
-                'type': 'user', 'id': u.id, 'title': u.name, 
+                'type': 'user', 'id': u.id, 'title': u.name or u.username, 
                 'avatar': u.avatar, 'online': is_online(u), 
-                'unread': unread, 'is_pin': is_pin, 'updated_at': updated_at
+                'unread': unread, 'updated_at': updated_at
             })
 
-        # 2. Группы
-        my_groups = GroupMember.query.filter_by(user_id=me.id).all()
-        for gm in my_groups:
-            g = db.session.get(Group, gm.group_id)
-            if not g or g.hidden: continue
-            
-            # Считаем непрочитанные (упрощенно: считаем все сообщения в группе)
-            unread = Message.query.filter_by(group_id=g.id, read_at=0).count()
-            last_msg = Message.query.filter_by(group_id=g.id).order_by(Message.created_at.desc()).first()
-            
-            convs.append({
-                'type': 'group', 'id': g.id, 'title': g.name, 
-                'avatar': '', 'online': True, 'unread': unread, 
-                'is_pin': g.is_pinned, 'updated_at': last_msg.created_at if last_msg else g.created_at
-            })
-
-        # СОРТИРОВКА: Закрепы -> Непрочитанные -> Время последнего сообщения
-        convs.sort(key=lambda x: (not x['is_pin'], -x['unread'], -x['updated_at']))
+        # Сортировка: сначала непрочитанные, потом по времени последнего сообщения
+        convs.sort(key=lambda x: (-x['unread'], -x['updated_at']))
         return convs
     except Exception as e:
         print(f"Conv Error: {e}")
@@ -267,12 +231,10 @@ def chat() -> Union[str, Response]:
         db.session.rollback()
     
     oid = request.args.get('u', type=int)
-    gid = request.args.get('g', type=int)
-    
     other = db.session.get(User, oid) if oid else None
-    group = db.session.get(Group, gid) if gid else None
-    mode = 'personal' if other else ('group' if group else None)
+    mode = 'personal' if other else None
     
+    # При открытии чата, снимаем скрытие и обновляем время
     if other:
         c = get_chat(me.id, other.id)
         if not c:
@@ -280,44 +242,45 @@ def chat() -> Union[str, Response]:
             c = Chat(user1_id=id1, user2_id=id2, updated_at=time.time())
             db.session.add(c)
         else:
-            # При открытии чата, снимаем скрытие
             if c.user1_id == me.id: c.hidden_by_user1 = False
             else: c.hidden_by_user2 = False
+            c.updated_at = time.time()
         db.session.commit()
             
-    return render_template('chat.html', me=me, other=other, group=group, mode=mode, conversations=_build_convs(me), now=time.time())
+    return render_template('chat.html', me=me, other=other, mode=mode, conversations=_build_convs(me), now=time.time())
 
 @app.route('/send', methods=['POST'])
 def send() -> Response:
     data = request.json or {}
     oid = data.get('oid')
-    gid = data.get('gid')
     
-    if not oid and not gid:
+    if not oid:
         return jsonify({'ok': False, 'error': 'Missing receiver'}), 400
         
     try:
+        receiver_id = int(oid)
         msg = Message(
             sender_id=session['uid'], 
+            receiver_id=receiver_id,
             msg_type=data.get('type', 'text'), 
             content=str(data.get('content', '')), 
             created_at=time.time()
         )
         
-        if gid:
-            msg.group_id = int(gid)
+        # КРИТИЧЕСКИЙ ФИКС: Обновляем Chat и снимаем скрытие у ОБОИХ
+        c = get_chat(session['uid'], receiver_id)
+        if not c:
+            id1, id2 = min(session['uid'], receiver_id), max(session['uid'], receiver_id)
+            c = Chat(user1_id=id1, user2_id=id2, updated_at=time.time())
+            db.session.add(c)
         else:
-            msg.receiver_id = int(oid)
-            # КРИТИЧЕСКИЙ ФИКС: Обновляем Chat и снимаем скрытие у получателя
-            c = get_chat(session['uid'], msg.receiver_id)
-            if not c:
-                id1, id2 = min(session['uid'], msg.receiver_id), max(session['uid'], msg.receiver_id)
-                c = Chat(user1_id=id1, user2_id=id2, updated_at=time.time())
-                db.session.add(c)
-            else:
-                c.updated_at = time.time()
-                if c.user1_id == msg.receiver_id: c.hidden_by_user1 = False
-                else: c.hidden_by_user2 = False
+            c.updated_at = time.time()
+            # Если собеседник удалил чат, новое сообщение снова его покажет
+            if c.user1_id == receiver_id: c.hidden_by_user1 = False
+            else: c.hidden_by_user2 = False
+            # Мы отправили, значит у нас он точно виден
+            if c.user1_id == session['uid']: c.hidden_by_user1 = False
+            else: c.hidden_by_user2 = False
                 
         db.session.add(msg)
         db.session.commit()
@@ -326,41 +289,27 @@ def send() -> Response:
         db.session.rollback()
         return jsonify({'ok': False, 'error': str(e)}), 500
 
-@app.route('/poll')
-def poll() -> Response:
+@app.route('/poll/<int:oid>')
+def poll(oid: int) -> Response:
     uid = session['uid']
-    oid = request.args.get('oid', type=int)
-    gid = request.args.get('gid', type=int)
-    
     try:
         me = db.session.get(User, uid)
         if me:
             me.last_seen = time.time()
             db.session.commit()
             
-        if gid:
-            # Отмечаем прочитанными сообщения в группе
-            Message.query.filter_by(group_id=gid, read_at=0).update({'read_at': time.time()})
-            db.session.commit()
-            msgs = Message.query.filter_by(group_id=gid, deleted_by_receiver=False).order_by(Message.id.asc()).all()
-        else:
-            Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0).update({'read_at': time.time()})
-            db.session.commit()
-            msgs = Message.query.filter(
-                or_(
-                    and_(Message.sender_id == uid, Message.receiver_id == oid, Message.deleted_by_sender == False),
-                    and_(Message.sender_id == oid, Message.receiver_id == uid, Message.deleted_by_receiver == False)
-                )
-            ).order_by(Message.id.asc()).all()
-            
-        result = []
-        for m in msgs:
-            d = serialize_msg(m)
-            sender = db.session.get(User, m.sender_id)
-            d['sender_name'] = sender.name if sender else "Unknown"
-            result.append(d)
-            
-        return jsonify({'ok': True, 'messages': result})
+        # Отмечаем прочитанными сообщения от этого пользователя
+        Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0, deleted_by_receiver=False).update({'read_at': time.time()})
+        db.session.commit()
+        
+        msgs = Message.query.filter(
+            or_(
+                and_(Message.sender_id == uid, Message.receiver_id == oid, Message.deleted_by_sender == False),
+                and_(Message.sender_id == oid, Message.receiver_id == uid, Message.deleted_by_receiver == False)
+            )
+        ).order_by(Message.id.asc()).all()
+        
+        return jsonify({'ok': True, 'messages': [serialize_msg(m) for m in msgs]})
     except Exception as e:
         db.session.rollback()
         return jsonify({'ok': False, 'error': str(e)}), 500
@@ -375,66 +324,14 @@ def api_convs() -> Response:
 def delete_chat() -> Response:
     data = request.json or {}
     oid = data.get('oid')
-    gid = data.get('gid')
     try:
-        if gid:
-            g = db.session.get(Group, int(gid))
-            if g: 
-                g.hidden = True
-                db.session.commit()
-        elif oid:
+        if oid:
             c = get_chat(session['uid'], int(oid))
             if c:
                 if c.user1_id == session['uid']: c.hidden_by_user1 = True
                 else: c.hidden_by_user2 = True
                 db.session.commit()
         return jsonify({'ok': True})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'ok': False, 'error': str(e)}), 500
-
-@app.route('/api/pin_chat', methods=['POST'])
-def pin_chat() -> Response:
-    data = request.json or {}
-    ctype = data.get('type')
-    cid = int(data.get('id', 0))
-    state = bool(data.get('state'))
-    uid = session['uid']
-
-    try:
-        if ctype == 'user':
-            c = get_chat(uid, cid)
-            if c:
-                if c.user1_id == uid: c.is_pinned_user1 = state
-                else: c.is_pinned_user2 = state
-                db.session.commit()
-        elif ctype == 'group':
-            g = db.session.get(Group, cid)
-            if g: 
-                g.is_pinned = state
-                db.session.commit()
-        return jsonify({'ok': True})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'ok': False, 'error': str(e)}), 500
-
-@app.route('/api/create_group', methods=['POST'])
-def create_group() -> Response:
-    data = request.json or {}
-    name = data.get('name')
-    members = data.get('members', [])
-    if not name: return jsonify({'ok': False, 'error': 'Name required'}), 400
-    
-    try:
-        g = Group(name=name, creator_id=session['uid'], created_at=time.time())
-        db.session.add(g)
-        db.session.flush()
-        
-        db.session.add(GroupMember(group_id=g.id, user_id=session['uid']))
-        for m in members:
-            db.session.add(GroupMember(group_id=g.id, user_id=int(m)))
-        db.session.commit()
-        return jsonify({'ok': True, 'group_id': g.id})
     except Exception as e:
         db.session.rollback()
         return jsonify({'ok': False, 'error': str(e)}), 500
@@ -465,16 +362,8 @@ def search_users() -> Response:
     q = (request.args.get('q') or '').strip()
     if not q: return jsonify({'ok': True, 'users': []})
     try:
-        users = User.query.filter(or_(User.username.ilike(f'%{q}%'), User.name.ilike(f'%{q}%'))).limit(20).all()
+        users = User.query.filter(or_(User.username.ilike(f'%{q}%'), User.name.ilike(f'%{q}%'))).limit(10).all()
         return jsonify({'ok': True, 'users': [{'id': u.id, 'username': u.username, 'name': u.name, 'avatar': u.avatar, 'online': is_online(u)} for u in users if u.id != session['uid']]})
-    except Exception:
-        return jsonify({'ok': True, 'users': []})
-
-@app.route('/api/all_users')
-def all_users() -> Response:
-    try:
-        users = User.query.filter(User.id != session['uid']).all()
-        return jsonify({'ok': True, 'users': [{'id': u.id, 'name': u.name, 'username': u.username} for u in users]})
     except Exception:
         return jsonify({'ok': True, 'users': []})
 
