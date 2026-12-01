@@ -9,459 +9,95 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0e1621;
-    --sidebar: #17212b;
-    --border: #242f3d;
-    --text: #ffffff;
-    --muted: #7f91a4;
-    --accent: #3b82f6;
-    --my-msg: #2b5278;
-    --other-msg: #182533;
-    --hover: #202b36;
-    --danger: #ef4444;
-    --ok: #10b981;
+    --bg: #0e1621; --sidebar: #17212b; --border: #242f3d; --text: #ffffff;
+    --muted: #7f91a4; --accent: #3b82f6; --my-msg: #2b5278; --other-msg: #182533;
+    --hover: #202b36; --danger: #ef4444; --ok: #10b981;
   }
-
   html.light {
-    --bg: #f4f6f8;
-    --sidebar: #ffffff;
-    --border: #e5e7eb;
-    --text: #111827;
-    --muted: #6b7280;
-    --accent: #2563eb;
-    --my-msg: #dbeafe;
-    --other-msg: #f3f4f6;
-    --hover: #eef2f7;
+    --bg: #f4f6f8; --sidebar: #ffffff; --border: #e5e7eb; --text: #111827;
+    --muted: #6b7280; --accent: #2563eb; --my-msg: #dbeafe; --other-msg: #f3f4f6; --hover: #eef2f7;
   }
-
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-family: 'Inter', sans-serif;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  body {
-    background: var(--bg);
-    color: var(--text);
-    height: 100dvh;
-    display: flex;
-    overflow: hidden;
-  }
-
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; overflow: hidden; }
   ::-webkit-scrollbar { width: 6px; }
   ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 
-  .sidebar {
-    width: 360px;
-    background: var(--sidebar);
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    z-index: 20;
-  }
+  .sidebar { width: 360px; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; z-index: 20; }
+  .side-head { padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+  .logo { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; flex: 1; }
+  .icon-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 20px; padding: 8px; border-radius: 50%; transition: 0.2s; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .icon-btn:hover { background: var(--hover); color: var(--text); }
 
-  .side-head {
-    padding: 14px 16px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .logo {
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.5px;
-    flex: 1;
-  }
-
-  .icon-btn {
-    background: none;
-    border: none;
-    color: var(--muted);
-    cursor: pointer;
-    font-size: 20px;
-    padding: 8px;
-    border-radius: 50%;
-    transition: 0.2s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-  }
-
-  .icon-btn:hover {
-    background: var(--hover);
-    color: var(--text);
-  }
-
-  .menu-panel {
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.25s ease;
-    padding: 0 10px;
-  }
-
-  .menu-panel.show {
-    max-height: 420px;
-    padding-bottom: 8px;
-  }
-
-  .menu-item {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 11px 12px;
-    border: none;
-    background: transparent;
-    color: var(--text);
-    border-radius: 10px;
-    cursor: pointer;
-    text-decoration: none;
-    font-size: 14px;
-    text-align: left;
-  }
-
+  .menu-panel { max-height: 0; overflow: hidden; transition: max-height 0.25s ease; padding: 0 10px; }
+  .menu-panel.show { max-height: 420px; padding-bottom: 8px; }
+  .menu-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: none; background: transparent; color: var(--text); border-radius: 10px; cursor: pointer; text-decoration: none; font-size: 14px; text-align: left; }
   .menu-item:hover { background: var(--hover); }
   .menu-item span:first-of-type { flex: 1; }
   .menu-item .state { color: var(--muted); font-size: 12px; }
 
   .search-box { padding: 8px 14px 10px; }
+  .search-box input { width: 100%; padding: 12px 16px; border-radius: 10px; border: none; background: var(--hover); color: var(--text); outline: none; font-size: 14px; }
+  .chat-list { flex: 1; overflow-y: auto; padding: 8px; }
 
-  .search-box input {
-    width: 100%;
-    padding: 12px 16px;
-    border-radius: 10px;
-    border: none;
-    background: var(--hover);
-    color: var(--text);
-    outline: none;
-    font-size: 14px;
-  }
-
-  .chat-list {
-    flex: 1;
-    overflow-y: auto;
-    padding: 8px;
-  }
-
-  .chat-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    text-decoration: none;
-    color: var(--text);
-    cursor: pointer;
-    transition: 0.1s;
-    margin-bottom: 2px;
-  }
-
+  .chat-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: var(--text); cursor: pointer; transition: 0.1s; margin-bottom: 2px; }
   .chat-item:hover { background: var(--hover); }
   .chat-item.active { background: var(--accent); color: #fff; }
   .chat-item.active .chat-sub { color: rgba(255,255,255,0.8); }
 
-  .avatar {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    background: #2b5278;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 600;
-    font-size: 20px;
-    flex-shrink: 0;
-    position: relative;
-  }
-
-  .avatar.online::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 12px;
-    height: 12px;
-    background: var(--ok);
-    border: 2px solid var(--sidebar);
-    border-radius: 50%;
-  }
+  .avatar { width: 50px; height: 50px; border-radius: 50%; background: #2b5278; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 20px; flex-shrink: 0; position: relative; }
+  .avatar.online::after { content: ''; position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; background: var(--ok); border: 2px solid var(--sidebar); border-radius: 50%; }
 
   .chat-info { flex: 1; min-width: 0; }
-  .chat-name {
-    font-weight: 600;
-    font-size: 15px;
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 4px;
-  }
+  .chat-name { font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .chat-sub { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .chat-sub {
-    font-size: 14px;
-    color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    background: var(--bg);
-    min-width: 0;
-  }
-
-  .chat-head {
-    padding: 12px 18px;
-    background: var(--sidebar);
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-shrink: 0;
-  }
-
+  .main { flex: 1; display: flex; flex-direction: column; background: var(--bg); min-width: 0; }
+  .chat-head { padding: 12px 18px; background: var(--sidebar); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
   .chat-head .avatar { width: 42px; height: 42px; font-size: 18px; }
-
   .status-line { font-size: 13px; color: var(--accent); margin-top: 2px; }
   .status-line.online { color: var(--ok); }
 
-  .messages {
-    flex: 1;
-    overflow-y: auto;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    scroll-behavior: smooth;
-  }
+  .messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
+  .messages-inner { max-width: 800px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 8px; }
 
-  .messages-inner {
-    max-width: 800px;
-    margin: 0 auto;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .msg-row {
-    display: flex;
-    flex-direction: column;
-    max-width: 72%;
-    animation: fadeIn 0.15s ease-out;
-  }
-
+  .msg-row { display: flex; flex-direction: column; max-width: 72%; animation: fadeIn 0.15s ease-out; }
   .msg-row.mine { align-self: flex-end; align-items: flex-end; }
   .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(5px); }
-    to { opacity: 1; transform: none; }
-  }
-
-  .bubble {
-    padding: 10px 14px;
-    border-radius: 16px;
-    line-height: 1.4;
-    position: relative;
-    word-break: break-word;
-    font-size: 15px;
-  }
-
+  .bubble { padding: 10px 14px; border-radius: 16px; line-height: 1.4; position: relative; word-break: break-word; font-size: 15px; }
   .mine .bubble { background: var(--my-msg); color: var(--text); border-bottom-right-radius: 4px; }
   .theirs .bubble { background: var(--other-msg); color: var(--text); border-bottom-left-radius: 4px; }
-
   .bubble img { max-width: 100%; border-radius: 12px; display: block; }
   .bubble audio { max-width: 240px; }
   .bubble a { color: var(--accent); }
 
-  .msg-foot {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-    font-size: 11px;
-    margin-top: 4px;
-    opacity: 0.7;
-  }
-
+  .msg-foot { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 11px; margin-top: 4px; opacity: 0.7; }
   .msg-foot .read { color: var(--ok); letter-spacing: -2px; }
 
-  .composer {
-    padding: 12px 16px;
-    background: var(--sidebar);
-    border-top: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+  .composer { padding: 12px 16px; background: var(--sidebar); border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .composer-inner { max-width: 800px; margin: 0 auto; width: 100%; display: flex; align-items: center; gap: 8px; background: var(--hover); border-radius: 22px; padding: 5px 10px; }
+  .composer textarea { flex: 1; background: transparent; border: none; color: var(--text); outline: none; font-size: 15px; resize: none; max-height: 100px; padding: 8px 0; font-family: inherit; }
+  .send-btn { background: var(--accent); color: #fff; border: none; border-radius: 50%; width: 38px; height: 38px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
 
-  .composer-inner {
-    max-width: 800px;
-    margin: 0 auto;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--hover);
-    border-radius: 22px;
-    padding: 5px 10px;
-  }
-
-  .composer textarea {
-    flex: 1;
-    background: transparent;
-    border: none;
-    color: var(--text);
-    outline: none;
-    font-size: 15px;
-    resize: none;
-    max-height: 100px;
-    padding: 8px 0;
-    font-family: inherit;
-  }
-
-  .send-btn {
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    border-radius: 50%;
-    width: 38px;
-    height: 38px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 16px;
-    flex-shrink: 0;
-  }
-
-  .modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.7);
-    backdrop-filter: blur(2px);
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    padding: 20px;
-  }
-
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(2px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
   .modal.show { display: flex; }
-
-  .modal-card {
-    background: var(--sidebar);
-    border: 1px solid var(--border);
-    width: 100%;
-    max-width: 430px;
-    border-radius: 20px;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    max-height: 85dvh;
-    overflow-y: auto;
-  }
-
+  .modal-card { background: var(--sidebar); border: 1px solid var(--border); width: 100%; max-width: 430px; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px; max-height: 85dvh; overflow-y: auto; }
   .modal-card h3 { font-size: 18px; text-align: center; }
-
-  .modal-card input {
-    width: 100%;
-    padding: 12px;
-    border-radius: 10px;
-    border: none;
-    background: var(--bg);
-    color: var(--text);
-    outline: none;
-  }
-
-  .btn {
-    padding: 12px;
-    border-radius: 10px;
-    font-weight: 600;
-    cursor: pointer;
-    border: none;
-    text-align: center;
-    text-decoration: none;
-    font-size: 15px;
-  }
-
+  .modal-card input { width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--bg); color: var(--text); outline: none; }
+  .btn { padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; border: none; text-align: center; text-decoration: none; font-size: 15px; }
   .btn-p { background: var(--accent); color: #fff; }
   .btn-s { background: var(--hover); color: var(--text); }
 
-  .list-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px;
-    border-radius: 10px;
-    cursor: pointer;
-    text-decoration: none;
-    color: var(--text);
-  }
-
+  .list-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; cursor: pointer; text-decoration: none; color: var(--text); }
   .list-item:hover { background: var(--hover); }
 
-  .call-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: #000;
-    z-index: 2000;
-    overflow: hidden;
-  }
-
+  .call-overlay { display: none; position: fixed; inset: 0; background: #000; z-index: 2000; overflow: hidden; }
   .call-overlay.show { display: block; }
-
-  #remoteVideo {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    background: #000;
-  }
-
-  #localVideo {
-    position: absolute;
-    right: 16px;
-    top: 16px;
-    width: 110px;
-    height: 150px;
-    object-fit: cover;
-    border-radius: 14px;
-    border: 1px solid rgba(255,255,255,0.2);
-    background: #111;
-  }
-
-  .call-actions {
-    position: absolute;
-    bottom: 30px;
-    left: 0;
-    right: 0;
-    display: flex;
-    justify-content: center;
-    gap: 20px;
-  }
-
-  .call-actions button {
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    border: none;
-    background: rgba(255,255,255,0.15);
-    color: #fff;
-    font-size: 24px;
-    cursor: pointer;
-  }
-
+  #remoteVideo { width: 100%; height: 100%; object-fit: cover; background: #000; }
+  #localVideo { position: absolute; right: 16px; top: 16px; width: 110px; height: 150px; object-fit: cover; border-radius: 14px; border: 1px solid rgba(255,255,255,0.2); background: #111; }
+  .call-actions { position: absolute; bottom: 30px; left: 0; right: 0; display: flex; justify-content: center; gap: 20px; }
+  .call-actions button { width: 58px; height: 58px; border-radius: 50%; border: none; background: rgba(255,255,255,0.15); color: #fff; font-size: 24px; cursor: pointer; }
   .call-actions button.danger { background: var(--danger); }
 
   #unStatus { font-size: 13px; min-height: 18px; }
@@ -517,7 +153,7 @@
     {% for c in conversations %}
     <a href="/chat?{{ 'g=' if c.type == 'group' else 'u=' }}{{ c.id }}"
        class="chat-item {{ 'active' if (mode == 'group' and group and group.id == c.id) or (mode in ['personal','saved'] and other and other.id == c.id) else '' }}">
-      <div class="avatar {{ 'online' if c.online else '' }}">{{ c.title[0]|upper if c.title else '?' }}</div>
+      <div class="avatar {{ 'online' if c.online else '' }}">{{ (c.title or '?')[0]|upper }}</div>
       <div class="chat-info">
         <div class="chat-name">
           <span>{{ c.title }}</span>
@@ -534,21 +170,21 @@
 
 <div class="main" id="mainPanel">
   {% if mode %}
-  {% set title = 'Избранное' if mode == 'saved' else (other.name if mode == 'personal' and other else group.title) %}
+  {% set title = 'Избранное' if mode == 'saved' else ((other.name if other else 'Пользователь') if mode == 'personal' else (group.title if group else 'Чат')) %}
   <div class="chat-head">
     <a href="/chat" class="icon-btn">←</a>
-    <div class="avatar {{ 'online' if mode == 'personal' and other and other.last_seen > now - 30 else '' }}">
+    <div class="avatar {{ 'online' if mode == 'personal' and other and (other.last_seen or 0) > now - 30 else '' }}">
       {{ (title or '?')[0]|upper }}
     </div>
     <div style="flex:1; min-width:0;">
       <div style="font-weight:600; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ title }}</div>
-      <div class="status-line {{ 'online' if mode == 'personal' and other and other.last_seen > now - 30 else '' }}" id="typingStatus">
+      <div class="status-line {{ 'online' if mode == 'personal' and other and (other.last_seen or 0) > now - 30 else '' }}" id="typingStatus">
         {% if mode == 'saved' %}
           Заметки
         {% elif mode == 'group' %}
           {{ 'Канал' if group and group.is_channel else 'Групповой чат' }}
         {% else %}
-          {{ 'в сети' if other and other.last_seen > now - 30 else 'не в сети' }}
+          {{ 'в сети' if other and (other.last_seen or 0) > now - 30 else 'не в сети' }}
         {% endif %}
       </div>
     </div>
@@ -582,24 +218,22 @@
   {% endif %}
 </div>
 
-<!-- Профиль -->
 <div class="modal" id="profileModal">
   <div class="modal-card">
     <h3>Мой профиль</h3>
     <div style="text-align:center; color:var(--muted); font-size:14px;">
-      Текущий логин: <b>@{{ me.username }}</b>
+      Текущий логин: <b>@{{ me.username or 'user' }}</b>
     </div>
-    <input type="text" id="profUsername" value="{{ me.username }}" placeholder="Новый @username" oninput="checkUsername(this.value)">
+    <input type="text" id="profUsername" value="{{ me.username or '' }}" placeholder="Новый @username" oninput="checkUsername(this.value)">
     <div id="unStatus"></div>
-    <input type="text" id="profName" value="{{ me.name }}" placeholder="Имя">
-    <input type="text" id="profBio" value="{{ me.bio }}" placeholder="О себе">
+    <input type="text" id="profName" value="{{ me.name or '' }}" placeholder="Имя">
+    <input type="text" id="profBio" value="{{ me.bio or '' }}" placeholder="О себе">
     <button class="btn btn-p" onclick="saveProfile()">Сохранить</button>
     <a href="/logout" class="btn btn-s">Выйти</a>
     <button class="btn btn-s" onclick="closeModal('profileModal')">Закрыть</button>
   </div>
 </div>
 
-<!-- Контакты -->
 <div class="modal" id="contactsModal">
   <div class="modal-card">
     <h3>Контакты</h3>
@@ -608,7 +242,6 @@
   </div>
 </div>
 
-<!-- Звонки -->
 <div class="modal" id="callsModal">
   <div class="modal-card">
     <h3>Звонки</h3>
@@ -617,7 +250,6 @@
   </div>
 </div>
 
-<!-- Создать группу/канал -->
 <div class="modal" id="createModal">
   <div class="modal-card">
     <h3 id="createTitle">Создать группу</h3>
@@ -628,7 +260,6 @@
   </div>
 </div>
 
-<!-- Звонок -->
 <div class="call-overlay" id="callOverlay">
   <video id="remoteVideo" autoplay playsinline></video>
   <video id="localVideo" autoplay playsinline muted></video>
@@ -648,7 +279,6 @@
   const messagesInner = document.getElementById('messagesInner');
   const renderedMsgs = new Set();
 
-  // ===== Тема =====
   if (localStorage.getItem('theme') === 'light') {
     document.documentElement.classList.add('light');
     document.getElementById('themeState').textContent = 'выкл';
@@ -661,40 +291,22 @@
     document.getElementById('themeState').textContent = light ? 'выкл' : 'вкл';
   }
 
-  function toggleMenu() {
-    document.getElementById('menuPanel').classList.toggle('show');
-  }
+  function toggleMenu() { document.getElementById('menuPanel').classList.toggle('show'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-  function closeModal(id) {
-    document.getElementById(id).classList.remove('show');
-  }
-
-  function esc(s) {
-    return String(s ?? '').replace(/[&<>"']/g, c => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-  }
-
-  // ===== SSE =====
   const es = new EventSource('/stream');
 
   es.addEventListener('new_message', e => {
     const m = JSON.parse(e.data);
-
-    if (
-      (MODE === 'personal' && (m.sender_id === CHAT_ID || m.receiver_id === CHAT_ID)) ||
-      (MODE === 'saved' && m.sender_id === ME_ID && m.receiver_id === ME_ID) ||
-      (MODE === 'group' && m.receiver_id === -CHAT_ID)
-    ) {
+    if ((MODE === 'personal' && (m.sender_id === CHAT_ID || m.receiver_id === CHAT_ID)) ||
+        (MODE === 'saved' && m.sender_id === ME_ID && m.receiver_id === ME_ID) ||
+        (MODE === 'group' && m.receiver_id === -CHAT_ID)) {
       appendMsg(m);
-      if (!document.hidden && m.sender_id !== ME_ID && MODE !== 'group') {
-        fetch('/poll/' + m.sender_id).catch(() => {});
-      }
+      if (!document.hidden && m.sender_id !== ME_ID && MODE !== 'group') fetch('/poll/' + m.sender_id).catch(() => {});
     } else {
       fetchConversations();
-      if (document.hidden && m.sender_id !== ME_ID && Notification.permission === 'granted') {
-        new Notification(m.sender_name || 'Ramplez', { body: m.content });
-      }
+      if (document.hidden && m.sender_id !== ME_ID && Notification.permission === 'granted') new Notification(m.sender_name || 'Ramplez', { body: m.content });
     }
   });
 
@@ -702,38 +314,23 @@
     const d = JSON.parse(e.data);
     if (MODE === 'personal' && CHAT_ID && d.from === CHAT_ID) {
       const el = document.getElementById('typingStatus');
-      if (el) {
-        el.textContent = 'печатает...';
-        el.classList.remove('online');
-        setTimeout(pollHistory, 3500);
-      }
+      if (el) { el.textContent = 'печатает...'; el.classList.remove('online'); setTimeout(pollHistory, 3500); }
     }
   });
 
-  es.addEventListener('call_signal', e => {
-    handleSignal(JSON.parse(e.data));
-  });
+  es.addEventListener('call_signal', e => { handleSignal(JSON.parse(e.data)); });
 
-  // ===== Сообщения =====
   let lastDate = null;
-
   function contentHtml(m) {
-    if (m.msg_type === 'image') {
-      return `<img src="${esc(m.content)}" alt="image">`;
-    }
-    if (m.msg_type === 'audio') {
-      return `<audio controls src="${esc(m.content)}"></audio>`;
-    }
-    if (m.msg_type === 'file') {
-      return `<a href="${esc(m.content)}" target="_blank" rel="noopener">📎 ${esc(m.file_name || 'файл')}</a>`;
-    }
+    if (m.msg_type === 'image') return `<img src="${esc(m.content)}" alt="image">`;
+    if (m.msg_type === 'audio') return `<audio controls src="${esc(m.content)}"></audio>`;
+    if (m.msg_type === 'file') return `<a href="${esc(m.content)}" target="_blank" rel="noopener">📎 ${esc(m.file_name || 'файл')}</a>`;
     return esc(m.content).replace(/\n/g, '<br>');
   }
 
   function appendMsg(m) {
     if (renderedMsgs.has(m.id)) return;
     renderedMsgs.add(m.id);
-
     const dStr = m.created_at > 0 ? new Date(m.created_at * 1000).toDateString() : null;
     if (dStr && dStr !== lastDate) {
       const sep = document.createElement('div');
@@ -742,26 +339,17 @@
       messagesInner.appendChild(sep);
       lastDate = dStr;
     }
-
     const isMine = m.sender_id === ME_ID;
     const row = document.createElement('div');
     row.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
     row.id = 'msg-' + m.id;
-
-    const readStatus = isMine
-      ? (m.read_at > 0 ? '<span class="read">✓✓</span>' : '<span>✓</span>')
-      : '';
-
+    const readStatus = isMine ? (m.read_at > 0 ? '<span class="read">✓✓</span>' : '<span>✓</span>') : '';
     row.innerHTML = `
       <div class="bubble">
         ${contentHtml(m)}
-        <div class="msg-foot">
-          <span>${esc(m.timestamp || '')}</span>
-          ${readStatus}
-        </div>
+        <div class="msg-foot"><span>${esc(m.timestamp || '')}</span> ${readStatus}</div>
       </div>
     `;
-
     const isAtBottom = messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 120;
     messagesInner.appendChild(row);
     if (isAtBottom) messagesBox.scrollTop = messagesBox.scrollHeight;
@@ -770,35 +358,16 @@
   async function sendMessage(e) {
     if (e) e.preventDefault();
     if (!CHAT_ID) return;
-
     const input = document.getElementById('msgInput');
     const text = input.value.trim();
     if (!text) return;
-
     const tempId = 'tmp_' + Date.now();
-    appendMsg({
-      id: tempId,
-      sender_id: ME_ID,
-      msg_type: 'text',
-      content: text,
-      timestamp: new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }),
-      created_at: Date.now() / 1000,
-      read_at: 0
-    });
-
-    input.value = '';
-    input.style.height = 'auto';
-
+    appendMsg({ id: tempId, sender_id: ME_ID, msg_type: 'text', content: text, timestamp: new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }), created_at: Date.now() / 1000, read_at: 0 });
+    input.value = ''; input.style.height = 'auto';
     const payload = { content: text };
-    if (MODE === 'group') payload.gid = CHAT_ID;
-    else payload.oid = CHAT_ID;
-
+    if (MODE === 'group') payload.gid = CHAT_ID; else payload.oid = CHAT_ID;
     try {
-      const res = await fetch(MODE === 'group' ? '/send_group' : '/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      const res = await fetch(MODE === 'group' ? '/send_group' : '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await res.json();
       if (data.ok) {
         document.getElementById('msg-' + tempId)?.remove();
@@ -814,32 +383,18 @@
       const res = await fetch(MODE === 'group' ? '/poll_group/' + CHAT_ID : '/poll/' + CHAT_ID);
       const data = await res.json();
       if (data.ok) {
-        data.messages.forEach(m => {
-          if (!renderedMsgs.has(m.id)) appendMsg(m);
-        });
-
+        data.messages.forEach(m => { if (!renderedMsgs.has(m.id)) appendMsg(m); });
         const statusEl = document.getElementById('typingStatus');
         if (statusEl && MODE === 'personal') {
-          if (data.typing) {
-            statusEl.textContent = 'печатает...';
-            statusEl.classList.remove('online');
-          } else {
-            statusEl.textContent = data.other_online ? 'в сети' : 'не в сети';
-            statusEl.classList.toggle('online', !!data.other_online);
-          }
+          if (data.typing) { statusEl.textContent = 'печатает...'; statusEl.classList.remove('online'); }
+          else { statusEl.textContent = data.other_online ? 'в сети' : 'не в сети'; statusEl.classList.toggle('online', !!data.other_online); }
         }
       }
     } catch (e) {}
   }
 
-  if (CHAT_ID) {
-    pollHistory();
-    setInterval(() => {
-      if (!document.hidden) pollHistory();
-    }, 2000);
-  }
+  if (CHAT_ID) { pollHistory(); setInterval(() => { if (!document.hidden) pollHistory(); }, 2000); }
 
-  // ===== Список чатов =====
   function fetchConversations() {
     fetch('/api/conversations').then(r => r.json()).then(d => {
       if (!d.ok) return;
@@ -847,169 +402,101 @@
       const saved = `
         <a href="/chat?u=${ME_ID}" class="chat-item">
           <div class="avatar">📑</div>
-          <div class="chat-info">
-            <div class="chat-name"><span>Избранное</span></div>
-            <div class="chat-sub">Заметки</div>
-          </div>
+          <div class="chat-info"><div class="chat-name"><span>Избранное</span></div><div class="chat-sub">Заметки</div></div>
         </a>
       `;
       list.innerHTML = saved + d.conversations.map(c => `
         <a href="/chat?${c.type === 'group' ? 'g=' : 'u='}${c.id}" class="chat-item">
-          <div class="avatar ${c.online ? 'online' : ''}">${c.title ? esc(c.title[0].toUpperCase()) : '?'}</div>
+          <div class="avatar ${c.online ? 'online' : ''}">${esc((c.title || '?')[0].toUpperCase())}</div>
           <div class="chat-info">
             <div class="chat-name">
-              <span>${esc(c.title)}</span>
+              <span>${esc(c.title || 'Чат')}</span>
               ${c.unread > 0 ? `<span style="background:var(--danger);color:#fff;padding:2px 6px;border-radius:10px;font-size:11px;">${c.unread}</span>` : ''}
             </div>
-            <div class="chat-sub">${esc(c.sub)}</div>
+            <div class="chat-sub">${esc(c.sub || '')}</div>
           </div>
         </a>
       `).join('');
     }).catch(() => {});
   }
 
-  // ===== Поиск =====
   let searchTimer;
-
   async function searchUsers(q) {
     clearTimeout(searchTimer);
-    const resBox = document.getElementById('searchResults');
-    const listBox = document.getElementById('chatList');
-
-    if (!q.trim()) {
-      resBox.style.display = 'none';
-      listBox.style.display = 'block';
-      return;
-    }
-
+    const resBox = document.getElementById('searchResults'), listBox = document.getElementById('chatList');
+    if (!q.trim()) { resBox.style.display = 'none'; listBox.style.display = 'block'; return; }
     searchTimer = setTimeout(async () => {
-      listBox.style.display = 'none';
-      resBox.style.display = 'block';
-      resBox.innerHTML = 'Поиск...';
-
+      listBox.style.display = 'none'; resBox.style.display = 'block'; resBox.innerHTML = 'Поиск...';
       try {
         const r = await fetch('/api/search_users?q=' + encodeURIComponent(q));
         const d = await r.json();
-
         if (d.ok && d.users.length) {
           resBox.innerHTML = d.users.map(u => `
             <a href="/chat?u=${u.id}" class="list-item">
               <div class="avatar" style="width:40px;height:40px;font-size:16px;">${esc((u.name || '?')[0].toUpperCase())}</div>
-              <div>
-                <div style="font-weight:600;">${esc(u.name)}</div>
-                <div style="font-size:12px;color:var(--muted);">@${esc(u.username)}</div>
-              </div>
+              <div><div style="font-weight:600;">${esc(u.name || 'Пользователь')}</div><div style="font-size:12px;color:var(--muted);">@${esc(u.username)}</div></div>
             </a>
           `).join('');
-        } else {
-          resBox.innerHTML = '<div style="text-align:center;color:var(--muted);margin-top:10px;">Никого не найдено</div>';
-        }
+        } else resBox.innerHTML = '<div style="text-align:center;color:var(--muted);margin-top:10px;">Никого не найдено</div>';
       } catch (e) {}
     }, 300);
   }
 
-  // ===== Профиль =====
-  function openProfile() {
-    document.getElementById('profileModal').classList.add('show');
-  }
-
+  function openProfile() { document.getElementById('profileModal').classList.add('show'); }
   let unTimer;
-
   async function checkUsername(v) {
     clearTimeout(unTimer);
     const el = document.getElementById('unStatus');
-    el.textContent = 'Проверка...';
-    el.className = '';
-
+    el.textContent = 'Проверка...'; el.className = '';
     unTimer = setTimeout(async () => {
       try {
         const r = await fetch('/api/check_username?u=' + encodeURIComponent(v));
         const d = await r.json();
-        el.textContent = d.msg || '';
-        el.className = d.available ? 'good' : 'bad';
-      } catch (e) {
-        el.textContent = '';
-      }
+        el.textContent = d.msg || ''; el.className = d.available ? 'good' : 'bad';
+      } catch (e) { el.textContent = ''; }
     }, 450);
   }
 
   async function saveProfile() {
-    const payload = {
-      username: document.getElementById('profUsername').value,
-      name: document.getElementById('profName').value,
-      bio: document.getElementById('profBio').value
-    };
-
-    const res = await fetch('/update_settings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
+    const payload = { username: document.getElementById('profUsername').value, name: document.getElementById('profName').value, bio: document.getElementById('profBio').value };
+    const res = await fetch('/update_settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json();
-    if (data.ok) location.reload();
-    else alert(data.error || 'Ошибка');
+    if (data.ok) location.reload(); else alert(data.error || 'Ошибка');
   }
 
-  // ===== Контакты =====
   async function openContacts() {
-    const modal = document.getElementById('contactsModal');
-    const list = document.getElementById('contactsList');
-    modal.classList.add('show');
-    list.innerHTML = 'Загрузка...';
-
+    const modal = document.getElementById('contactsModal'), list = document.getElementById('contactsList');
+    modal.classList.add('show'); list.innerHTML = 'Загрузка...';
     try {
       const r = await fetch('/api/contacts');
       const d = await r.json();
       if (!d.ok) return;
-
-      list.innerHTML = d.users.length
-        ? d.users.map(u => `
-          <a href="/chat?u=${u.id}" class="list-item">
-            <div class="avatar ${u.online ? 'online' : ''}" style="width:42px;height:42px;font-size:17px;">${esc((u.name || '?')[0].toUpperCase())}</div>
-            <div>
-              <div style="font-weight:600;">${esc(u.name)}</div>
-              <div style="font-size:12px;color:var(--muted);">@${esc(u.username)}</div>
-            </div>
-          </a>
-        `).join('')
-        : '<div style="text-align:center;color:var(--muted);">Пока никого нет</div>';
-    } catch (e) {
-      list.innerHTML = 'Ошибка';
-    }
+      list.innerHTML = d.users.length ? d.users.map(u => `
+        <a href="/chat?u=${u.id}" class="list-item">
+          <div class="avatar ${u.online ? 'online' : ''}" style="width:42px;height:42px;font-size:17px;">${esc((u.name || '?')[0].toUpperCase())}</div>
+          <div><div style="font-weight:600;">${esc(u.name || 'Пользователь')}</div><div style="font-size:12px;color:var(--muted);">@${esc(u.username)}</div></div>
+        </a>
+      `).join('') : '<div style="text-align:center;color:var(--muted);">Пока никого нет</div>';
+    } catch (e) { list.innerHTML = 'Ошибка'; }
   }
 
-  // ===== Звонки =====
   async function openCalls() {
-    const modal = document.getElementById('callsModal');
-    const list = document.getElementById('callsList');
-    modal.classList.add('show');
-    list.innerHTML = 'Загрузка...';
-
+    const modal = document.getElementById('callsModal'), list = document.getElementById('callsList');
+    modal.classList.add('show'); list.innerHTML = 'Загрузка...';
     try {
       const r = await fetch('/api/calls');
       const d = await r.json();
       if (!d.ok) return;
-
-      list.innerHTML = d.calls.length
-        ? d.calls.map(c => `
-          <a href="/chat?u=${c.peer_id}" class="list-item">
-            <div class="avatar" style="width:42px;height:42px;font-size:17px;">${c.is_video ? '📹' : '📞'}</div>
-            <div style="flex:1;">
-              <div style="font-weight:600;">${esc(c.peer_name)}</div>
-              <div style="font-size:12px;color:var(--muted);">${esc(c.status)} • ${esc(c.time)}</div>
-            </div>
-          </a>
-        `).join('')
-        : '<div style="text-align:center;color:var(--muted);">Звонков пока нет</div>';
-    } catch (e) {
-      list.innerHTML = 'Ошибка';
-    }
+      list.innerHTML = d.calls.length ? d.calls.map(c => `
+        <a href="/chat?u=${c.peer_id}" class="list-item">
+          <div class="avatar" style="width:42px;height:42px;font-size:17px;">${c.is_video ? '📹' : '📞'}</div>
+          <div style="flex:1;"><div style="font-weight:600;">${esc(c.peer_name)}</div><div style="font-size:12px;color:var(--muted);">${esc(c.status)} • ${esc(c.time)}</div></div>
+        </a>
+      `).join('') : '<div style="text-align:center;color:var(--muted);">Звонков пока нет</div>';
+    } catch (e) { list.innerHTML = 'Ошибка'; }
   }
 
-  // ===== Создание группы/канала =====
   let createIsChannel = 0;
-
   function openCreate(isChannel) {
     createIsChannel = isChannel;
     document.getElementById('createTitle').textContent = isChannel ? 'Создать канал' : 'Создать группу';
@@ -1017,195 +504,103 @@
     document.getElementById('createIsChannel').value = isChannel;
     document.getElementById('createModal').classList.add('show');
   }
-
   async function submitCreate() {
     const title = document.getElementById('createName').value.trim();
     if (!title) return alert('Введите название');
-
-    const res = await fetch('/create_group', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, is_channel: createIsChannel })
-    });
-
+    const res = await fetch('/create_group', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, is_channel: createIsChannel }) });
     const data = await res.json();
-    if (data.ok) location.href = '/chat?g=' + data.gid;
-    else alert(data.error || 'Ошибка');
+    if (data.ok) location.href = '/chat?g=' + data.gid; else alert(data.error || 'Ошибка');
   }
 
-  // ===== Файлы =====
   async function uploadFile(input) {
     const f = input.files[0];
     if (!f || !CHAT_ID) return;
-
     const fd = new FormData();
     fd.append('file', f);
-
-    if (MODE === 'group') fd.append('gid', CHAT_ID);
-    else fd.append('oid', CHAT_ID);
-
+    if (MODE === 'group') fd.append('gid', CHAT_ID); else fd.append('oid', CHAT_ID);
     try {
       const res = await fetch('/upload_file', { method: 'POST', body: fd });
       const data = await res.json();
-      if (data.ok) appendMsg(data.message);
-      else alert(data.error || 'Ошибка загрузки');
-    } catch (e) {
-      alert('Ошибка загрузки');
-    }
-
+      if (data.ok) appendMsg(data.message); else alert(data.error || 'Ошибка загрузки');
+    } catch (e) { alert('Ошибка загрузки'); }
     input.value = '';
   }
 
-  // ===== Голосовые =====
-  let mediaRecorder = null;
-  let recordChunks = [];
-  let recording = false;
-
+  let mediaRecorder = null, recordChunks = [], recording = false;
   async function toggleRecord() {
     const btn = document.getElementById('micBtn');
-
-    if (recording) {
-      mediaRecorder.stop();
-      recording = false;
-      btn.textContent = '🎤';
-      return;
-    }
-
+    if (recording) { mediaRecorder.stop(); recording = false; btn.textContent = '🎤'; return; }
     if (!CHAT_ID) return;
-
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaRecorder = new MediaRecorder(stream);
       recordChunks = [];
-
-      mediaRecorder.ondataavailable = e => {
-        if (e.data.size) recordChunks.push(e.data);
-      };
-
+      mediaRecorder.ondataavailable = e => { if (e.data.size) recordChunks.push(e.data); };
       mediaRecorder.onstop = async () => {
         const blob = new Blob(recordChunks, { type: 'audio/webm' });
         const fd = new FormData();
         fd.append('file', new File([blob], 'voice.webm', { type: 'audio/webm' }));
-
-        if (MODE === 'group') fd.append('gid', CHAT_ID);
-        else fd.append('oid', CHAT_ID);
-
+        if (MODE === 'group') fd.append('gid', CHAT_ID); else fd.append('oid', CHAT_ID);
         try {
           const res = await fetch('/upload_file', { method: 'POST', body: fd });
           const data = await res.json();
           if (data.ok) appendMsg(data.message);
         } catch (e) {}
-
         stream.getTracks().forEach(t => t.stop());
       };
-
-      mediaRecorder.start();
-      recording = true;
-      btn.textContent = '⏹️';
-    } catch (e) {
-      alert('Нет доступа к микрофону');
-    }
+      mediaRecorder.start(); recording = true; btn.textContent = '⏹️';
+    } catch (e) { alert('Нет доступа к микрофону'); }
   }
 
-  // ===== Печатает =====
   let typingTimeout;
-
   function handleTyping(el) {
-    el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 100) + 'px';
-
+    el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 100) + 'px';
     clearTimeout(typingTimeout);
     typingTimeout = setTimeout(() => {
       if (!CHAT_ID) return;
-      fetch(MODE === 'group' ? '/typing_group/' + CHAT_ID : '/typing/' + CHAT_ID, {
-        method: 'POST'
-      }).catch(() => {});
+      fetch(MODE === 'group' ? '/typing_group/' + CHAT_ID : '/typing/' + CHAT_ID, { method: 'POST' }).catch(() => {});
     }, 500);
   }
 
-  // ===== WebRTC звонки =====
-  let pc = null;
-  let localStream = null;
-  let remoteStream = null;
-  let currentCallPeer = 0;
-  let callVideo = false;
+  let pc = null, localStream = null, remoteStream = null, currentCallPeer = 0, callVideo = false;
+  const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
-  const rtcConfig = {
-    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
-  };
-
-  function showCallOverlay() {
-    document.getElementById('callOverlay').classList.add('show');
-  }
-
+  function showCallOverlay() { document.getElementById('callOverlay').classList.add('show'); }
   function sendSignal(type, payload) {
     if (!currentCallPeer) return;
-    fetch('/call_signal', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ to: currentCallPeer, type, payload })
-    }).catch(() => {});
+    fetch('/call_signal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: currentCallPeer, type, payload }) }).catch(() => {});
   }
 
   async function initPc() {
     pc = new RTCPeerConnection(rtcConfig);
-
     try {
-      localStream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: callVideo
-      });
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callVideo });
       document.getElementById('localVideo').srcObject = localStream;
       localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
     } catch (e) {}
-
-    pc.ontrack = e => {
-      remoteStream = e.streams[0];
-      document.getElementById('remoteVideo').srcObject = remoteStream;
-    };
-
-    pc.onicecandidate = e => {
-      if (e.candidate) sendSignal('ice', { candidate: e.candidate });
-    };
+    pc.ontrack = e => { remoteStream = e.streams[0]; document.getElementById('remoteVideo').srcObject = remoteStream; };
+    pc.onicecandidate = e => { if (e.candidate) sendSignal('ice', { candidate: e.candidate }); };
   }
 
   async function startCall(video) {
     if (!CHAT_ID || MODE === 'group') return;
-
-    callVideo = video;
-    currentCallPeer = CHAT_ID;
-    showCallOverlay();
-
+    callVideo = video; currentCallPeer = CHAT_ID; showCallOverlay();
     try {
       await initPc();
-
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-
-      sendSignal('offer', {
-        sdp: pc.localDescription,
-        video: video ? 1 : 0
-      });
-    } catch (e) {
-      alert('Не удалось начать звонок');
-      endCall(true);
-    }
+      sendSignal('offer', { sdp: pc.localDescription, video: video ? 1 : 0 });
+    } catch (e) { alert('Не удалось начать звонок'); endCall(true); }
   }
 
   async function handleSignal(d) {
     if (!d || !d.type) return;
-
     if (d.type === 'offer') {
-      currentCallPeer = d.from;
-      callVideo = !!(d.payload && d.payload.video);
-      showCallOverlay();
-
+      currentCallPeer = d.from; callVideo = !!(d.payload && d.payload.video); showCallOverlay();
       if (!pc) await initPc();
-
       await pc.setRemoteDescription(new RTCSessionDescription(d.payload.sdp));
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
-
       sendSignal('answer', { sdp: pc.localDescription });
     } else if (d.type === 'answer') {
       if (pc) await pc.setRemoteDescription(new RTCSessionDescription(d.payload.sdp));
@@ -1224,21 +619,11 @@
 
   function endCall(send = true) {
     if (send && currentCallPeer) sendSignal('end', {});
-
-    if (pc) {
-      pc.close();
-      pc = null;
-    }
-
-    if (localStream) {
-      localStream.getTracks().forEach(t => t.stop());
-      localStream = null;
-    }
-
+    if (pc) { pc.close(); pc = null; }
+    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
     document.getElementById('callOverlay').classList.remove('show');
     document.getElementById('remoteVideo').srcObject = null;
     document.getElementById('localVideo').srcObject = null;
-
     currentCallPeer = 0;
   }
 </script>
