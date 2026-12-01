@@ -1,472 +1,408 @@
 import os
+import json
 import time
+import re
 import hmac
 import secrets
+import queue
+import threading
 from datetime import datetime
-from typing import List, Dict, Any, Optional, Union, Set
 from flask import (Flask, render_template, request, redirect, url_for,
-                   session, jsonify, send_from_directory, Response)
+                   session, jsonify, send_from_directory, abort, Response)
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
-from sqlalchemy import event, inspect, text, or_, and_
+from sqlalchemy import event, inspect, text
 from sqlalchemy.engine import Engine
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', secrets.token_hex(32))
 
-# ===================== DATABASE CONFIG =====================
-_db_url: str = os.environ.get('DATABASE_URL', 'sqlite:///ramplez.db?timeout=30')
-if _db_url.startswith('postgres://'):
-    _db_url = _db_url.replace('postgres://', 'postgresql+psycopg://', 1)
-elif _db_url.startswith('postgresql://'):
-    _db_url = _db_url.replace('postgresql://', 'postgresql+psycopg://', 1)
+app.secret_key = os.environ.get('SECRET_KEY', 'super-secret-god-mode-2026')
+_db_url = os.environ.get('DATABASE_URL', 'sqlite:///ramplez.db?timeout=30')
+if _db_url.startswith('postgres://'): _db_url = _db_url.replace('postgres://', 'postgresql://', 1)
 
 app.config['SQLALCHEMY_DATABASE_URI'] = _db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {"pool_pre_ping": True, "pool_recycle": 300}
 app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER', 'uploads')
-app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
+app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+DANGEROUS_EXTS = {'php', 'phtml', 'exe', 'dll', 'bat', 'cmd', 'js', 'html', 'htm', 'svg', 'xml', 'apk'}
+SAFE_INLINE_EXTS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'mp3', 'wav', 'ogg', 'webm', 'm4a', 'mp4'}
 
 @event.listens_for(Engine, "connect")
-def _set_sqlite_pragma(dbapi_connection: Any, connection_record: Any) -> None:
-    if 'sqlite' in str(db.engine.url):
+def _set_sqlite_pragma(dbapi_connection, connection_record):
+    if db.engine.url.drivername.startswith('sqlite'):
         try:
             cur = dbapi_connection.cursor()
             cur.execute("PRAGMA journal_mode=WAL")
             cur.execute("PRAGMA busy_timeout=5000")
-            cur.execute("PRAGMA foreign_keys=ON")
             cur.close()
-        except Exception:
-            pass
+        except: pass
 
 db = SQLAlchemy(app)
 
-# ===================== MODELS =====================
 class User(db.Model):
     __tablename__ = 'user'
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(50), unique=True, nullable=False, index=True)
-    name = db.Column(db.String(80), nullable=False, default='Пользователь')
+    name = db.Column(db.String(80), nullable=False)
     password = db.Column(db.String(200), nullable=False)
     bio = db.Column(db.String(200), default='')
     avatar = db.Column(db.Text, default='')
+    typing_to = db.Column(db.Integer, default=0)
+    typing_at = db.Column(db.Float, default=0.0)
     last_seen = db.Column(db.Float, default=0.0)
-    public_key = db.Column(db.Text, default='')
 
 class Message(db.Model):
     __tablename__ = 'message'
     id = db.Column(db.Integer, primary_key=True)
-    sender_id = db.Column(db.Integer, nullable=False, index=True)
+    sender_id = db.Column(db.Integer, nullable=False)
     receiver_id = db.Column(db.Integer, nullable=False, index=True)
     msg_type = db.Column(db.String(20), default='text')
     content = db.Column(db.Text, nullable=False)
+    file_name = db.Column(db.String(200), default='')
+    timestamp = db.Column(db.String(10), default='')
     created_at = db.Column(db.Float, default=0.0, index=True)
     read_at = db.Column(db.Float, default=0.0)
-    deleted_by_sender = db.Column(db.Boolean, default=False)
-    deleted_by_receiver = db.Column(db.Boolean, default=False)
 
 class Chat(db.Model):
     __tablename__ = 'chat'
     id = db.Column(db.Integer, primary_key=True)
-    user1_id = db.Column(db.Integer, nullable=False, index=True)
-    user2_id = db.Column(db.Integer, nullable=False, index=True)
-    hidden_by_user1 = db.Column(db.Boolean, default=False)
-    hidden_by_user2 = db.Column(db.Boolean, default=False)
-    updated_at = db.Column(db.Float, default=0.0, index=True)
+    title = db.Column(db.String(100), nullable=False)
+    owner_id = db.Column(db.Integer, nullable=False)
+    is_channel = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.Float, default=0.0)
 
-# ===================== DB INIT & MIGRATIONS =====================
-with app.app_context():
-    try:
-        db.create_all()
-        insp = inspect(db.engine)
-        if 'message' in insp.get_table_names():
-            cols = [c['name'] for c in insp.get_columns('message')]
-            if 'deleted_by_sender' not in cols:
-                db.session.execute(text('ALTER TABLE message ADD COLUMN deleted_by_sender BOOLEAN DEFAULT FALSE'))
-            if 'deleted_by_receiver' not in cols:
-                db.session.execute(text('ALTER TABLE message ADD COLUMN deleted_by_receiver BOOLEAN DEFAULT FALSE'))
-        db.session.commit()
-    except Exception as e:
-        db.session.rollback()
-        print(f"DB Init Error: {e}")
+class ChatMember(db.Model):
+    __tablename__ = 'chat_member'
+    chat_id = db.Column(db.Integer, primary_key=True, index=True)
+    user_id = db.Column(db.Integer, primary_key=True, index=True)
 
-# ===================== SECURITY =====================
+# Таблица для истории звонков
+class CallLog(db.Model):
+    __tablename__ = 'call_log'
+    id = db.Column(db.Integer, primary_key=True)
+    caller_id = db.Column(db.Integer, nullable=False)
+    receiver_id = db.Column(db.Integer, nullable=False)
+    is_video = db.Column(db.Integer, default=0)
+    status = db.Column(db.String(20), default='missed') # missed, outgoing, incoming
+    created_at = db.Column(db.Float, default=0.0)
+
+# АВТО-МИГРАЦИЯ
+def ensure_schema():
+    with app.app_context():
+        try:
+            db.create_all()
+            insp = inspect(db.engine)
+            tables = set(insp.get_table_names())
+            if 'user' in tables:
+                cols = {c['name'] for c in insp.get_columns('user')}
+                if 'last_seen' not in cols: db.session.execute(text('ALTER TABLE "user" ADD COLUMN last_seen FLOAT DEFAULT 0.0'))
+                if 'typing_to' not in cols: db.session.execute(text('ALTER TABLE "user" ADD COLUMN typing_to INTEGER DEFAULT 0'))
+                if 'typing_at' not in cols: db.session.execute(text('ALTER TABLE "user" ADD COLUMN typing_at FLOAT DEFAULT 0.0'))
+            if 'chat' in tables:
+                cols = {c['name'] for c in insp.get_columns('chat')}
+                if 'is_channel' not in cols: db.session.execute(text('ALTER TABLE chat ADD COLUMN is_channel INTEGER DEFAULT 0'))
+            db.session.commit()
+        except Exception as e:
+            db.session.rollback()
+            print(f"DB Migrate Error: {e}")
+
+ensure_schema()
+
+# ===================== SSE =====================
+_sse_subscribers = {}
+_sse_lock = threading.Lock()
+
+def sse_publish(user_ids, event_type, data):
+    payload = (event_type, data)
+    with _sse_lock:
+        for uid in user_ids:
+            for q in _sse_subscribers.get(uid, []):
+                try: q.put_nowait(payload)
+                except queue.Full: pass
+
+def sse_subscribe(uid):
+    q = queue.Queue(maxsize=100)
+    with _sse_lock: _sse_subscribers.setdefault(uid, []).append(q)
+    return q
+
+def sse_unsubscribe(uid, q):
+    with _sse_lock:
+        lst = _sse_subscribers.get(uid, [])
+        if q in lst: lst.remove(q)
+        if not lst: _sse_subscribers.pop(uid, None)
+
+@app.route('/stream')
+def stream():
+    if 'uid' not in session: return Response('unauthorized', 401)
+    uid = session['uid']
+    q = sse_subscribe(uid)
+    def gen():
+        try:
+            yield f"event: hello\ndata: {json.dumps({'ok': True})}\n\n"
+            last_ping = time.time()
+            while True:
+                try:
+                    event, data = q.get(timeout=1.0)
+                    yield f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+                except queue.Empty:
+                    if time.time() - last_ping > 15:
+                        yield ": ping\n\n"; last_ping = time.time()
+        except: pass
+        finally: sse_unsubscribe(uid, q)
+    resp = Response(gen(), mimetype='text/event-stream')
+    resp.headers['Cache-Control'] = 'no-cache'; resp.headers['X-Accel-Buffering'] = 'no'
+    return resp
+
+# ===================== HELPERS =====================
+def is_online(u): return bool(u and u.last_seen and (time.time() - u.last_seen) < 30)
+def is_member(uid, gid): return ChatMember.query.filter_by(chat_id=gid, user_id=uid).first() is not None
+
+def serialize_msg(m, sender_name=""):
+    return {'id': m.id, 'sender_id': m.sender_id, 'receiver_id': m.receiver_id, 'msg_type': m.msg_type,
+            'content': m.content, 'file_name': m.file_name, 'timestamp': m.timestamp, 'created_at': m.created_at,
+            'read_at': m.read_at or 0.0, 'sender_name': sender_name}
+
+@app.before_request
+def _ensure_csrf():
+    if 'csrf_token' not in session: session['csrf_token'] = secrets.token_urlsafe(32)
+
 @app.after_request
-def add_header(response: Response) -> Response:
+def add_header(response):
     response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     return response
 
-@app.before_request
-def _ensure_csrf() -> Optional[Response]:
-    if 'csrf_token' not in session:
-        session['csrf_token'] = secrets.token_urlsafe(32)
-
-@app.before_request
-def _csrf_protect() -> Optional[Response]:
-    if request.method in ('GET', 'HEAD', 'OPTIONS'): return None
-    if request.path == '/': return None
-    token = session.get('csrf_token', '')
-    sent = request.headers.get('X-CSRFToken', '')
-    if not token or not sent or not hmac.compare_digest(token, sent):
-        return jsonify({'ok': False, 'error': 'CSRF verification failed'}), 403
-
-def is_online(u: Optional[User]) -> bool:
-    return bool(u and u.last_seen and (time.time() - u.last_seen) < 30)
-
-def serialize_msg(m: Message) -> Dict[str, Any]:
-    return {c.name: getattr(m, c.name) for c in m.__table__.columns}
-
-def get_chat(u1: int, u2: int) -> Optional[Chat]:
-    id1, id2 = min(u1, u2), max(u1, u2)
-    return Chat.query.filter_by(user1_id=id1, user2_id=id2).first()
-
-def _build_convs(me: User) -> List[Dict[str, Any]]:
-    try:
-        if not me: return []
-        convs: List[Dict[str, Any]] = []
-        
-        sent_uids: Set[int] = {r[0] for r in db.session.query(Message.receiver_id).filter_by(sender_id=me.id).all() if r[0]}
-        recv_uids: Set[int] = {r[0] for r in db.session.query(Message.sender_id).filter_by(receiver_id=me.id).all()}
-        
-        chats = Chat.query.filter(or_(Chat.user1_id == me.id, Chat.user2_id == me.id)).all()
-        chat_map: Dict[int, Chat] = {(c.user2_id if c.user1_id == me.id else c.user1_id): c for c in chats}
-        
-        all_uids = sent_uids | recv_uids | set(chat_map.keys())
-        
-        for uid in all_uids:
-            if uid == me.id: continue
-                
-            c = chat_map.get(uid)
-            if c:
-                if c.user1_id == me.id and c.hidden_by_user1: continue
-                if c.user2_id == me.id and c.hidden_by_user2: continue
-                
-            u = db.session.get(User, uid)
-            if not u: continue
-            
-            unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0, deleted_by_receiver=False).count()
-            
-            last_msg = Message.query.filter(
-                or_(
-                    and_(Message.sender_id == me.id, Message.receiver_id == u.id),
-                    and_(Message.sender_id == u.id, Message.receiver_id == me.id)
-                )
-            ).order_by(Message.created_at.desc()).first()
-            
-            updated_at = c.updated_at if c else (last_msg.created_at if last_msg else 0)
-            
-            convs.append({
-                'type': 'user', 'id': u.id, 'title': u.name or u.username, 
-                'avatar': u.avatar, 'online': is_online(u), 
-                'unread': unread, 'updated_at': updated_at
-            })
-
-        convs.sort(key=lambda x: (-x['unread'], -x['updated_at']))
-        return convs
-    except Exception as e:
-        print(f"Conv Error: {e}")
-        return []
-
-# ===================== ROUTES =====================
+# ===================== AUTH =====================
 @app.route('/', methods=['GET', 'POST'])
-def index() -> Union[str, Response]:
+def index():
     if 'uid' in session: return redirect(url_for('chat'))
     error = None
     if request.method == 'POST':
-        act = request.form.get('action')
-        un = request.form.get('username', '').strip().lower()
-        pw = request.form.get('password', '')
-        nm = request.form.get('name', '').strip() or un
-        try:
-            if act == 'register':
-                if User.query.filter_by(username=un).first():
-                    error = 'Логин занят'
-                else:
-                    u = User(username=un, name=nm, password=generate_password_hash(pw))
-                    db.session.add(u)
-                    db.session.commit()
-                    session['uid'] = u.id
-                    return redirect(url_for('chat'))
+        action = request.form.get('action', 'login')
+        username = request.form.get('username', '').strip().lower()
+        password = request.form.get('password', '')
+        name = request.form.get('name', '').strip() or username
+        if not username or not password: error = 'Заполните поля'
+        elif action == 'register':
+            if User.query.filter_by(username=username).first(): error = 'Логин занят'
             else:
-                u = User.query.filter_by(username=un).first()
-                if u and check_password_hash(u.password, pw):
-                    session['uid'] = u.id
-                    return redirect(url_for('chat'))
-                error = 'Неверный логин или пароль'
-        except Exception as e:
-            db.session.rollback()
-            error = f'Ошибка БД: {e}'
+                u = User(username=username, name=name, password=generate_password_hash(password))
+                db.session.add(u); db.session.commit()
+                session['uid'] = u.id; return redirect(url_for('chat'))
+        else:
+            u = User.query.filter_by(username=username).first()
+            if u and check_password_hash(u.password, password): session['uid'] = u.id; return redirect(url_for('chat'))
+            error = 'Неверный логин или пароль'
     return render_template('login.html', error=error)
 
 @app.route('/logout')
-def logout() -> Response:
-    session.clear()
-    return redirect(url_for('index'))
+def logout(): session.clear(); return redirect(url_for('index'))
 
+# ===================== CHAT & API =====================
 @app.route('/chat')
-def chat() -> Union[str, Response]:
+def chat():
     if 'uid' not in session: return redirect(url_for('index'))
     me = db.session.get(User, session['uid'])
-    if not me:
-        session.clear()
-        return redirect(url_for('index'))
-        
+    if not me: session.clear(); return redirect(url_for('index'))
+    
     try:
         me.last_seen = time.time()
         db.session.commit()
     except: db.session.rollback()
-    
-    oid = request.args.get('u', type=int)
-    other = db.session.get(User, oid) if oid else None
-    mode = 'personal' if other else None
-    
-    if other:
-        c = get_chat(me.id, other.id)
-        if not c:
-            id1, id2 = min(me.id, other.id), max(me.id, other.id)
-            c = Chat(user1_id=id1, user2_id=id2, updated_at=time.time())
-            db.session.add(c)
-        else:
-            if c.user1_id == me.id: c.hidden_by_user1 = False
-            else: c.hidden_by_user2 = False
-            c.updated_at = time.time()
-        db.session.commit()
-            
-    return render_template('chat.html', me=me, other=other, mode=mode, conversations=_build_convs(me), now=time.time())
 
-@app.route('/send', methods=['POST'])
-def send() -> Response:
-    data = request.json or {}
-    oid = data.get('oid')
+    gid = request.args.get('g', type=int); oid = request.args.get('u', type=int)
+    mode, other, group = None, None, None
     
-    if not oid:
-        return jsonify({'ok': False, 'error': 'Missing receiver'}), 400
-        
-    try:
-        receiver_id = int(oid)
-        msg = Message(
-            sender_id=session['uid'], 
-            receiver_id=receiver_id,
-            msg_type=data.get('type', 'text'), 
-            content=str(data.get('content', '')), 
-            created_at=time.time()
-        )
-        
-        c = get_chat(session['uid'], receiver_id)
-        if not c:
-            id1, id2 = min(session['uid'], receiver_id), max(session['uid'], receiver_id)
-            c = Chat(user1_id=id1, user2_id=id2, updated_at=time.time())
-            db.session.add(c)
-        else:
-            c.updated_at = time.time()
-            if c.user1_id == receiver_id: c.hidden_by_user1 = False
-            else: c.hidden_by_user2 = False
-            if c.user1_id == session['uid']: c.hidden_by_user1 = False
-            else: c.hidden_by_user2 = False
-                
-        db.session.add(msg)
-        db.session.commit()
-        return jsonify({'ok': True, 'message': serialize_msg(msg)})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'ok': False, 'error': str(e)}), 500
+    if gid and is_member(me.id, gid): 
+        group = db.session.get(Chat, gid); mode = 'group'
+    elif oid: 
+        other = db.session.get(User, oid)
+        mode = 'personal' if other and other.id != me.id else ('saved' if other and other.id == me.id else None)
 
-@app.route('/poll/<int:oid>')
-def poll(oid: int) -> Response:
-    uid = session['uid']
-    try:
-        me = db.session.get(User, uid)
-        if me:
-            me.last_seen = time.time()
-            db.session.commit()
-            
-        Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0, deleted_by_receiver=False).update({'read_at': time.time()})
-        db.session.commit()
-        
-        msgs = Message.query.filter(
-            or_(
-                and_(Message.sender_id == uid, Message.receiver_id == oid, Message.deleted_by_sender == False),
-                and_(Message.sender_id == oid, Message.receiver_id == uid, Message.deleted_by_receiver == False)
-            )
-        ).order_by(Message.id.desc()).limit(100).all()
-        
-        msgs.reverse()
-        
-        result = []
-        for m in msgs:
-            d = serialize_msg(m)
-            sender = db.session.get(User, m.sender_id)
-            d['sender_name'] = sender.name if sender else "Unknown"
-            result.append(d)
-            
-        return jsonify({'ok': True, 'messages': result})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'ok': False, 'error': str(e)}), 500
+    # Собираем контакты (все, с кем есть переписка)
+    sent = {r[0] for r in db.session.query(Message.receiver_id).filter(Message.sender_id == me.id, Message.receiver_id > 0).distinct()}
+    received = {r[0] for r in db.session.query(Message.sender_id).filter(Message.receiver_id == me.id).distinct()}
+    contact_ids = list(sent | received)
+    
+    if me.id not in contact_ids: contact_ids.append(me.id) # Добавляем себя для Избранного
 
-@app.route('/api/conversations')
-def api_convs() -> Response:
+    users = User.query.filter(User.id.in_(contact_ids)).all()
+    my_groups = db.session.query(Chat).join(ChatMember, ChatMember.chat_id == Chat.id).filter(ChatMember.user_id == me.id).all()
+
+    convs = []
+    # Личные чаты
+    for u in users:
+        if u.id == me.id: continue
+        unread = Message.query.filter_by(sender_id=u.id, receiver_id=me.id, read_at=0).count()
+        convs.append({'type': 'user', 'id': u.id, 'title': u.name, 'avatar': u.avatar, 'sub': u.bio or ('@' + u.username), 'online': is_online(u), 'unread': unread})
+    # Группы и Каналы
+    for g in my_groups:
+        convs.append({'type': 'group', 'id': g.id, 'title': g.title, 'avatar': '', 'sub': 'Канал' if g.is_channel else 'Группа', 'online': False, 'unread': 0})
+    
+    # Сортируем: онлайн сверху, потом по имени
+    convs.sort(key=lambda c: (not c['online'], c['title'].lower()))
+
+    return render_template('chat.html', me=me, users=users, other=other, group=group, mode=mode, conversations=convs, now=time.time())
+
+@app.route('/api/check_username')
+def check_username():
+    if 'uid' not in session: return jsonify({'ok': False}), 401
+    new_un = (request.args.get('u') or '').strip().lower().replace('@', '')
+    if not new_un: return jsonify({'available': False})
+    
     me = db.session.get(User, session['uid'])
-    if not me: return jsonify({'ok': False}), 401
-    return jsonify({'ok': True, 'conversations': _build_convs(me)})
+    if me and new_un == me.username: return jsonify({'available': True, 'msg': 'Текущий'})
+    
+    if not re.match(r'^[a-z0-9_]+$', new_un): return jsonify({'available': False, 'msg': 'Только a-z, 0-9, _'})
+    if len(new_un) < 3: return jsonify({'available': False, 'msg': 'Минимум 3 символа'})
+    
+    exists = User.query.filter_by(username=new_un).first()
+    return jsonify({'available': not exists, 'msg': 'Свободен' if not exists else 'Занят'})
 
-@app.route('/api/delete_chat', methods=['POST'])
-def delete_chat() -> Response:
-    data = request.json or {}
-    oid = data.get('oid')
-    try:
-        if oid:
-            c = get_chat(session['uid'], int(oid))
-            if c:
-                if c.user1_id == session['uid']: c.hidden_by_user1 = True
-                else: c.hidden_by_user2 = True
-                db.session.commit()
-        return jsonify({'ok': True})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'ok': False, 'error': str(e)}), 500
+@app.route('/api/contacts')
+def api_contacts():
+    users = User.query.filter(User.id != session['uid']).limit(50).all()
+    return jsonify({'ok': True, 'users': [{'id': u.id, 'username': u.username, 'name': u.name, 'online': is_online(u)} for u in users]})
 
-@app.route('/api/delete_message', methods=['POST'])
-def delete_message() -> Response:
-    data = request.json or {}
-    msg_id = data.get('msg_id')
-    mode = data.get('mode')
-    try:
-        msg = db.session.get(Message, msg_id)
-        if not msg: return jsonify({'ok': False}), 404
-        
-        if mode == 'all' and msg.sender_id == session['uid']:
-            msg.msg_type = 'deleted'
-            msg.content = 'Сообщение удалено'
-        else:
-            if msg.sender_id == session['uid']: msg.deleted_by_sender = True
-            else: msg.deleted_by_receiver = True
-        db.session.commit()
-        return jsonify({'ok': True})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'ok': False, 'error': str(e)}), 500
-
-@app.route('/api/search_users')
-def search_users() -> Response:
-    q = (request.args.get('q') or '').strip()
-    if not q: return jsonify({'ok': True, 'users': []})
-    try:
-        users = User.query.filter(or_(User.username.ilike(f'%{q}%'), User.name.ilike(f'%{q}%'))).limit(10).all()
-        return jsonify({'ok': True, 'users': [{'id': u.id, 'username': u.username, 'name': u.name, 'avatar': u.avatar, 'online': is_online(u)} for u in users if u.id != session['uid']]})
-    except Exception:
-        return jsonify({'ok': True, 'users': []})
-
-@app.route('/api/delete_avatar', methods=['POST'])
-def delete_avatar() -> Response:
-    try:
-        me = db.session.get(User, session['uid'])
-        if me:
-            me.avatar = ''
-            db.session.commit()
-        return jsonify({'ok': True})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'ok': False, 'error': str(e)}), 500
+@app.route('/api/calls')
+def api_calls():
+    logs = CallLog.query.filter((CallLog.caller_id == session['uid']) | (CallLog.receiver_id == session['uid'])).order_by(CallLog.created_at.desc()).limit(20).all()
+    out = []
+    for l in logs:
+        peer_id = l.receiver_id if l.caller_id == session['uid'] else l.caller_id
+        peer = db.session.get(User, peer_id)
+        out.append({
+            'id': l.id, 'peer_name': peer.name if peer else 'Аноним', 'peer_id': peer_id,
+            'is_video': l.is_video, 'status': l.status, 'time': datetime.fromtimestamp(l.created_at).strftime('%H:%M')
+        })
+    return jsonify({'ok': True, 'calls': out})
 
 @app.route('/update_settings', methods=['POST'])
-def update_settings() -> Response:
-    data = request.json or {}
-    try:
-        me = db.session.get(User, session['uid'])
-        if not me: return jsonify({'ok': False}), 404
-        
-        if 'name' in data: me.name = str(data['name']).strip()
-        if 'bio' in data: me.bio = str(data['bio']).strip()
-        if 'avatar' in data and data['avatar']: me.avatar = str(data['avatar'])
-            
-        db.session.commit()
-        return jsonify({'ok': True})
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'ok': False, 'error': str(e)}), 500
+def update_settings():
+    data = request.get_json(silent=True) or {}
+    me = db.session.get(User, session['uid'])
+    if me:
+        try:
+            if 'username' in data:
+                new_un = str(data['username']).strip().lower().replace('@', '')
+                if new_un and new_un != me.username:
+                    me.username = new_un
+            if 'name' in data: me.name = str(data['name']).strip()[:80]
+            if 'bio' in data: me.bio = str(data['bio']).strip()[:200]
+            db.session.commit()
+        except:
+            db.session.rollback()
+            return jsonify({'ok': False, 'error': 'Ошибка БД'})
+    return jsonify({'ok': True})
 
-@app.route('/api/user_profile/<int:uid>')
-def user_profile(uid: int) -> Response:
-    if 'uid' not in session: return jsonify({'ok': False}), 401
-    u = db.session.get(User, uid)
-    if not u: return jsonify({'ok': False}), 404
-    
-    media_count = Message.query.filter(
-        or_(
-            and_(Message.sender_id == session['uid'], Message.receiver_id == uid),
-            and_(Message.sender_id == uid, Message.receiver_id == session['uid'])
-        ),
-        Message.msg_type == 'image',
-        Message.deleted_by_sender == False,
-        Message.deleted_by_receiver == False
-    ).count()
+@app.route('/send', methods=['POST'])
+def send():
+    data = request.get_json() or {}
+    oid = int(data.get('oid', 0)); content = str(data.get('content', '')).strip()
+    if not oid or not content: return jsonify({'ok': False})
+    msg = Message(sender_id=session['uid'], receiver_id=oid, msg_type='text', content=content, timestamp=datetime.now().strftime('%H:%M'), created_at=time.time())
+    db.session.add(msg); db.session.commit()
+    me = db.session.get(User, session['uid'])
+    msg_data = serialize_msg(msg, me.name)
+    sse_publish([oid, session['uid']], 'new_message', msg_data)
+    return jsonify({'ok': True, 'message': msg_data})
 
-    return jsonify({
-        'ok': True, 
-        'user': {'id': u.id, 'username': u.username, 'name': u.name, 'bio': u.bio, 'avatar': u.avatar, 'online': is_online(u)},
-        'stats': {'media': media_count, 'groups': 0}
-    })
+@app.route('/send_group', methods=['POST'])
+def send_group():
+    data = request.get_json() or {}
+    gid = int(data.get('gid', 0)); content = str(data.get('content', '')).strip()
+    if not gid or not content or not is_member(session['uid'], gid): return jsonify({'ok': False})
+    msg = Message(sender_id=session['uid'], receiver_id=-gid, msg_type='text', content=content, timestamp=datetime.now().strftime('%H:%M'), created_at=time.time())
+    db.session.add(msg); db.session.commit()
+    me = db.session.get(User, session['uid'])
+    msg_data = serialize_msg(msg, me.name)
+    sse_publish([mb.user_id for mb in ChatMember.query.filter_by(chat_id=gid).all()], 'new_message', msg_data)
+    return jsonify({'ok': True, 'message': msg_data})
 
-@app.route('/api/user_media/<int:uid>')
-def user_media(uid: int) -> Response:
-    if 'uid' not in session: return jsonify({'ok': False}), 401
-    try:
-        msgs = Message.query.filter(
-            or_(
-                and_(Message.sender_id == session['uid'], Message.receiver_id == uid),
-                and_(Message.sender_id == uid, Message.receiver_id == session['uid'])
-            ),
-            Message.msg_type == 'image',
-            Message.deleted_by_sender == False,
-            Message.deleted_by_receiver == False
-        ).order_by(Message.id.desc()).limit(20).all()
-        return jsonify({'ok': True, 'media': [m.content for m in msgs]})
-    except Exception:
-        return jsonify({'ok': True, 'media': []})
+@app.route('/create_group', methods=['POST'])
+def create_group():
+    data = request.get_json() or {}
+    title = str(data.get('title', '')).strip()
+    is_channel = int(data.get('is_channel', 0))
+    if not title: return jsonify({'ok': False})
+    g = Chat(title=title, owner_id=session['uid'], is_channel=is_channel, created_at=time.time())
+    db.session.add(g); db.session.commit()
+    db.session.add(ChatMember(chat_id=g.id, user_id=session['uid']))
+    db.session.commit()
+    return jsonify({'ok': True, 'gid': g.id})
 
-@app.route('/upload', methods=['POST'])
-def upload() -> Response:
+@app.route('/upload_file', methods=['POST'])
+def upload_file():
+    oid = request.form.get('oid', type=int); gid = request.form.get('gid', type=int)
     f = request.files.get('file')
-    if not f: return jsonify({'ok': False}), 400
-    try:
-        saved = f"{int(time.time())}_{secure_filename(f.filename)}"
-        f.save(os.path.join(app.config['UPLOAD_FOLDER'], saved))
-        return jsonify({'ok': True, 'url': url_for('uploaded_file', fn=saved), 'name': f.filename})
-    except Exception as e:
-        return jsonify({'ok': False, 'error': str(e)}), 500
+    if not f or not f.filename: return jsonify({'ok': False}), 400
+    orig_name = secure_filename(f.filename) or 'file'
+    ext = orig_name.rsplit('.', 1)[-1].lower() if '.' in orig_name else ''
+    if ext in DANGEROUS_EXTS: return jsonify({'ok': False, 'error': 'bad file'}), 400
+    
+    saved_name = f"{int(time.time() * 1000)}_{secrets.token_hex(4)}_{orig_name}"
+    f.save(os.path.join(app.config['UPLOAD_FOLDER'], saved_name))
+    mtype = 'image' if ext in ('png','jpg','jpeg','gif','webp') else ('audio' if ext in ('webm','ogg','mp3','wav','m4a') else 'file')
+    
+    msg = Message(sender_id=session['uid'], receiver_id=(-gid if gid else oid), msg_type=mtype, content=url_for('uploaded_file', fn=saved_name), file_name=f.filename, timestamp=datetime.now().strftime('%H:%M'), created_at=time.time())
+    db.session.add(msg); db.session.commit()
+    me = db.session.get(User, session['uid'])
+    msg_data = serialize_msg(msg, me.name)
+    
+    if gid: sse_publish([mb.user_id for mb in ChatMember.query.filter_by(chat_id=gid).all()], 'new_message', msg_data)
+    else: sse_publish([oid, session['uid']], 'new_message', msg_data)
+    return jsonify({'ok': True, 'message': msg_data})
 
 @app.route('/uploads/<path:fn>')
-def uploaded_file(fn: str) -> Response:
-    return send_from_directory(os.path.abspath(app.config['UPLOAD_FOLDER']), fn)
-
-# ===================== WEBRTC =====================
-call_signals: Dict[int, List[Dict[str, Any]]] = {}
+def uploaded_file(fn):
+    base = os.path.abspath(app.config['UPLOAD_FOLDER'])
+    target = os.path.abspath(os.path.join(base, fn))
+    if not target.startswith(base + os.sep): abort(403)
+    return send_from_directory(base, fn)
 
 @app.route('/call_signal', methods=['POST'])
-def call_signal() -> Response:
-    if 'uid' not in session: return jsonify({'ok': False}), 401
-    data = request.json or {}
-    try:
-        target_id = int(data.get('target_id', 0))
-        if target_id not in call_signals: call_signals[target_id] = []
-        call_signals[target_id].append({'from': session['uid'], 'type': data.get('type'), 'payload': data.get('payload')})
-        return jsonify({'ok': True})
-    except Exception:
-        return jsonify({'ok': False}), 400
+def call_signal():
+    data = request.get_json() or {}
+    target_id = int(data.get('target_id', 0))
+    stype = data.get('type')
+    if not target_id: return jsonify({'ok': False})
+    me = db.session.get(User, session['uid'])
+    
+    if stype == 'offer':
+        log = CallLog(caller_id=session['uid'], receiver_id=target_id, is_video=int(data.get('is_video', 0)), status='missed', created_at=time.time())
+        db.session.add(log); db.session.commit()
 
-@app.route('/get_call_signal')
-def get_call_signal() -> Response:
-    if 'uid' not in session: return jsonify({'ok': False}), 401
+    sse_publish([target_id], 'call_signal', {'from': session['uid'], 'from_name': me.name, 'type': stype, 'payload': data.get('payload')})
+    return jsonify({'ok': True})
+
+@app.route('/poll/<int:oid>')
+def poll(oid):
     uid = session['uid']
-    signals = call_signals.get(uid, [])
-    call_signals[uid] = []
-    return jsonify({'ok': True, 'signals': signals})
+    now = time.time()
+    Message.query.filter_by(sender_id=oid, receiver_id=uid, read_at=0).update({'read_at': now})
+    db.session.commit()
+    msgs = Message.query.filter(((Message.sender_id == uid) & (Message.receiver_id == oid)) | ((Message.sender_id == oid) & (Message.receiver_id == uid))).order_by(Message.id.asc()).all()
+    other = db.session.get(User, oid)
+    out = [serialize_msg(m, other.name if m.sender_id == oid else "Вы") for m in msgs]
+    return jsonify({'ok': True, 'messages': out, 'typing': bool(other.typing_to == uid and (now - (other.typing_at or 0)) < 3.5), 'other_online': is_online(other)})
+
+@app.route('/poll_group/<int:gid>')
+def poll_group(gid):
+    msgs = Message.query.filter(Message.receiver_id == -gid).order_by(Message.id.asc()).all()
+    member_users = User.query.filter(User.id.in_([mb.user_id for mb in ChatMember.query.filter_by(chat_id=gid).all()])).all()
+    users_map = {u.id: u.name for u in member_users}
+    out = [serialize_msg(m, users_map.get(m.sender_id, 'Аноним')) for m in msgs]
+    return jsonify({'ok': True, 'messages': out})
+
+@app.route('/typing/<int:oid>', methods=['POST'])
+def typing(oid):
+    me = db.session.get(User, session['uid'])
+    if me: me.typing_to = oid; me.typing_at = time.time(); db.session.commit(); sse_publish([oid], 'typing', {'from': me.id})
+    return jsonify({'ok': True})
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), threaded=True)
