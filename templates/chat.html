@@ -129,7 +129,7 @@
 <div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
 <div class="drawer" id="drawer">
   <div class="drawer-head">
-    <div class="drawer-avatar">{{ me.name[0]|upper }}</div>
+    <div class="drawer-avatar">{{ me.name[0]|upper if me.name else 'U' }}</div>
     <div class="drawer-info">
       <div class="drawer-name">{{ me.name }}</div>
       <div class="drawer-sub">@{{ me.username }}</div>
@@ -179,7 +179,7 @@
 
   <div class="chat-list" id="chatList">
     {% for c in conversations %}
-    <a href="/chat?{{ 'g=' if c.type == 'group' else 'u=' }}{{ c.id }}" class="chat-item {{ 'active' if (mode == 'group' and group.id == c.id) or (mode == 'personal' and other.id == c.id) else '' }}">
+    <a href="/chat?{{ 'g=' if c.type == 'group' else 'u=' }}{{ c.id }}" class="chat-item {% if (group and c.type == 'group' and group.id == c.id) or (other and c.type == 'user' and other.id == c.id) %}active{% endif %}">
       <div class="avatar {{ 'online' if c.online else '' }}">{{ c.title[0]|upper if c.title else '?' }}</div>
       <div class="chat-info">
         <div class="chat-name">{{ c.title }}</div>
@@ -195,14 +195,24 @@
   {% if mode %}
   <div class="chat-head">
     <a href="/chat" class="icon-btn" style="display:{{ 'inline-flex' if mode else 'none' }};">←</a>
-    <div class="avatar {{ 'online' if mode == 'personal' and other.last_seen > now - 30 else '' }}">{{ (other.name if mode == 'personal' else group.title)[0]|upper if (other or group) else '?' }}</div>
+    <div class="avatar {{ 'online' if mode == 'personal' and other and other.last_seen > now - 30 else '' }}">
+        {% if other %}{{ other.name[0]|upper if other.name else 'U' }}{% elif group %}{{ group.title[0]|upper if group.title else 'G' }}{% else %}?{% endif %}
+    </div>
     <div style="flex:1;">
-      <div style="font-weight:600; font-size:16px;">{{ other.name if mode == 'personal' else group.title }}</div>
-      <div class="status-line {{ 'online' if mode == 'personal' and other.last_seen > now - 30 else '' }}" id="typingStatus">
-        {{ 'в сети' if mode == 'personal' and other.last_seen > now - 30 else 'Групповой чат' if mode == 'group' else 'не в сети' }}
+      <div style="font-weight:600; font-size:16px;">
+          {% if other %}{{ other.name }}{% elif group %}{{ group.title }}{% else %}Чат{% endif %}
+      </div>
+      <div class="status-line {{ 'online' if mode == 'personal' and other and other.last_seen > now - 30 else '' }}" id="typingStatus">
+        {% if mode == 'personal' and other %}
+            {{ 'в сети' if other.last_seen > now - 30 else 'не в сети' }}
+        {% elif mode == 'group' %}
+            Групповой чат
+        {% else %}
+            Сохраненные сообщения
+        {% endif %}
       </div>
     </div>
-    {% if mode == 'personal' %}
+    {% if mode == 'personal' and other and other.id != me.id %}
     <button class="icon-btn" onclick="startCall(false)">📞</button>
     <button class="icon-btn" onclick="startCall(true)">📹</button>
     {% endif %}
@@ -295,7 +305,7 @@
 <script>
   const ME_ID = {{ me.id }};
   const MODE = "{{ mode or '' }}";
-  const CHAT_ID = {{ (other.id if mode == 'personal' and other else (group.id if mode == 'group' and group else 0)) }};
+  const CHAT_ID = {{ (other.id if other else (group.id if group else 0)) }};
   
   const messagesBox = document.getElementById('messagesBox');
   const messagesInner = document.getElementById('messagesInner');
@@ -308,9 +318,7 @@
     document.getElementById('drawerOverlay').classList.toggle('show');
   }
   function toggleTheme() {
-    const t = document.getElementById('themeToggle');
-    t.classList.toggle('active');
-    // Просто меняем цвета на лету, если надо
+    document.getElementById('themeToggle').classList.toggle('active');
   }
 
   // ================= ПРОФИЛЬ =================
@@ -376,7 +384,7 @@
     box.innerHTML = 'Загрузка...';
     const res = await fetch('/api/calls');
     const d = await res.json();
-    if(!d.calls.length) { box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;">Нет звонков</div>'; return; }
+    if(!d.calls || !d.calls.length) { box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;">Нет звонков</div>'; return; }
     box.innerHTML = d.calls.map(c => `
       <div class="search-result-item">
         <div class="avatar" style="width:36px;height:36px;font-size:14px;">${c.peer_name[0].toUpperCase()}</div>
