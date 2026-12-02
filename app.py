@@ -1,6 +1,6 @@
-import base64, io, json, os, re, sqlite3, threading, time, logging
+import base64, io, json, os, re, sqlite3, threading, time
 from flask import (Flask, request, session, jsonify, render_template, redirect,
-                   send_file, send_from_directory, Response)
+                   send_file, send_from_directory)
 from flask_socketio import SocketIO, join_room, emit
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -11,15 +11,7 @@ except Exception:  # без библиотеки всё работает, про
     WebPushException = Exception
 
 app = Flask(__name__)
-# Render: задайте SECRET_KEY в Environment. Локальный fallback нужен только для разработки.
 app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
-if not os.environ.get("SECRET_KEY"):
-    logging.warning("SECRET_KEY is not set. Configure a long random SECRET_KEY in Render.")
-app.config.update(
-    SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
-)
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 MAX_FILE = 10 * 1024 * 1024
 socketio = SocketIO(app, async_mode="threading", cors_allowed_origins="*")
@@ -29,8 +21,7 @@ PENDING = {}  # звонки, которые пришли, пока челове
 
 
 def db():
-    c = sqlite3.connect(DB, timeout=20)
-    c.execute("PRAGMA busy_timeout=20000")
+    c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
     return c
 
@@ -38,7 +29,7 @@ def db():
 with db() as c:
     c.execute("""CREATE TABLE IF NOT EXISTS users(
         username TEXT PRIMARY KEY, name TEXT, pw TEXT, bio TEXT DEFAULT '', av INTEGER DEFAULT 0)""")
-    for col in ("bio TEXT DEFAULT ''", "av INTEGER DEFAULT 0", "accent TEXT DEFAULT '#2f6672'"):
+    for col in ("bio TEXT DEFAULT ''", "av INTEGER DEFAULT 0", "accent TEXT DEFAULT '#2f6672'", "birthday TEXT DEFAULT ''"):
         try:
             c.execute("ALTER TABLE users ADD COLUMN " + col)
         except sqlite3.OperationalError:
@@ -67,11 +58,11 @@ with db() as c:
         except sqlite3.OperationalError: pass
     c.execute("CREATE TABLE IF NOT EXISTS reactions(message_id INTEGER, username TEXT, emoji TEXT, PRIMARY KEY(message_id, username, emoji))")
     c.execute("CREATE TABLE IF NOT EXISTS pins(chat TEXT, message_id INTEGER, owner TEXT, ts INTEGER, PRIMARY KEY(chat,message_id,owner))")
+    c.execute("CREATE TABLE IF NOT EXISTS saved_messages(owner TEXT, message_id INTEGER, ts INTEGER, PRIMARY KEY(owner,message_id))")
     # Indexes speed up loading direct and group conversations without changing stored data.
     c.execute("CREATE INDEX IF NOT EXISTS idx_messages_sender_receiver_id ON messages(sender, receiver, id)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_messages_receiver_id ON messages(receiver, id)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_messages_receiver_sender_id ON messages(receiver, sender, id)")
-    c.execute("CREATE INDEX IF NOT EXISTS idx_messages_id_sender_receiver ON messages(id, sender, receiver)")
 
 MSG_COLS = "id, sender, receiver, text, ts, kind, file_id, mime, reply_to, edited, deleted"
 
@@ -213,17 +204,8 @@ def deliver(m, to, text, kind="text", mime=None, data=None, fname=None, reply_to
             fid = c.execute("INSERT INTO files(owner, chat, name, mime, data) VALUES(?,?,?,?,?)",
                             (m, to, fname, mime, data)).lastrowid
         if reply_to:
-            try:
-                reply_id = int(reply_to)
-            except (TypeError, ValueError):
-                reply_id = 0
-            if gid is not None:
-                rr = c.execute("SELECT id FROM messages WHERE id=? AND receiver=?", (reply_id, to)).fetchone()
-            else:
-                rr = c.execute("""SELECT id FROM messages WHERE id=? AND
-                    ((sender=? AND receiver=?) OR (sender=? AND receiver=?))""",
-                    (reply_id, m, to, to, m)).fetchone()
-            reply_to = reply_id if rr else None
+            rr = c.execute("SELECT id FROM messages WHERE id=?", (int(reply_to),)).fetchone()
+            if not rr: reply_to = None
         mid = c.execute("INSERT INTO messages(sender, receiver, text, ts, kind, file_id, mime, reply_to) VALUES(?,?,?,?,?,?,?,?)",
                         (m, to, text, ts, kind, fid, mime, reply_to)).lastrowid
         reply_info = None
@@ -283,17 +265,6 @@ def can_access_message(c, mid, user):
     elif user not in (r["sender"],r["receiver"]): return None
     return r
 
-@app.after_request
-def prevent_stale_app_shell(response):
-    if request.path in ("/", "/login", "/sw.js") or request.path.startswith("/api/"):
-        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-        response.headers["Pragma"] = "no-cache"
-        response.headers["Expires"] = "0"
-    response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    return response
-
-
 # ---------------------------------------------------------------- страницы
 @app.route("/")
 def index():
@@ -316,52 +287,10 @@ def login_page():
 
 @app.route("/sw.js")
 def sw():
-    # Network-only shell: do not let an old service worker keep stale chat HTML/CSS.
-    source = r'''self.addEventListener("install", event => { self.skipWaiting(); });
-self.addEventListener("activate", event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.map(key => caches.delete(key)));
-    await self.clients.claim();
-  })());
-});
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
-  if (event.request.mode === "navigate" || url.pathname === "/" || url.pathname === "/login") {
-    event.respondWith(fetch(event.request, { cache: "no-store" }));
-  }
-});
-self.addEventListener("push", event => {
-  let data = {};
-  try { data = event.data ? event.data.json() : {}; } catch (_) {}
-  event.waitUntil(self.registration.showNotification(data.title || "Ramplez", {
-    body: data.body || "Новое уведомление",
-    tag: data.tag || "ramplez",
-    data: { url: data.url || "/" },
-    icon: "/static/icon.png",
-    badge: "/static/icon.png"
-  }));
-});
-self.addEventListener("notificationclick", event => {
-  event.notification.close();
-  const target = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
-  event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const client of windows) {
-      if (client.url.startsWith(self.location.origin) && "focus" in client) {
-        await client.navigate(target); return client.focus();
-      }
-    }
-    return self.clients.openWindow(target);
-  })());
-});
-'''
-    response = Response(source, mimetype="application/javascript")
-    response.headers["Service-Worker-Allowed"] = "/"
-    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    return response
+    r = send_from_directory(app.static_folder, "sw.js")
+    r.headers["Service-Worker-Allowed"] = "/"
+    r.headers["Cache-Control"] = "no-cache"
+    return r
 
 
 # ---------------------------------------------------------------- аккаунт
@@ -414,8 +343,8 @@ def api_me():
     if not m:
         return jsonify(ok=False), 401
     with db() as c:
-        r = c.execute("SELECT name, bio, av, accent FROM users WHERE username=?", (m,)).fetchone()
-    return jsonify(ok=True, username=m, name=r["name"], bio=r["bio"] or "", av=r["av"] or 0, accent=r["accent"] or "#2f6672")
+        r = c.execute("SELECT name, bio, av, accent, birthday FROM users WHERE username=?", (m,)).fetchone()
+    return jsonify(ok=True, username=m, name=r["name"], bio=r["bio"] or "", av=r["av"] or 0, accent=r["accent"] or "#2f6672", birthday=r["birthday"] or "")
 
 
 @app.route("/api/profile", methods=["POST"])
@@ -427,9 +356,11 @@ def profile():
     name = (d.get("name") or "").strip()[:40] or m
     bio = (d.get("bio") or "").strip()[:200]
     accent = (d.get("accent") or "#2f6672").strip()
+    birthday = (d.get("birthday") or "").strip()[:10]
+    if birthday and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", birthday): birthday = ""
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", accent): accent = "#2f6672"
     with db() as c:
-        c.execute("UPDATE users SET name=?, bio=?, accent=? WHERE username=?", (name, bio, accent, m))
+        c.execute("UPDATE users SET name=?, bio=?, accent=?, birthday=? WHERE username=?", (name, bio, accent, birthday, m))
     return jsonify(ok=True)
 
 
@@ -673,7 +604,7 @@ def peer(u):
         return jsonify(ok=False), 401
     u = u.lower()
     with db() as c:
-        r = c.execute("SELECT name, bio, av, accent FROM users WHERE username=?", (u,)).fetchone()
+        r = c.execute("SELECT name, bio, av, accent, birthday FROM users WHERE username=?", (u,)).fetchone()
         if not r:
             return jsonify(ok=False), 404
         saved = c.execute("SELECT 1 FROM contacts WHERE owner=? AND username=?", (m, u)).fetchone() is not None
@@ -877,8 +808,31 @@ def search_chat(chat):
             rows=c.execute("SELECT * FROM messages WHERE receiver=? AND text LIKE ? AND deleted=0 ORDER BY id DESC LIMIT 50",(chat,"%"+q+"%")).fetchall()
         else:
             if not exists(chat):return jsonify([]),404
-            rows=c.execute("SELECT * FROM messages WHERE id>? AND ((sender=? AND receiver=?) OR (sender=? AND receiver=?)) AND text LIKE ? AND deleted=0 ORDER BY id DESC LIMIT 50",(cleared(c,m,chat),m,chat,chat,m,"%"+q+"%")).fetchall()
+            rows=c.execute("SELECT * FROM messages WHERE ((sender=? AND receiver=?) OR (sender=? AND receiver=?)) AND text LIKE ? AND deleted=0 ORDER BY id DESC LIMIT 50",(m,chat,chat,m,"%"+q+"%")).fetchall()
         return jsonify(decorate_messages(c,rows,chat,m))
+
+@app.route("/api/saved", methods=["GET", "POST"])
+def saved_messages():
+    user = me()
+    if not user: return jsonify(ok=False), 401
+    if request.method == "POST":
+        d = request.get_json(force=True)
+        try: mid = int(d.get("id"))
+        except (TypeError, ValueError): return jsonify(ok=False, error="Некорректное сообщение"), 400
+        with db() as c:
+            row = c.execute("SELECT id,sender,receiver FROM messages WHERE id=?", (mid,)).fetchone()
+            if not row or not can_access_message(c, mid, user): return jsonify(ok=False, error="Сообщение недоступно"), 404
+            exists_saved = c.execute("SELECT 1 FROM saved_messages WHERE owner=? AND message_id=?", (user, mid)).fetchone()
+            if exists_saved: c.execute("DELETE FROM saved_messages WHERE owner=? AND message_id=?", (user, mid)); saved = False
+            else: c.execute("INSERT INTO saved_messages(owner,message_id,ts) VALUES(?,?,?)", (user, mid, int(time.time()))); saved = True
+        return jsonify(ok=True, saved=saved)
+    with db() as c:
+        rows = c.execute("SELECT m.id,m.sender,m.receiver,m.text,m.ts,m.kind,m.file_id,m.mime,m.reply_to,m.edited,m.deleted,s.ts AS saved_ts FROM saved_messages s JOIN messages m ON m.id=s.message_id WHERE s.owner=? ORDER BY s.ts DESC LIMIT 300", (user,)).fetchall()
+        out=[]
+        for row in rows:
+            item=dict(row); item["chat"] = row["receiver"] if row["sender"] == user else row["sender"]
+            item["name"] = display(c,user,item["sender"]); out.append(item)
+        return jsonify(out)
 
 @app.route("/api/upload", methods=["POST"])
 def upload():
@@ -942,21 +896,13 @@ def on_connect():
 
 @socketio.on("send")
 def on_send(d):
-    d = d or {}
     m = me()
     to = (d.get("to") or "").lower()
     text = (d.get("text") or "").strip()[:4000]
-    if not m:
-        return {"ok": False, "error": "Сессия закончилась. Войдите снова."}
-    if not text:
-        return {"ok": False, "error": "Пустое сообщение."}
-    error = deliver(m, to, text, reply_to=d.get("reply_to"))
-    if error == "blocked":
+    if not m or not text:
+        return
+    if deliver(m, to, text, reply_to=d.get("reply_to")) == "blocked":
         emit("blocked", {"key": to})
-        return {"ok": False, "error": "Нельзя отправить сообщение: пользователь заблокирован."}
-    if error:
-        return {"ok": False, "error": error}
-    return {"ok": True}
 
 
 @socketio.on("call")
@@ -998,4 +944,3 @@ def on_call(d):
 if __name__ == "__main__":
     socketio.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 5000)),
                  allow_unsafe_werkzeug=True)
-
