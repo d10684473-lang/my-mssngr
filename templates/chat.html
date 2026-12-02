@@ -6,146 +6,65 @@
   <meta name="theme-color" content="#234d55" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="/static/icon.png" />
-  <title>ramplez — Чаты</title>
+  <title>ramplez</title>
   <style>
     :root {
-      --bg: #f6f9fa;
-      --card: #ffffff;
+      --bg: #f5f8f9;
+      --panel: #ffffff;
       --soft: #eef4f5;
-      --ink: #234d55;
-      --text: #182c30;
-      --muted: #607f85;
-      --on-accent: #ffffff;
       --accent: #234d55;
-      --accent-hover: #19383e;
-      --bubble-in: #eef4f5;
-      --bubble-out: #234d55;
+      --accent-ink: #ffffff;
+      --text: #182b2f;
+      --muted: #628086;
       --line: #dce7e9;
-      --font-size: 15px;
+      --in-bubble: #eef4f5;
+      --out-bubble: #234d55;
+      --out-ink: #ffffff;
     }
-    [data-theme="dark"] {
+    body.theme-dark {
       --bg: #0f1719;
-      --card: #152023;
-      --soft: #1c2a2e;
-      --ink: #59a5b3;
+      --panel: #162023;
+      --soft: #1f2d31;
+      --accent: #3d8b99;
+      --accent-ink: #ffffff;
       --text: #eef5f6;
-      --muted: #8eaab0;
-      --on-accent: #ffffff;
-      --accent: #2e7380;
-      --accent-hover: #245c67;
-      --bubble-in: #1e2d31;
-      --bubble-out: #2b6773;
-      --line: #243539;
+      --muted: #8ea9ae;
+      --line: #27383c;
+      --in-bubble: #1f2d31;
+      --out-bubble: #2f727e;
+      --out-ink: #ffffff;
     }
-    [data-theme="oled"] {
-      --bg: #000000;
-      --card: #080b0c;
-      --soft: #111618;
-      --ink: #5aa6b4;
-      --text: #f4f8f9;
-      --muted: #7c969b;
-      --on-accent: #ffffff;
-      --accent: #25636f;
-      --accent-hover: #1c4e58;
-      --bubble-in: #12181a;
-      --bubble-out: #1d4d57;
-      --line: #192124;
+    body.theme-mint {
+      --bg: #f1faf7;
+      --panel: #ffffff;
+      --soft: #e2f5ee;
+      --accent: #1b6b5a;
+      --accent-ink: #ffffff;
+      --text: #122c26;
+      --muted: #557b72;
+      --line: #cce7de;
+      --in-bubble: #e2f5ee;
+      --out-bubble: #1b6b5a;
+      --out-ink: #ffffff;
     }
-    [data-theme="cyberpunk"] {
-      --bg: #0d0b1e;
-      --card: #161231;
-      --soft: #211b47;
-      --ink: #00f5d4;
-      --text: #f8f5ff;
-      --muted: #a69fd4;
-      --on-accent: #09121a;
-      --accent: #00e5c7;
-      --accent-hover: #00c4ab;
-      --bubble-in: #231d4c;
-      --bubble-out: #9b1fe8;
-      --line: #2d255e;
-    }
-    [data-theme="ocean"] {
-      --bg: #eef8ff;
-      --card: #ffffff;
-      --soft: #e0f2fe;
-      --ink: #0369a1;
-      --text: #0c4a6e;
-      --muted: #4b7c97;
-      --on-accent: #ffffff;
-      --accent: #0284c7;
-      --accent-hover: #0369a1;
-      --bubble-in: #e0f2fe;
-      --bubble-out: #0284c7;
-      --line: #bae6fd;
-    }
-    [data-theme="emerald"] {
-      --bg: #effaf4;
-      --card: #ffffff;
-      --soft: #dcfce7;
-      --ink: #047857;
-      --text: #064e3b;
-      --muted: #497868;
-      --on-accent: #ffffff;
-      --accent: #059669;
-      --accent-hover: #047857;
-      --bubble-in: #dcfce7;
-      --bubble-out: #059669;
-      --line: #bbf7d0;
-    }
-    [data-theme="neon"] {
-      --bg: #120b1d;
-      --card: #1b112b;
-      --soft: #281940;
-      --ink: #ff4da6;
-      --text: #fdf4ff;
-      --muted: #b89fd9;
-      --on-accent: #ffffff;
-      --accent: #e11d74;
-      --accent-hover: #be125e;
-      --bubble-in: #2a1b42;
-      --bubble-out: #7e22ce;
-      --line: #3b265c;
-    }
-    [data-theme="retro"] {
-      --bg: #faf4e6;
-      --card: #fffdf8;
-      --soft: #f2e6cc;
-      --ink: #8c4a27;
-      --text: #3d2414;
-      --muted: #7a5c46;
-      --on-accent: #ffffff;
-      --accent: #9c522b;
-      --accent-hover: #7d4020;
-      --bubble-in: #f2e6cc;
-      --bubble-out: #8c4a27;
-      --line: #e2d1b0;
-    }
-
-    [data-font-size="sm"] { --font-size: 13px; }
-    [data-font-size="md"] { --font-size: 15px; }
-    [data-font-size="lg"] { --font-size: 17px; }
-    [data-font-size="xl"] { --font-size: 19px; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, -apple-system, sans-serif; }
-    html, body, #screen-app, #app-shell { height: 100%; width: 100%; overflow: hidden; }
-    body { background: var(--bg); color: var(--text); font-size: var(--font-size); }
+    html, body { height: 100%; background: var(--bg); color: var(--text); }
 
-    #app-shell {
+    .app {
+      height: 100%;
       display: grid;
-      grid-template-columns: 320px 1fr auto auto;
-      gap: 0;
+      grid-template-columns: 300px 1fr;
     }
 
-    #left-sidebar {
-      background: var(--card);
+    .sidebar {
+      background: var(--panel);
       border-right: 1px solid var(--line);
       display: flex;
       flex-direction: column;
-      height: 100%;
       min-height: 0;
     }
-    .top-bar {
+    .side-top {
       padding: 14px;
       border-bottom: 1px solid var(--line);
       display: flex;
@@ -153,30 +72,75 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .brand-inline {
+    .brand-row {
       display: flex;
       align-items: center;
       gap: 10px;
     }
-    .brand-inline img {
-      width: 32px;
-      height: 32px;
+    .brand-row img {
+      width: 34px;
+      height: 34px;
       border-radius: 10px;
       object-fit: cover;
-      border: 1px solid var(--line);
     }
-    .brand-title {
+    .brand-name {
       font-size: 22px;
-      font-weight: 700;
-      color: var(--ink);
-      letter-spacing: -0.02em;
+      font-weight: 600;
+      color: var(--accent);
       line-height: 1;
     }
-    .user-handle {
+    .user-sub {
       font-size: 12px;
       color: var(--muted);
       margin-top: 2px;
     }
+    .search-box {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .search-box input {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 13px;
+    }
+    .search-box input:focus { outline: none; border-color: var(--accent); }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .chat-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+    .chat-item:hover { background: var(--soft); }
+    .chat-item.active { background: var(--soft); font-weight: 600; }
+    .chat-item-title { font-size: 14px; }
+    .chat-item-last {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .side-foot {
+      padding: 10px 12px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
     .btn {
       border: 1px solid var(--line);
       background: var(--soft);
@@ -186,218 +150,81 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.15s ease;
     }
-    .btn:hover { border-color: var(--accent); }
     .btn.primary {
       background: var(--accent);
-      color: var(--on-accent);
-      border-color: var(--accent);
-    }
-    .btn.primary:hover { background: var(--accent-hover); }
-
-    #folder-tabs-bar {
-      display: flex;
-      gap: 6px;
-      padding: 10px 12px;
-      overflow-x: auto;
-      border-bottom: 1px solid var(--line);
-    }
-    .folder-chip {
-      border: 1px solid var(--line);
-      background: var(--soft);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 12px;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .folder-chip.active {
-      background: var(--accent);
-      color: var(--on-accent);
+      color: var(--accent-ink);
       border-color: var(--accent);
     }
 
-    #chat-filter-pills {
-      display: flex;
-      gap: 5px;
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--line);
-      flex-wrap: wrap;
-    }
-    .type-pill {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      padding: 4px 8px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .type-pill.active {
-      background: var(--soft);
-      color: var(--ink);
-    }
-
-    #chat-list-container {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px;
-    }
-    .chat-card {
-      padding: 11px 12px;
-      border-radius: 14px;
-      cursor: pointer;
-      margin-bottom: 4px;
-      transition: background 0.15s ease;
-    }
-    .chat-card:hover { background: var(--soft); }
-    .chat-card.active {
-      background: var(--soft);
-      box-shadow: inset 3px 0 0 var(--accent);
-    }
-    .chat-card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 600;
-      font-size: 14px;
-    }
-    .chat-card-preview {
-      margin-top: 4px;
-      font-size: 12px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    #chat-workspace {
+    .main {
       display: flex;
       flex-direction: column;
-      height: 100%;
       min-height: 0;
-      background: var(--bg);
     }
-    #chat-header {
-      background: var(--card);
+    .top-chat {
+      background: var(--panel);
       border-bottom: 1px solid var(--line);
       padding: 12px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
-    #chat-header-title { font-size: 16px; font-weight: 700; }
-    #chat-header-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .header-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chat-title { font-size: 16px; font-weight: 600; }
+    .chat-sub { font-size: 12px; color: var(--muted); }
 
-    #pinned-messages-bar {
-      display: none;
-      background: var(--card);
-      border-bottom: 1px solid var(--line);
-      padding: 8px 18px;
-      font-size: 12px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    #messages-scroll-container {
+    .messages {
       flex: 1;
       overflow-y: auto;
-      padding: 18px 20px;
-      position: relative;
-    }
-    #messages-virtual-spacer { display: none; }
-    #messages-list-container {
-      max-width: 860px;
-      margin: 0 auto;
+      padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
-
-    .bubble {
+    .msg {
       max-width: 72%;
-      padding: 11px 14px;
-      border-radius: 16px;
-      background: var(--bubble-in);
+      background: var(--in-bubble);
       color: var(--text);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+      padding: 10px 14px;
+      border-radius: 16px;
     }
-    .bubble.own {
+    .msg.mine {
       align-self: flex-end;
-      background: var(--bubble-out);
-      color: var(--on-accent);
+      background: var(--out-bubble);
+      color: var(--out-ink);
     }
-    .bubble-author {
+    .msg-head {
       font-size: 11px;
       opacity: 0.75;
-      margin-bottom: 4px;
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
+      margin-bottom: 3px;
     }
-    .bubble-text { line-height: 1.5; word-break: break-word; }
-    .bubble-text pre {
-      margin: 6px 0;
-      padding: 9px 11px;
-      border-radius: 10px;
-      background: rgba(0, 0, 0, 0.14);
-      overflow-x: auto;
-      font-family: ui-monospace, monospace;
-      font-size: 13px;
+    .msg-reply {
+      font-size: 12px;
+      opacity: 0.8;
+      border-left: 2px solid currentColor;
+      padding-left: 8px;
+      margin-bottom: 5px;
     }
-    .bubble-text code {
-      padding: 1px 5px;
-      border-radius: 6px;
-      background: rgba(0, 0, 0, 0.12);
-      font-family: ui-monospace, monospace;
-    }
-    .spoiler {
-      background: currentColor;
-      color: transparent;
-      border-radius: 5px;
-      padding: 0 4px;
-      cursor: pointer;
-    }
-    .spoiler.revealed {
-      background: rgba(128, 128, 128, 0.22);
-      color: inherit;
-    }
-    .bubble-meta {
+    .msg-text { font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .msg-actions {
       margin-top: 6px;
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
       align-items: center;
-      font-size: 11px;
     }
-    .mini-tag {
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(128, 128, 128, 0.16);
-    }
-    .react-pill {
-      border: 1px solid rgba(128, 128, 128, 0.3);
+    .chip {
+      border: 1px solid rgba(128, 128, 128, 0.25);
       background: rgba(255, 255, 255, 0.16);
       color: inherit;
       border-radius: 999px;
-      padding: 2px 8px;
+      padding: 2px 7px;
       font-size: 11px;
       cursor: pointer;
     }
 
-    #typing-indicator-bar {
-      min-height: 20px;
-      padding: 0 20px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    #composer-context-banner {
+    .reply-bar {
       display: none;
       background: var(--soft);
       border-top: 1px solid var(--line);
@@ -406,140 +233,48 @@
       align-items: center;
       justify-content: space-between;
     }
+    .reply-bar.show { display: flex; }
 
-    .composer-box {
-      background: var(--card);
+    .composer {
+      background: var(--panel);
       border-top: 1px solid var(--line);
-      padding: 12px 16px 14px;
-    }
-    .format-row {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-    }
-    #composer-form {
+      padding: 12px 16px;
       display: flex;
       gap: 8px;
-      align-items: flex-end;
     }
-    #composer-textarea {
+    .composer input {
       flex: 1;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 10px 13px;
-      background: var(--bg);
-      color: var(--text);
-      resize: none;
-      min-height: 44px;
-      max-height: 130px;
-      font-size: inherit;
-    }
-    #composer-textarea:focus { outline: none; border-color: var(--accent); }
-
-    .options-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-    .options-row input, .options-row select {
       border: 1px solid var(--line);
       background: var(--bg);
       color: var(--text);
-      border-radius: 9px;
-      padding: 5px 9px;
-      font-size: 12px;
-    }
-
-    .drawer {
-      width: 330px;
-      background: var(--card);
-      border-left: 1px solid var(--line);
-      display: none;
-      flex-direction: column;
-      height: 100%;
-      min-height: 0;
-    }
-    .drawer.open { display: flex; }
-    .drawer-top {
-      padding: 13px 14px;
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 700;
-    }
-    .drawer-scroll {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .info-card {
-      background: var(--soft);
       border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 13px;
+      padding: 11px 13px;
+      font-size: 14px;
     }
-    .info-card.done .card-title { text-decoration: line-through; opacity: 0.6; }
+    .composer input:focus { outline: none; border-color: var(--accent); }
 
-    #context-menu-message {
-      position: fixed;
-      display: none;
-      z-index: 90;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 6px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
-      min-width: 195px;
-    }
-    .menu-opt {
-      padding: 8px 10px;
-      border-radius: 9px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .menu-opt:hover { background: var(--soft); }
-
-    #modal-backdrop {
+    .modal-bg {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 25, 0.45);
+      background: rgba(0, 0, 0, 0.35);
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 100;
       padding: 16px;
+      z-index: 50;
     }
-    #modal-backdrop.open { display: flex; }
-    .modal-card {
-      display: none;
+    .modal-bg.open { display: flex; }
+    .modal {
       width: 100%;
-      max-width: 500px;
-      max-height: 88vh;
-      overflow-y: auto;
-      background: var(--card);
+      max-width: 360px;
+      background: var(--panel);
       color: var(--text);
       border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 20px;
+      border-radius: 18px;
+      padding: 18px;
     }
-    .modal-card.open { display: block; }
-    .modal-title-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      font-weight: 700;
-      font-size: 16px;
-    }
-    .field-box { margin-bottom: 12px; }
-    .field-box label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; }
-    .field-box input, .field-box select {
+    .modal h3 { font-size: 16px; margin-bottom: 12px; }
+    .modal input {
       width: 100%;
       border: 1px solid var(--line);
       background: var(--bg);
@@ -547,1085 +282,292 @@
       border-radius: 10px;
       padding: 9px 11px;
       font-size: 13px;
-    }
-    .themes-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 7px;
-    }
-    .theme-item {
-      border: 1px solid var(--line);
-      background: var(--soft);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 8px 6px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .theme-item.active {
-      background: var(--accent);
-      color: var(--on-accent);
-      border-color: var(--accent);
+      margin-bottom: 10px;
     }
 
-    @media (max-width: 900px) {
-      #app-shell { grid-template-columns: 1fr; }
-      #chat-workspace { display: none; }
-      #app-shell.mobile-chat-open #left-sidebar { display: none; }
-      #app-shell.mobile-chat-open #chat-workspace { display: flex; }
-      .drawer { position: fixed; inset: 0; width: 100%; z-index: 60; }
+    @media (max-width: 760px) {
+      .app { grid-template-columns: 1fr; }
+      .main { display: none; }
+      .app.chat-open .sidebar { display: none; }
+      .app.chat-open .main { display: flex; }
     }
   </style>
 </head>
-<body>
-  <div id="screen-app">
-    <div id="app-shell" data-theme="{{ current_user.settings.theme or 'light' }}" data-font-size="{{ current_user.settings.fontSize or 'md' }}">
-      <aside id="left-sidebar">
-        <div class="top-bar">
-          <div class="brand-inline">
-            <img src="/static/icon.png" alt="ramplez" />
-            <div>
-              <div class="brand-title">ramplez</div>
-              <div id="current-user-badge" class="user-handle">@{{ current_user.username }}</div>
-            </div>
-          </div>
-          <div style="display:flex;gap:6px;">
-            <button type="button" id="btn-open-global-search" class="btn" data-action="open-global-search" title="Поиск (Ctrl+K)">Поиск</button>
-            <button type="button" id="btn-open-settings" class="btn" data-action="open-settings-modal" title="Настройки">Настройки</button>
-            <button type="button" class="btn primary" data-action="open-create-chat-modal">+ Чат</button>
-          </div>
-        </div>
-
-        <div id="folder-tabs-bar">
-          <button type="button" class="folder-chip active" data-action="select-folder" data-folder-id="all">Все чаты</button>
-          <button type="button" id="btn-create-folder" class="folder-chip" data-action="open-folder-modal">+ Папка</button>
-        </div>
-
-        <div id="chat-filter-pills">
-          <button type="button" class="type-pill active" data-action="filter-chats" data-filter="all">Все</button>
-          <button type="button" class="type-pill" data-action="filter-chats" data-filter="private">Личные</button>
-          <button type="button" class="type-pill" data-action="filter-chats" data-filter="group">Группы</button>
-          <button type="button" class="type-pill" data-action="filter-chats" data-filter="channel">Каналы</button>
-          <button type="button" class="type-pill" data-action="filter-chats" data-filter="secret">Секрет</button>
-        </div>
-
-        <div id="chat-list-container"></div>
-      </aside>
-
-      <main id="chat-workspace">
-        <header id="chat-header">
+<body class="theme-{{ current_user.theme or 'light' }}">
+  <div id="app" class="app">
+    <aside class="sidebar">
+      <div class="side-top">
+        <div class="brand-row">
+          <img src="/static/icon.png" alt="ramplez" />
           <div>
-            <div id="chat-header-title">Выберите чат</div>
-            <div id="chat-header-meta">ramplez — спокойный и быстрый мессенджер</div>
-          </div>
-          <div id="chat-header-badges" style="font-size:12px;color:var(--ink);font-weight:600;"></div>
-          <div class="header-tools">
-            <button type="button" id="btn-toggle-notes-drawer" class="btn" data-action="toggle-notes-drawer">Заметки и задачи</button>
-            <button type="button" id="btn-open-chat-settings" class="btn" data-action="open-chat-settings-modal">Параметры чата</button>
-            <button type="button" id="btn-export-chat" class="btn" data-action="export-chat">Сохранить JSON</button>
-          </div>
-        </header>
-
-        <div id="pinned-messages-bar">
-          <span id="pinned-message-preview">Закреплённое сообщение</span>
-          <button type="button" id="btn-cycle-pinned" class="btn" data-action="cycle-pinned">Дальше</button>
-        </div>
-
-        <div id="messages-scroll-container">
-          <div id="messages-virtual-spacer"></div>
-          <div id="messages-list-container"></div>
-          <button type="button" id="btn-scroll-bottom" class="btn primary" data-action="scroll-to-bottom" style="display:none;position:sticky;bottom:10px;float:right;">Вниз</button>
-        </div>
-
-        <div id="typing-indicator-bar">
-          <span id="typing-indicator-text"></span>
-        </div>
-
-        <div id="composer-context-banner">
-          <span id="composer-context-label"></span>
-          <button type="button" id="btn-cancel-context" class="btn" data-action="cancel-composer-context">Отмена</button>
-        </div>
-
-        <div class="composer-box">
-          <div class="format-row">
-            <button type="button" class="btn" data-action="insert-markdown" data-md="**текст**">Жирный</button>
-            <button type="button" class="btn" data-action="insert-markdown" data-md="*текст*">Курсив</button>
-            <button type="button" class="btn" data-action="insert-markdown" data-md="`код`">Код</button>
-            <button type="button" class="btn" data-action="insert-markdown" data-md="||спойлер||">Спойлер</button>
-          </div>
-
-          <form id="composer-form">
-            <textarea id="composer-textarea" placeholder="Напишите сообщение... (Enter — отправить, Shift+Enter — новая строка)"></textarea>
-            <button type="button" id="btn-voice-record" class="btn" data-action="toggle-voice-record">Голос</button>
-            <button type="submit" id="btn-composer-send" class="btn primary">Отправить</button>
-          </form>
-
-          <div class="options-row">
-            <input id="composer-tags-input" type="text" placeholder="Теги: #важно, #идея" />
-            <input id="composer-schedule-input" type="datetime-local" title="Отложенное время" />
-            <select id="composer-ttl-select" title="Автоудаление">
-              <option value="0">Без автоудаления</option>
-              <option value="15">Удалить через 15 сек</option>
-              <option value="60">Удалить через 60 сек</option>
-              <option value="300">Удалить через 5 мин</option>
-            </select>
+            <div class="brand-name">ramplez</div>
+            <div class="user-sub">{{ current_user.displayName }} · @{{ current_user.username }}</div>
           </div>
         </div>
-      </main>
+        <button type="button" id="new-chat-btn" class="btn primary">+ Чат</button>
+      </div>
 
-      <section id="right-thread-drawer" class="drawer">
-        <div id="thread-drawer-header" class="drawer-top">
-          <span>Ветка обсуждения</span>
-          <button type="button" class="btn" data-action="close-thread">Закрыть</button>
-        </div>
-        <div class="drawer-scroll">
-          <div id="thread-root-message" class="info-card"></div>
-          <div id="thread-replies-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-        </div>
-        <form id="thread-reply-form" style="padding:10px;border-top:1px solid var(--line);display:flex;gap:6px;">
-          <input id="thread-reply-input" type="text" placeholder="Ответ в ветку..." style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--text);" />
-          <button type="submit" class="btn primary">➤</button>
-        </form>
-      </section>
+      <div class="search-box">
+        <input id="search-input" type="search" placeholder="Поиск по чатам и сообщениям..." />
+      </div>
 
-      <section id="right-notes-drawer" class="drawer">
-        <div class="drawer-top">
-          <span>Заметки и задачи</span>
-          <button type="button" class="btn" data-action="toggle-notes-drawer">Закрыть</button>
+      <div id="chat-list" class="chat-list"></div>
+
+      <div class="side-foot">
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="btn" data-theme="light">Свет</button>
+          <button type="button" class="btn" data-theme="dark">Тьма</button>
+          <button type="button" class="btn" data-theme="mint">Мята</button>
         </div>
-        <div style="display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);">
-          <button type="button" id="notes-tab-all" class="folder-chip active" data-action="switch-notes-tab" data-kind="all">Всё</button>
-          <button type="button" id="notes-tab-note" class="folder-chip" data-action="switch-notes-tab" data-kind="note">Заметки</button>
-          <button type="button" id="notes-tab-todo" class="folder-chip" data-action="switch-notes-tab" data-kind="todo">Задачи</button>
+        <button type="button" id="logout-btn" class="btn">Выйти</button>
+      </div>
+    </aside>
+
+    <section class="main">
+      <header class="top-chat">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button type="button" id="back-btn" class="btn">← Чаты</button>
+          <div>
+            <div id="active-title" class="chat-title">Общий чат</div>
+            <div id="active-sub" class="chat-sub"></div>
+          </div>
         </div>
-        <form id="note-form" style="padding:10px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px;">
-          <select id="note-kind-select" style="border:1px solid var(--line);border-radius:9px;padding:7px;background:var(--bg);color:var(--text);">
-            <option value="todo">Задача</option>
-            <option value="note">Заметка</option>
-          </select>
-          <input id="note-title-input" type="text" placeholder="Заголовок..." style="border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--bg);color:var(--text);" />
-          <input id="note-body-input" type="text" placeholder="Короткое описание..." style="border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--bg);color:var(--text);" />
-          <button type="submit" class="btn primary">Добавить</button>
-        </form>
-        <div id="notes-list-container" class="drawer-scroll"></div>
-      </section>
-    </div>
+      </header>
+
+      <div id="messages" class="messages"></div>
+
+      <div id="reply-bar" class="reply-bar">
+        <span id="reply-label"></span>
+        <button type="button" id="cancel-context-btn" class="btn">Отмена</button>
+      </div>
+
+      <form id="send-form" class="composer">
+        <input id="msg-input" type="text" placeholder="Напишите сообщение..." autocomplete="off" required />
+        <button id="send-btn" type="submit" class="btn primary">Отправить</button>
+      </form>
+    </section>
   </div>
 
-  <div id="context-menu-message">
-    <div class="menu-opt" data-action="open-thread">Ответить в ветке</div>
-    <div class="menu-opt" data-action="start-edit-message">Редактировать</div>
-    <div class="menu-opt" data-action="toggle-pin-message">Закрепить / открепить</div>
-    <div class="menu-opt" data-action="translate-message" data-lang="en">Перевести на английский</div>
-    <div class="menu-opt" data-action="translate-message" data-lang="ru">Перевести на русский</div>
-    <div class="menu-opt" data-action="copy-message">Копировать текст</div>
-    <div class="menu-opt" data-action="delete-message-self">Удалить у меня</div>
-    <div class="menu-opt" data-action="delete-message-global">Удалить у всех</div>
-    <div style="display:flex;gap:6px;padding:8px 10px 4px;border-top:1px solid var(--line);margin-top:4px;">
-      <button type="button" class="react-pill" data-action="toggle-reaction" data-emoji="👍">👍</button>
-      <button type="button" class="react-pill" data-action="toggle-reaction" data-emoji="❤️">❤️</button>
-      <button type="button" class="react-pill" data-action="toggle-reaction" data-emoji="🔥">🔥</button>
-      <button type="button" class="react-pill" data-action="toggle-reaction" data-emoji="🚀">🚀</button>
-    </div>
-  </div>
-
-  <div id="modal-backdrop">
-    <div id="modal-settings" class="modal-card">
-      <div class="modal-title-row">
-        <span>Настройки ramplez</span>
-        <button type="button" class="btn" data-action="close-modal">Закрыть</button>
+  <div id="modal-bg" class="modal-bg">
+    <div class="modal">
+      <h3>Новый чат</h3>
+      <input id="chat-title-input" type="text" placeholder="Название чата (необязательно)" />
+      <input id="chat-user-input" type="text" placeholder="Никнейм собеседника (например: ramplez)" />
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+        <button type="button" id="close-modal-btn" class="btn">Отмена</button>
+        <button type="button" id="create-chat-confirm" class="btn primary">Создать</button>
       </div>
-      <div class="field-box">
-        <label>Тема оформления</label>
-        <div class="themes-grid">
-          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="light">Светлая</button>
-          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="dark">Тёмная</button>
-          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="oled">OLED</button>
-          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="cyberpunk">Киберпанк</button>
-          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="ocean">Океан</button>
-          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="emerald">Изумруд</button>
-          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="neon">Неон</button>
-          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="retro">Ретро</button>
-        </div>
-      </div>
-      <div class="field-box">
-        <label for="settings-font-size">Размер шрифта</label>
-        <select id="settings-font-size">
-          <option value="sm">Малый</option>
-          <option value="md">Обычный</option>
-          <option value="lg">Крупный</option>
-          <option value="xl">Очень крупный</option>
-        </select>
-      </div>
-      <div class="field-box">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="checkbox" id="settings-stealth-mode" /> Скрывать статус «в сети» (невидимка)
-        </label>
-      </div>
-      <div class="field-box">
-        <label for="settings-block-user-id">Чёрный список (ID пользователя)</label>
-        <div style="display:flex;gap:6px;">
-          <input id="settings-block-user-id" type="text" placeholder="usr_..." />
-          <button type="button" class="btn" data-action="block-user">Блок</button>
-        </div>
-      </div>
-      <div class="field-box">
-        <label for="qr-approve-session-input">Подтвердить вход по коду с другого устройства</label>
-        <div style="display:flex;gap:6px;">
-          <input id="qr-approve-session-input" type="text" placeholder="QR-XXXXXXXX" />
-          <button type="button" id="btn-qr-approve" class="btn primary" data-action="qr-approve">Подтвердить</button>
-        </div>
-      </div>
-      <div style="display:flex;justify-content:space-between;margin-top:16px;">
-        <button type="button" class="btn" data-action="logout">Выйти</button>
-        <button type="button" class="btn primary" data-action="save-appearance-settings">Сохранить</button>
-      </div>
-    </div>
-
-    <div id="modal-create-chat" class="modal-card">
-      <div class="modal-title-row">
-        <span>Новый чат</span>
-        <button type="button" class="btn" data-action="close-modal">Закрыть</button>
-      </div>
-      <div class="field-box">
-        <label for="new-chat-type">Формат</label>
-        <select id="new-chat-type">
-          <option value="group">Группа</option>
-          <option value="private">Личный чат</option>
-          <option value="channel">Канал</option>
-          <option value="secret">Секретный чат с автоудалением</option>
-        </select>
-      </div>
-      <div class="field-box">
-        <label for="new-chat-title">Название</label>
-        <input id="new-chat-title" type="text" placeholder="Например: Команда запуска" />
-      </div>
-      <div class="field-box">
-        <label for="new-chat-desc">Описание</label>
-        <input id="new-chat-desc" type="text" placeholder="О чём этот чат" />
-      </div>
-      <div class="field-box">
-        <label for="new-chat-members">Участники (@никнеймы через запятую)</label>
-        <input id="new-chat-members" type="text" placeholder="ramplez_hq" />
-      </div>
-      <div class="field-box">
-        <label for="new-chat-ttl">Автоудаление сообщений (сек, 0 — выкл)</label>
-        <input id="new-chat-ttl" type="number" min="0" value="0" />
-      </div>
-      <div class="field-box">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="checkbox" id="new-chat-prevent-forward" /> Запретить копирование текста
-        </label>
-      </div>
-      <div class="field-box">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="checkbox" id="new-chat-antispam" checked /> Защита от флуда (антиспам)
-        </label>
-      </div>
-      <button type="button" class="btn primary" style="width:100%;padding:11px;" data-action="create-chat">Создать чат</button>
-    </div>
-
-    <div id="modal-chat-settings" class="modal-card">
-      <div class="modal-title-row">
-        <span>Параметры чата</span>
-        <button type="button" class="btn" data-action="close-modal">Закрыть</button>
-      </div>
-      <div class="field-box">
-        <label for="edit-chat-title">Название</label>
-        <input id="edit-chat-title" type="text" />
-      </div>
-      <div class="field-box">
-        <label for="edit-chat-ttl">Автоудаление (сек)</label>
-        <input id="edit-chat-ttl" type="number" min="0" />
-      </div>
-      <div class="field-box">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="checkbox" id="edit-chat-prevent-forward" /> Запретить копирование
-        </label>
-      </div>
-      <div class="field-box">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-          <input type="checkbox" id="edit-chat-antispam" /> Антиспам-фильтр
-        </label>
-      </div>
-      <button type="button" class="btn primary" style="margin-bottom:14px;" data-action="save-chat-settings">Сохранить</button>
-      <div class="field-box">
-        <label>Участники</label>
-        <div id="chat-members-moderation-list"></div>
-      </div>
-    </div>
-
-    <div id="modal-folder-editor" class="modal-card">
-      <div class="modal-title-row">
-        <span>Новая папка</span>
-        <button type="button" class="btn" data-action="close-modal">Закрыть</button>
-      </div>
-      <div class="field-box">
-        <label for="folder-name-input">Название папки</label>
-        <input id="folder-name-input" type="text" placeholder="Работа, Личное, Каналы" />
-      </div>
-      <div class="field-box">
-        <label for="folder-icon-select">Значок</label>
-        <select id="folder-icon-select">
-          <option value="📁">📁 Папка</option>
-          <option value="💼">💼 Работа</option>
-          <option value="🕵️">🕵️ Секрет</option>
-          <option value="📢">📢 Каналы</option>
-        </select>
-      </div>
-      <div class="field-box">
-        <label for="folder-filter-types">Показывать только тип</label>
-        <select id="folder-filter-types">
-          <option value="">Все типы</option>
-          <option value="private">Личные</option>
-          <option value="group">Группы</option>
-          <option value="channel">Каналы</option>
-          <option value="secret">Секретные</option>
-        </select>
-      </div>
-      <button type="button" class="btn primary" style="width:100%;padding:11px;" data-action="save-folder">Создать папку</button>
-    </div>
-
-    <div id="modal-global-search" class="modal-card">
-      <div class="modal-title-row">
-        <span>Поиск по ramplez (Ctrl+K)</span>
-        <button type="button" class="btn" data-action="close-modal">Закрыть</button>
-      </div>
-      <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <input id="global-search-input" type="text" placeholder="Что ищем..." style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:var(--bg);color:var(--text);" />
-        <select id="global-search-scope" style="border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--text);">
-          <option value="all">Везде</option>
-          <option value="messages">Сообщения</option>
-          <option value="tags">Теги</option>
-          <option value="chats">Чаты</option>
-          <option value="notes">Заметки</option>
-        </select>
-      </div>
-      <div id="global-search-results" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
   </div>
 
   <script>
-    const CURRENT_USER = {{ current_user | tojson }};
+    const ME = {{ current_user | tojson }};
+    let activeChatId = "chat_main";
+    let messagesCache = [];
+    let replyToMsg = null;
+    let editingMsgId = null;
 
-    (() => {
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("/sw.js").catch(() => {});
-      }
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
 
-      const state = {
-        user: CURRENT_USER || null,
-        chats: [],
-        folders: [],
-        activeFolderId: "all",
-        activeFilter: "all",
-        activeChatId: null,
-        activeChat: null,
-        messages: [],
-        notes: [],
-        notesTab: "all",
-        activeThreadRootId: null,
-        editingMessageId: null,
-        contextMessage: null,
-        pinnedIndex: 0,
-        mediaRecorder: null,
-        audioChunks: [],
-        recordStartTs: 0,
-      };
+    function esc(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
-      async function emitEvent(event, data = {}) {
-        const res = await fetch("/api/event", {
+    async function loadState() {
+      const q = encodeURIComponent(document.getElementById("search-input").value.trim());
+      const res = await fetch(`/api/state?chatId=${encodeURIComponent(activeChatId)}&q=${q}`);
+      const data = await res.json();
+      if (!data.ok) return;
+
+      activeChatId = data.activeChat?.chatId || activeChatId;
+      messagesCache = data.messages || [];
+
+      document.getElementById("active-title").textContent = data.activeChat?.title || "Чат";
+      document.getElementById("active-sub").textContent = data.activeChat?.subtitle || "";
+
+      const listEl = document.getElementById("chat-list");
+      listEl.innerHTML = (data.chats || []).map((c) => `
+        <div class="chat-item ${c.chatId === activeChatId ? "active" : ""}" data-chat="${esc(c.chatId)}">
+          <div class="chat-item-title">${esc(c.title)}</div>
+          <div class="chat-item-last">${esc(c.lastMessage)}</div>
+        </div>
+      `).join("");
+
+      const box = document.getElementById("messages");
+      box.innerHTML = messagesCache.map((m) => {
+        const mine = m.senderId === ME.userId;
+        const reacts = Object.entries(m.reactions || {})
+          .map(([em, users]) => `<button type="button" class="chip" data-react="${esc(m.messageId)}" data-emoji="${esc(em)}">${esc(em)} ${users.length}</button>`)
+          .join("");
+        return `
+          <div class="msg ${mine ? "mine" : ""}">
+            <div class="msg-head">${esc(m.senderName)} · @${esc(m.senderUsername)}${m.edited ? " · изм." : ""}</div>
+            ${m.replyTo ? `<div class="msg-reply">Ответ: ${esc(m.replyTo.text)}</div>` : ""}
+            <div class="msg-text">${esc(m.content)}</div>
+            <div class="msg-actions">
+              <button type="button" class="chip" data-react="${esc(m.messageId)}" data-emoji="👍">👍</button>
+              <button type="button" class="chip" data-react="${esc(m.messageId)}" data-emoji="❤️">❤️</button>
+              <button type="button" class="chip" data-react="${esc(m.messageId)}" data-emoji="🔥">🔥</button>
+              ${reacts}
+              <button type="button" class="chip" data-reply="${esc(m.messageId)}">Ответить</button>
+              ${mine ? `<button type="button" class="chip" data-edit="${esc(m.messageId)}">Изм.</button>` : ""}
+              ${mine ? `<button type="button" class="chip" data-del="${esc(m.messageId)}">Удалить</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearContext() {
+      replyToMsg = null;
+      editingMsgId = null;
+      document.getElementById("reply-bar").classList.remove("show");
+      document.getElementById("send-btn").textContent = "Отправить";
+      document.getElementById("msg-input").value = "";
+    }
+
+    document.getElementById("send-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("msg-input");
+      const content = input.value.trim();
+      if (!content) return;
+
+      if (editingMsgId) {
+        await fetch("/api/messages/edit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ event, data }),
+          body: JSON.stringify({ chatId: activeChatId, messageId: editingMsgId, content }),
         });
-        const json = await res.json();
-        if (!json.ok) throw new Error(json.error || "Ошибка");
-        return json.data;
+        clearContext();
+        await loadState();
+        return;
       }
 
-      function esc(str) {
-        return String(str || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-      }
-
-      function formatText(raw) {
-        let html = esc(raw);
-        html = html.replace(/```([\s\S]*?)```/g, (_, c) => `<pre><code>${c.trim()}</code></pre>`);
-        html = html.replace(/`([^`\n]+)`/g, (_, c) => `<code>${c}</code>`);
-        html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
-        html = html.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
-        html = html.replace(/\|\|([^|\n]+)\|\|/g, (_, s) => `<span class="spoiler" data-action="toggle-spoiler">${s}</span>`);
-        html = html.replace(/\n/g, "<br>");
-        return html;
-      }
-
-      function playPing() {
-        if (!state.user?.settings?.soundEnabled) return;
-        try {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (!Ctx) return;
-          const ctx = new Ctx();
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.frequency.value = 620;
-          g.gain.value = 0.03;
-          osc.connect(g);
-          g.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.07);
-        } catch (_) {}
-      }
-
-      function applyTheme() {
-        const shell = document.getElementById("app-shell");
-        const s = state.user?.settings || {};
-        shell.setAttribute("data-theme", s.theme || "light");
-        shell.setAttribute("data-font-size", s.fontSize || "md");
-        document.querySelectorAll(".theme-item").forEach((b) => {
-          b.classList.toggle("active", b.dataset.themeChoice === (s.theme || "light"));
-        });
-      }
-
-      function filteredChats() {
-        let list = [...state.chats];
-        if (state.activeFolderId !== "all") {
-          const f = state.folders.find((x) => x.folderId === state.activeFolderId);
-          if (f?.filters?.chatTypes) list = list.filter((c) => c.type === f.filters.chatTypes);
-        }
-        if (state.activeFilter !== "all") {
-          list = list.filter((c) => c.type === state.activeFilter);
-        }
-        return list;
-      }
-
-      function renderFolders() {
-        const bar = document.getElementById("folder-tabs-bar");
-        const addBtn = document.getElementById("btn-create-folder");
-        bar.innerHTML = "";
-
-        const all = document.createElement("button");
-        all.type = "button";
-        all.className = "folder-chip" + (state.activeFolderId === "all" ? " active" : "");
-        all.dataset.action = "select-folder";
-        all.dataset.folderId = "all";
-        all.textContent = "Все чаты";
-        bar.appendChild(all);
-
-        state.folders.forEach((f) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "folder-chip" + (state.activeFolderId === f.folderId ? " active" : "");
-          b.dataset.action = "select-folder";
-          b.dataset.folderId = f.folderId;
-          b.textContent = `${f.icon || "📁"} ${f.name}`;
-          bar.appendChild(b);
-        });
-
-        bar.appendChild(addBtn);
-      }
-
-      function renderChats() {
-        const box = document.getElementById("chat-list-container");
-        const list = filteredChats();
-        if (!list.length) {
-          box.innerHTML = `<div style="padding:18px;font-size:13px;color:var(--muted);">Пока нет чатов в этом разделе</div>`;
-          return;
-        }
-        box.innerHTML = list
-          .map((c) => {
-            const active = c.chatId === state.activeChatId ? " active" : "";
-            const preview = c.lastMessage ? `${c.lastMessage.senderUsername}: ${c.lastMessage.content}` : (c.description || "Сообщений пока нет");
-            return `
-              <div class="chat-card${active}" data-action="select-chat" data-chat-id="${esc(c.chatId)}">
-                <div class="chat-card-head">
-                  <span>${esc(c.title)}</span>
-                  <span style="font-size:11px;color:var(--muted);">${esc(c.type)}</span>
-                </div>
-                <div class="chat-card-preview">${esc(preview)}</div>
-              </div>
-            `;
-          })
-          .join("");
-      }
-
-      function renderHeader() {
-        const c = state.activeChat;
-        if (!c) return;
-        document.getElementById("chat-header-title").textContent = c.title;
-        document.getElementById("chat-header-meta").textContent =
-          `Участников: ${(c.members || []).length} • Автоудаление: ${c.selfDestructSec || 0} сек`;
-
-        const flags = [];
-        if (c.preventForward) flags.push("Запрет копирования");
-        if (c.antiSpamEnabled) flags.push("Антиспам");
-        if (c.type === "secret") flags.push("Секретный");
-        document.getElementById("chat-header-badges").textContent = flags.join(" · ");
-
-        const pins = c.pinnedMessageIds || [];
-        const pinBar = document.getElementById("pinned-messages-bar");
-        if (pins.length) {
-          pinBar.style.display = "flex";
-          const pid = pins[state.pinnedIndex % pins.length];
-          const found = state.messages.find((m) => m.messageId === pid);
-          document.getElementById("pinned-message-preview").textContent =
-            `Закреплено (${(state.pinnedIndex % pins.length) + 1}/${pins.length}): ${found ? found.content : pid}`;
-        } else {
-          pinBar.style.display = "none";
-        }
-      }
-
-      function renderMessages() {
-        const list = document.getElementById("messages-list-container");
-        list.style.userSelect = state.activeChat?.preventForward ? "none" : "text";
-        list.innerHTML = state.messages
-          .map((m) => {
-            const own = m.senderId === state.user?.userId;
-            const tags = (m.tags || []).map((t) => `<span class="mini-tag">#${esc(t)}</span>`).join("");
-            const reacts = Object.entries(m.reactions || {})
-              .map(([em, u]) => `<button type="button" class="react-pill" data-action="toggle-reaction" data-message-id="${esc(m.messageId)}" data-emoji="${esc(em)}">${esc(em)} ${u.length}</button>`)
-              .join("");
-            const threadBtn = m.threadCount
-              ? `<button type="button" class="react-pill" data-action="open-thread" data-message-id="${esc(m.messageId)}">Ветка (${m.threadCount})</button>`
-              : "";
-            const ed = (m.editHistory || []).length ? " · ред." : "";
-            const ttl = m.expiresAt ? " · таймер" : "";
-            return `
-              <div class="bubble${own ? " own" : ""}" data-message-id="${esc(m.messageId)}">
-                <div class="bubble-author">
-                  <span>@${esc(m.senderUsername || "user")}</span>
-                  <span>${ed}${ttl}</span>
-                </div>
-                <div class="bubble-text">${formatText(m.content)}</div>
-                <div class="bubble-meta">${tags}${reacts}${threadBtn}</div>
-              </div>
-            `;
-          })
-          .join("");
-
-        const sc = document.getElementById("messages-scroll-container");
-        sc.scrollTop = sc.scrollHeight;
-      }
-
-      function renderNotes() {
-        const box = document.getElementById("notes-list-container");
-        const items = state.notes.filter((n) => (state.notesTab === "all" ? true : n.kind === state.notesTab));
-        if (!items.length) {
-          box.innerHTML = `<div style="font-size:12px;color:var(--muted);">Здесь пока пусто</div>`;
-          return;
-        }
-        box.innerHTML = items
-          .map(
-            (n) => `
-              <div class="info-card${n.completed ? " done" : ""}">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <strong class="card-title">${n.kind === "todo" ? "☐ " : ""}${esc(n.title)}</strong>
-                  <div style="display:flex;gap:4px;">
-                    ${n.kind === "todo" ? `<button type="button" class="btn" data-action="toggle-todo-item" data-note-id="${esc(n.noteId)}">Готово</button>` : ""}
-                    <button type="button" class="btn" data-action="delete-note" data-note-id="${esc(n.noteId)}">✕</button>
-                  </div>
-                </div>
-                <div style="font-size:12px;color:var(--muted);margin-top:4px;">${esc(n.body || "")}</div>
-              </div>
-            `
-          )
-          .join("");
-      }
-
-      async function openChat(chatId) {
-        const data = await emitEvent("chat:join", { chatId });
-        state.activeChatId = chatId;
-        state.activeChat = data.chat;
-        state.messages = data.messages || [];
-        state.notes = data.notes || [];
-        state.pinnedIndex = 0;
-        document.getElementById("app-shell").classList.add("mobile-chat-open");
-        renderChats();
-        renderHeader();
-        renderMessages();
-        renderNotes();
-      }
-
-      async function init() {
-        const data = await emitEvent("user:syncState");
-        state.user = data.user;
-        state.chats = data.chats || [];
-        state.folders = data.folders || [];
-        applyTheme();
-        renderFolders();
-        renderChats();
-        if (state.chats.length) await openChat(state.chats[0].chatId);
-      }
-
-      function openModal(id) {
-        document.getElementById("modal-backdrop").classList.add("open");
-        document.querySelectorAll(".modal-card").forEach((m) => m.classList.remove("open"));
-        document.getElementById(id)?.classList.add("open");
-      }
-
-      function closeModals() {
-        document.getElementById("modal-backdrop").classList.remove("open");
-        document.querySelectorAll(".modal-card").forEach((m) => m.classList.remove("open"));
-      }
-
-      async function sendMsg(overrideText = null, extra = {}) {
-        if (!state.activeChatId) return;
-        const ta = document.getElementById("composer-textarea");
-        const content = (overrideText !== null ? overrideText : ta.value).trim();
-        if (!content) return;
-
-        if (state.editingMessageId) {
-          await emitEvent("message:edit", {
-            chatId: state.activeChatId,
-            messageId: state.editingMessageId,
-            content,
-          });
-          state.editingMessageId = null;
-          document.getElementById("composer-context-banner").style.display = "none";
-          ta.value = "";
-          await openChat(state.activeChatId);
-          return;
-        }
-
-        const tags = (document.getElementById("composer-tags-input").value || "")
-          .split(",")
-          .map((t) => t.trim())
-          .filter(Boolean);
-        const ttl = Number(document.getElementById("composer-ttl-select").value || 0);
-        const scheduledFor = document.getElementById("composer-schedule-input").value || null;
-
-        await emitEvent("message:send", {
-          tempId: "tmp_" + Date.now(),
-          chatId: state.activeChatId,
+      await fetch("/api/messages/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chatId: activeChatId,
           content,
-          tags,
-          selfDestructSec: ttl,
-          scheduledFor,
-          ...extra,
+          replyTo: replyToMsg ? { author: replyToMsg.senderName, text: replyToMsg.content } : null,
+        }),
+      });
+      clearContext();
+      await loadState();
+    });
+
+    document.addEventListener("click", async (e) => {
+      const chatEl = e.target.closest("[data-chat]");
+      if (chatEl) {
+        activeChatId = chatEl.dataset.chat;
+        document.getElementById("app").classList.add("chat-open");
+        await loadState();
+        return;
+      }
+
+      const reactEl = e.target.closest("[data-react]");
+      if (reactEl) {
+        await fetch("/api/messages/react", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chatId: activeChatId, messageId: reactEl.dataset.react, emoji: reactEl.dataset.emoji }),
         });
-
-        if (overrideText === null) ta.value = "";
-        playPing();
-        await openChat(state.activeChatId);
+        await loadState();
+        return;
       }
 
-      async function toggleVoice() {
-        const btn = document.getElementById("btn-voice-record");
-        if (state.mediaRecorder && state.mediaRecorder.state === "recording") {
-          state.mediaRecorder.stop();
-          btn.textContent = "Голос";
-          return;
+      const replyEl = e.target.closest("[data-reply]");
+      if (replyEl) {
+        const msg = messagesCache.find((x) => x.messageId === replyEl.dataset.reply);
+        if (msg) {
+          editingMsgId = null;
+          replyToMsg = msg;
+          document.getElementById("reply-label").textContent = `Ответ ${msg.senderName}: ${msg.content}`;
+          document.getElementById("reply-bar").classList.add("show");
+          document.getElementById("msg-input").focus();
         }
-        if (!navigator.mediaDevices?.getUserMedia) {
-          await sendMsg("Голосовое сообщение (0:03)", { type: "voice", voiceDurationSec: 3 });
-          return;
-        }
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          state.audioChunks = [];
-          state.recordStartTs = Date.now();
-          state.mediaRecorder = new MediaRecorder(stream);
-          state.mediaRecorder.ondataavailable = (e) => state.audioChunks.push(e.data);
-          state.mediaRecorder.onstop = async () => {
-            stream.getTracks().forEach((t) => t.stop());
-            const sec = Math.max(1, Math.round((Date.now() - state.recordStartTs) / 1000));
-            await sendMsg(`Голосовое сообщение (${sec} сек)`, { type: "voice", voiceDurationSec: sec });
-          };
-          state.mediaRecorder.start();
-          btn.textContent = "Стоп";
-        } catch (_) {
-          await sendMsg("Голосовое сообщение", { type: "voice", voiceDurationSec: 3 });
-        }
+        return;
       }
 
-      document.addEventListener("contextmenu", (e) => {
-        const row = e.target.closest(".bubble");
-        if (!row) return;
-        if (state.activeChat?.preventForward) {
-          e.preventDefault();
-          return;
+      const editEl = e.target.closest("[data-edit]");
+      if (editEl) {
+        const msg = messagesCache.find((x) => x.messageId === editEl.dataset.edit);
+        if (msg) {
+          replyToMsg = null;
+          editingMsgId = msg.messageId;
+          document.getElementById("reply-label").textContent = "Редактируем сообщение";
+          document.getElementById("reply-bar").classList.add("show");
+          document.getElementById("send-btn").textContent = "Сохранить";
+          const inp = document.getElementById("msg-input");
+          inp.value = msg.content;
+          inp.focus();
         }
-        e.preventDefault();
-        state.contextMessage = state.messages.find((m) => m.messageId === row.dataset.messageId) || null;
-        const menu = document.getElementById("context-menu-message");
-        menu.style.display = "block";
-        menu.style.left = `${Math.min(e.clientX, window.innerWidth - 210)}px`;
-        menu.style.top = `${Math.min(e.clientY, window.innerHeight - 280)}px`;
-      });
+        return;
+      }
 
-      document.addEventListener("click", async (e) => {
-        if (!e.target.closest("#context-menu-message")) {
-          document.getElementById("context-menu-message").style.display = "none";
-        }
-        const el = e.target.closest("[data-action]");
-        if (!el) return;
-        const act = el.dataset.action;
-
-        try {
-          if (act === "toggle-spoiler") return el.classList.toggle("revealed");
-          if (act === "select-folder") {
-            state.activeFolderId = el.dataset.folderId;
-            renderFolders();
-            renderChats();
-            return;
-          }
-          if (act === "filter-chats") {
-            state.activeFilter = el.dataset.filter;
-            document.querySelectorAll(".type-pill").forEach((p) => p.classList.toggle("active", p.dataset.filter === state.activeFilter));
-            renderChats();
-            return;
-          }
-          if (act === "select-chat") return await openChat(el.dataset.chatId);
-          if (act === "open-create-chat-modal") return openModal("modal-create-chat");
-          if (act === "open-folder-modal") return openModal("modal-folder-editor");
-          if (act === "open-global-search") {
-            openModal("modal-global-search");
-            document.getElementById("global-search-input").focus();
-            return;
-          }
-          if (act === "close-modal") return closeModals();
-
-          if (act === "open-settings-modal") {
-            document.getElementById("settings-font-size").value = state.user?.settings?.fontSize || "md";
-            document.getElementById("settings-stealth-mode").checked = Boolean(state.user?.stealthMode);
-            applyTheme();
-            openModal("modal-settings");
-            return;
-          }
-          if (act === "select-theme") {
-            const t = el.dataset.themeChoice;
-            await emitEvent("settings:updateTheme", { theme: t });
-            state.user.settings.theme = t;
-            applyTheme();
-            return;
-          }
-          if (act === "save-appearance-settings") {
-            const fontSize = document.getElementById("settings-font-size").value;
-            const stealthMode = document.getElementById("settings-stealth-mode").checked;
-            await emitEvent("settings:updateTheme", { fontSize });
-            await emitEvent("presence:update", { stealthMode });
-            state.user.settings.fontSize = fontSize;
-            state.user.stealthMode = stealthMode;
-            applyTheme();
-            closeModals();
-            return;
-          }
-          if (act === "block-user") {
-            const targetUserId = document.getElementById("settings-block-user-id").value.trim();
-            if (targetUserId) await emitEvent("privacy:blockUser", { targetUserId, block: true });
-            return;
-          }
-          if (act === "qr-approve") {
-            const qrSessionId = document.getElementById("qr-approve-session-input").value.trim();
-            const r = await fetch("/api/auth/qr/approve", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ qrSessionId }),
-            });
-            const d = await r.json();
-            alert(d.ok ? "Вход подтверждён" : (d.error || "Ошибка"));
-            return;
-          }
-          if (act === "logout") {
-            await fetch("/api/auth/logout", { method: "POST" });
-            window.location.href = "/login";
-            return;
-          }
-
-          if (act === "create-chat") {
-            const created = await emitEvent("chat:create", {
-              type: document.getElementById("new-chat-type").value,
-              title: document.getElementById("new-chat-title").value,
-              description: document.getElementById("new-chat-desc").value,
-              participantUsernames: document.getElementById("new-chat-members").value,
-              selfDestructSec: Number(document.getElementById("new-chat-ttl").value || 0),
-              preventForward: document.getElementById("new-chat-prevent-forward").checked,
-              antiSpamEnabled: document.getElementById("new-chat-antispam").checked,
-            });
-            state.chats.unshift(created.chat);
-            closeModals();
-            renderChats();
-            await openChat(created.chat.chatId);
-            return;
-          }
-
-          if (act === "save-folder") {
-            const res = await emitEvent("folder:upsert", {
-              name: document.getElementById("folder-name-input").value,
-              icon: document.getElementById("folder-icon-select").value,
-              filters: { chatTypes: document.getElementById("folder-filter-types").value || null },
-            });
-            state.folders = res.folders;
-            closeModals();
-            renderFolders();
-            return;
-          }
-
-          if (act === "open-chat-settings-modal") {
-            const c = state.activeChat;
-            if (!c) return;
-            document.getElementById("edit-chat-title").value = c.title || "";
-            document.getElementById("edit-chat-ttl").value = c.selfDestructSec || 0;
-            document.getElementById("edit-chat-prevent-forward").checked = Boolean(c.preventForward);
-            document.getElementById("edit-chat-antispam").checked = Boolean(c.antiSpamEnabled);
-            document.getElementById("chat-members-moderation-list").innerHTML = (c.members || [])
-              .map(
-                (m) => `
-                  <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px;">
-                    <span>@${esc(m.username)} · ${esc(m.role)}</span>
-                    <div style="display:flex;gap:4px;">
-                      <button type="button" class="btn" data-action="moderate-member" data-target-id="${esc(m.userId)}" data-mod-action="mute">Мут</button>
-                      <button type="button" class="btn" data-action="moderate-member" data-target-id="${esc(m.userId)}" data-mod-action="kick">Удалить</button>
-                    </div>
-                  </div>
-                `
-              )
-              .join("");
-            openModal("modal-chat-settings");
-            return;
-          }
-
-          if (act === "save-chat-settings") {
-            await emitEvent("chat:updateSettings", {
-              chatId: state.activeChatId,
-              title: document.getElementById("edit-chat-title").value,
-              selfDestructSec: Number(document.getElementById("edit-chat-ttl").value || 0),
-              preventForward: document.getElementById("edit-chat-prevent-forward").checked,
-              antiSpamEnabled: document.getElementById("edit-chat-antispam").checked,
-            });
-            closeModals();
-            await openChat(state.activeChatId);
-            return;
-          }
-
-          if (act === "moderate-member") {
-            await emitEvent("member:moderate", {
-              chatId: state.activeChatId,
-              targetUserId: el.dataset.targetId,
-              action: el.dataset.modAction,
-              durationSec: 300,
-            });
-            await openChat(state.activeChatId);
-            return;
-          }
-
-          if (act === "export-chat") {
-            const exp = await emitEvent("export:chatData", { chatId: state.activeChatId });
-            const blob = new Blob([JSON.stringify(exp, null, 2)], { type: "application/json" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `ramplez-${state.activeChatId}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            return;
-          }
-
-          if (act === "insert-markdown") {
-            const ta = document.getElementById("composer-textarea");
-            ta.value = `${ta.value}${ta.value ? " " : ""}${el.dataset.md}`;
-            ta.focus();
-            return;
-          }
-
-          if (act === "toggle-voice-record") return toggleVoice();
-          if (act === "toggle-notes-drawer") return document.getElementById("right-notes-drawer").classList.toggle("open");
-
-          if (act === "switch-notes-tab") {
-            state.notesTab = el.dataset.kind;
-            document.querySelectorAll("#right-notes-drawer .folder-chip").forEach((b) => b.classList.toggle("active", b.dataset.kind === state.notesTab));
-            renderNotes();
-            return;
-          }
-
-          if (act === "toggle-todo-item") {
-            const n = state.notes.find((x) => x.noteId === el.dataset.noteId);
-            if (n) {
-              await emitEvent("note:upsert", { chatId: state.activeChatId, noteId: n.noteId, kind: n.kind, completed: !n.completed });
-              await openChat(state.activeChatId);
-            }
-            return;
-          }
-
-          if (act === "delete-note") {
-            await emitEvent("note:delete", { chatId: state.activeChatId, noteId: el.dataset.noteId });
-            await openChat(state.activeChatId);
-            return;
-          }
-
-          if (act === "cycle-pinned") {
-            state.pinnedIndex += 1;
-            renderHeader();
-            return;
-          }
-
-          if (act === "scroll-to-bottom") {
-            const sc = document.getElementById("messages-scroll-container");
-            sc.scrollTop = sc.scrollHeight;
-            return;
-          }
-
-          if (act === "toggle-reaction") {
-            const mid = el.dataset.messageId || state.contextMessage?.messageId;
-            const emoji = el.dataset.emoji;
-            if (mid && emoji) {
-              await emitEvent("message:reactionToggle", { chatId: state.activeChatId, messageId: mid, emoji });
-              await openChat(state.activeChatId);
-            }
-            return;
-          }
-
-          if (act === "start-edit-message" && state.contextMessage) {
-            state.editingMessageId = state.contextMessage.messageId;
-            document.getElementById("composer-textarea").value = state.contextMessage.content;
-            document.getElementById("composer-context-label").textContent = "Редактируем сообщение";
-            document.getElementById("composer-context-banner").style.display = "flex";
-            return;
-          }
-
-          if (act === "cancel-composer-context") {
-            state.editingMessageId = null;
-            document.getElementById("composer-context-banner").style.display = "none";
-            return;
-          }
-
-          if (act === "delete-message-self" && state.contextMessage) {
-            await emitEvent("message:delete", { chatId: state.activeChatId, messageId: state.contextMessage.messageId, scope: "self" });
-            await openChat(state.activeChatId);
-            return;
-          }
-
-          if (act === "delete-message-global" && state.contextMessage) {
-            await emitEvent("message:delete", { chatId: state.activeChatId, messageId: state.contextMessage.messageId, scope: "global" });
-            await openChat(state.activeChatId);
-            return;
-          }
-
-          if (act === "toggle-pin-message" && state.contextMessage) {
-            const pins = state.activeChat?.pinnedMessageIds || [];
-            await emitEvent("chat:pinMessage", {
-              chatId: state.activeChatId,
-              messageId: state.contextMessage.messageId,
-              unpin: pins.includes(state.contextMessage.messageId),
-            });
-            await openChat(state.activeChatId);
-            return;
-          }
-
-          if (act === "translate-message" && state.contextMessage) {
-            const tr = await emitEvent("message:translate", {
-              chatId: state.activeChatId,
-              messageId: state.contextMessage.messageId,
-              targetLang: el.dataset.lang || "en",
-            });
-            alert(tr.translated);
-            return;
-          }
-
-          if (act === "copy-message" && state.contextMessage) {
-            if (state.activeChat?.preventForward) {
-              alert("В этом чате копирование отключено");
-              return;
-            }
-            await navigator.clipboard?.writeText(state.contextMessage.content || "");
-            return;
-          }
-
-          if (act === "open-thread") {
-            const rootId = el.dataset.messageId || state.contextMessage?.messageId;
-            if (!rootId) return;
-            const d = await emitEvent("thread:open", { chatId: state.activeChatId, rootMessageId: rootId });
-            state.activeThreadRootId = rootId;
-            document.getElementById("thread-root-message").innerHTML =
-              `<strong>@${esc(d.rootMessage.senderUsername)}</strong><div style="margin-top:4px;">${formatText(d.rootMessage.content)}</div>`;
-            document.getElementById("thread-replies-list").innerHTML = (d.replies || [])
-              .map((r) => `<div class="info-card"><strong>@${esc(r.senderUsername)}</strong><div style="margin-top:4px;">${formatText(r.content)}</div></div>`)
-              .join("");
-            document.getElementById("right-thread-drawer").classList.add("open");
-            return;
-          }
-
-          if (act === "close-thread") {
-            state.activeThreadRootId = null;
-            document.getElementById("right-thread-drawer").classList.remove("open");
-          }
-        } catch (err) {
-          alert(err.message || "Ошибка");
-        }
-      });
-
-      document.getElementById("composer-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        try { await sendMsg(); } catch (err) { alert(err.message); }
-      });
-
-      document.getElementById("composer-textarea").addEventListener("keydown", async (e) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-          e.preventDefault();
-          try { await sendMsg(); } catch (err) { alert(err.message); }
-        }
-      });
-
-      document.getElementById("thread-reply-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (!state.activeThreadRootId || !state.activeChatId) return;
-        const inp = document.getElementById("thread-reply-input");
-        const txt = inp.value.trim();
-        if (!txt) return;
-        inp.value = "";
-        await sendMsg(txt, { parentMessageId: state.activeThreadRootId });
-        const d = await emitEvent("thread:open", { chatId: state.activeChatId, rootMessageId: state.activeThreadRootId });
-        document.getElementById("thread-replies-list").innerHTML = (d.replies || [])
-          .map((r) => `<div class="info-card"><strong>@${esc(r.senderUsername)}</strong><div style="margin-top:4px;">${formatText(r.content)}</div></div>`)
-          .join("");
-      });
-
-      document.getElementById("note-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (!state.activeChatId) return;
-        await emitEvent("note:upsert", {
-          chatId: state.activeChatId,
-          kind: document.getElementById("note-kind-select").value,
-          title: document.getElementById("note-title-input").value,
-          body: document.getElementById("note-body-input").value,
+      const delEl = e.target.closest("[data-del]");
+      if (delEl) {
+        await fetch("/api/messages/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chatId: activeChatId, messageId: delEl.dataset.del }),
         });
-        document.getElementById("note-title-input").value = "";
-        document.getElementById("note-body-input").value = "";
-        await openChat(state.activeChatId);
-      });
-
-      async function runSearch() {
-        const query = document.getElementById("global-search-input").value;
-        const scope = document.getElementById("global-search-scope").value;
-        const res = await emitEvent("search:global", { query, scope });
-        const out = document.getElementById("global-search-results");
-        const rows = [];
-        (res.chats || []).forEach((c) => rows.push(`<div class="info-card" style="cursor:pointer;" data-action="select-chat" data-chat-id="${esc(c.chatId)}">Чат: <strong>${esc(c.title)}</strong></div>`));
-        (res.messages || []).forEach((m) => rows.push(`<div class="info-card" style="cursor:pointer;" data-action="select-chat" data-chat-id="${esc(m.chatId)}"><strong>${esc(m.chatTitle)}</strong>: ${esc(m.content)}</div>`));
-        (res.notes || []).forEach((n) => rows.push(`<div class="info-card"><strong>${esc(n.title)}</strong>: ${esc(n.body)}</div>`));
-        out.innerHTML = rows.join("") || `<div style="font-size:12px;color:var(--muted);">Ничего не найдено</div>`;
+        await loadState();
+        return;
       }
 
-      document.getElementById("global-search-input").addEventListener("input", runSearch);
-      document.getElementById("global-search-scope").addEventListener("change", runSearch);
+      const themeEl = e.target.closest("[data-theme]");
+      if (themeEl) {
+        const t = themeEl.dataset.theme;
+        document.body.className = `theme-${t}`;
+        await fetch("/api/theme", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ theme: t }),
+        });
+      }
+    });
 
-      document.addEventListener("keydown", (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-          e.preventDefault();
-          openModal("modal-global-search");
-          document.getElementById("global-search-input").focus();
-        } else if (e.key === "Escape") {
-          closeModals();
-          document.getElementById("context-menu-message").style.display = "none";
-        }
+    document.getElementById("cancel-context-btn").addEventListener("click", clearContext);
+    document.getElementById("back-btn").addEventListener("click", () => document.getElementById("app").classList.remove("chat-open"));
+    document.getElementById("new-chat-btn").addEventListener("click", () => document.getElementById("modal-bg").classList.add("open"));
+    document.getElementById("close-modal-btn").addEventListener("click", () => document.getElementById("modal-bg").classList.remove("open"));
+
+    document.getElementById("create-chat-confirm").addEventListener("click", async () => {
+      const title = document.getElementById("chat-title-input").value.trim();
+      const username = document.getElementById("chat-user-input").value.trim();
+      const res = await fetch("/api/chats/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, username }),
       });
+      const data = await res.json();
+      document.getElementById("modal-bg").classList.remove("open");
+      document.getElementById("chat-title-input").value = "";
+      document.getElementById("chat-user-input").value = "";
+      if (data.ok && data.chat) {
+        activeChatId = data.chat.chatId;
+        document.getElementById("app").classList.add("chat-open");
+        await loadState();
+      }
+    });
 
-      init().catch((err) => console.error(err));
-    })();
+    document.getElementById("search-input").addEventListener("input", loadState);
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await fetch("/api/logout", { method: "POST" });
+      window.location.href = "/login";
+    });
+
+    loadState();
+    setInterval(loadState, 3000);
   </script>
 </body>
 </html>
