@@ -1,60 +1,63 @@
 <!DOCTYPE html>
 <html lang="ru" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Aegis</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] }, colors: { brand: '#8b5cf6' } } } }
-    </script>
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-        /* Экран загрузки для Render Cold Start */
-        #loader { position: fixed; inset: 0; background: #0f172a; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.5s; }
-        .spinner { width: 40px; height: 40px; border: 4px solid rgba(255,255,255,0.1); border-left-color: #8b5cf6; border-radius: 50%; animation: spin 1s linear infinite; }
-        @keyframes spin { 100% { transform: rotate(360deg); } }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ramplez — Вход</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%233b82f6'/%3E%3Cpath d='M30 40 Q30 30 40 30 L60 30 Q70 30 70 40 L70 50 Q70 60 60 60 L50 60 L35 75 L35 60 Q30 60 30 50 Z' fill='white'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0e1621; --sidebar: #17212b; --border: #242f3d; --text: #ffffff; --muted: #7f91a4; --accent: #345d66; --hover: #202b36; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+  body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; align-items: center; justify-content: center; }
+  .login-card { background: var(--sidebar); border: 1px solid var(--border); padding: 40px; border-radius: 24px; width: 100%; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); text-align: center; }
+  .logo { font-size: 32px; font-weight: 700; color: var(--accent); letter-spacing: -1px; margin-bottom: 10px; }
+  .sub { color: var(--muted); margin-bottom: 30px; font-size: 15px; }
+  .input-group { margin-bottom: 15px; text-align: left; }
+  .input-group input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); outline: none; font-size: 15px; transition: 0.2s; }
+  .input-group input:focus { border-color: var(--accent); }
+  .btn { width: 100%; padding: 14px; border-radius: 12px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-secondary { background: transparent; color: var(--muted); font-size: 14px; padding: 10px; }
+  .error { color: #ef4444; background: rgba(239,68,68,0.1); padding: 10px; border-radius: 10px; margin-bottom: 15px; font-size: 14px; }
+</style>
 </head>
-<body class="bg-gray-50 text-gray-900 dark:bg-[#0f172a] dark:text-white h-screen flex items-center justify-center transition-colors">
-
-    <div id="loader">
-        <div class="spinner mb-4"></div>
-        <p class="text-gray-400 text-sm animate-pulse">Подключение к серверу...</p>
+<body>
+  <form class="login-card" method="POST" action="/">
+    <div class="logo">ramplez</div>
+    <div class="sub">Самый быстрый мессенджер</div>
+    
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    
+    <div class="input-group">
+      <input type="text" name="username" placeholder="Имя пользователя (username)" required autocomplete="off">
     </div>
-
-    <div class="w-full max-w-md p-8 bg-white dark:bg-[#1e293b] rounded-3xl shadow-2xl border border-gray-200 dark:border-slate-700">
-        <div class="text-center mb-8">
-            <div class="w-16 h-16 mx-auto bg-brand/20 text-brand rounded-full flex items-center justify-center text-3xl mb-4">🛡️</div>
-            <h1 class="text-2xl font-bold">Aegis Messenger</h1>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Вход без номера телефона</p>
-        </div>
-
-        {% if error %}
-        <div class="bg-red-500/10 border border-red-500 text-red-500 text-sm p-3 rounded-xl mb-4 text-center">
-            {{ error }}
-        </div>
-        {% endif %}
-
-        <form method="POST" class="space-y-4">
-            <input type="text" name="username" placeholder="@username" required class="w-full px-4 py-3 bg-gray-100 dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand transition-all">
-            <input type="password" name="password" placeholder="Пароль" required class="w-full px-4 py-3 bg-gray-100 dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand transition-all">
-            
-            <div class="flex gap-3 pt-2">
-                <button type="submit" name="action" value="login" class="flex-1 py-3 bg-brand hover:bg-violet-700 text-white rounded-xl font-medium transition-colors">Войти</button>
-                <button type="submit" name="action" value="register" class="flex-1 py-3 bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 text-gray-900 dark:text-white rounded-xl font-medium transition-colors">Регистрация</button>
-            </div>
-        </form>
+    
+    <div class="input-group" id="nameField" style="display: none;">
+      <input type="text" name="name" placeholder="Ваше Имя" autocomplete="off">
     </div>
+    
+    <div class="input-group">
+      <input type="password" name="password" placeholder="Пароль" required autocomplete="current-password">
+    </div>
+    
+    <input type="hidden" name="action" id="actionInput" value="login">
+    
+    <button type="submit" class="btn btn-primary" id="submitBtn">Войти</button>
+    <button type="button" class="btn btn-secondary" id="toggleBtn">Нет аккаунта? Зарегистрироваться</button>
+  </form>
 
-    <script>
-        // Скрываем экран загрузки, когда страница полностью загрузилась
-        window.addEventListener('load', () => {
-            const loader = document.getElementById('loader');
-            loader.style.opacity = '0';
-            setTimeout(() => loader.style.display = 'none', 500);
-        });
-    </script>
+<script>
+  let isRegister = false;
+  document.getElementById('toggleBtn').addEventListener('click', () => {
+    isRegister = !isRegister;
+    document.getElementById('actionInput').value = isRegister ? 'register' : 'login';
+    document.getElementById('submitBtn').textContent = isRegister ? 'Зарегистрироваться' : 'Войти';
+    document.getElementById('toggleBtn').textContent = isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
+    document.getElementById('nameField').style.display = isRegister ? 'block' : 'none';
+    document.querySelector('input[name="name"]').required = isRegister;
+  });
+</script>
 </body>
 </html>
