@@ -11,7 +11,7 @@ except Exception:  # без библиотеки всё работает, про
     WebPushException = Exception
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "change-me-please")
+app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 MAX_FILE = 10 * 1024 * 1024
 socketio = SocketIO(app, async_mode="threading", cors_allowed_origins="*")
@@ -918,4 +918,3 @@ def on_call(d):
 if __name__ == "__main__":
     socketio.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 5000)),
                  allow_unsafe_werkzeug=True)
-
