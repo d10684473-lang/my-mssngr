@@ -1,242 +1,573 @@
 <!DOCTYPE html>
 <html lang="ru" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aegis Chat</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] }, colors: { brand: '#8b5cf6', panel: '#1e293b' } } } }
-    </script>
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
-        .chat-active { background: rgba(139, 92, 246, 0.1); border-left: 4px solid #8b5cf6; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#17212b">
+<title>Ramplez</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e1621; --sidebar: #17212b; --border: #242f3d;
+    --text: #ffffff; --muted: #7f91a4; --accent: #3b82f6;
+    --my-msg: #2b5278; --other-msg: #182533; --hover: #202b36;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; overflow: hidden; }
+  
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* МЕНЮ (DRAWER) */
+  .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; display: none; opacity: 0; transition: opacity 0.3s; }
+  .drawer-overlay.show { display: block; opacity: 1; }
+  .drawer { position: fixed; top: 0; left: -320px; width: 320px; height: 100%; background: var(--sidebar); z-index: 100; border-right: 1px solid var(--border); display: flex; flex-direction: column; transition: transform 0.3s ease; }
+  .drawer.open { transform: translateX(320px); }
+  .drawer-head { padding: 20px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid var(--border); }
+  .drawer-avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; }
+  .drawer-info { flex: 1; }
+  .drawer-name { font-weight: 600; font-size: 16px; }
+  .drawer-sub { color: var(--muted); font-size: 14px; }
+  .drawer-menu { flex: 1; overflow-y: auto; padding: 10px; }
+  .menu-item { display: flex; align-items: center; gap: 15px; padding: 12px 15px; border-radius: 10px; cursor: pointer; color: var(--text); text-decoration: none; transition: background 0.2s; font-size: 15px; }
+  .menu-item:hover { background: var(--hover); }
+  .menu-icon { font-size: 20px; width: 24px; text-align: center; }
+  .menu-label { flex: 1; }
+  
+  .toggle-switch { position: relative; width: 40px; height: 22px; background: var(--border); border-radius: 11px; cursor: pointer; transition: background 0.3s; }
+  .toggle-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform 0.3s; }
+  .toggle-switch.active { background: var(--accent); }
+  .toggle-switch.active::after { transform: translateX(18px); }
+
+  /* SIDEBAR */
+  .sidebar { width: 340px; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; z-index: 10; position: relative; }
+  .side-head { padding: 12px 15px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+  .icon-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 20px; padding: 8px; border-radius: 50%; transition: 0.2s; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .icon-btn:hover { background: var(--hover); color: var(--text); }
+  .logo { font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; flex: 1; }
+  
+  .search-box { padding: 10px 15px; }
+  .search-box input { width: 100%; padding: 12px 16px; border-radius: 10px; border: none; background: var(--hover); color: var(--text); outline: none; font-size: 14px; }
+
+  .chat-list { flex: 1; overflow-y: auto; padding: 8px; }
+  .chat-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: var(--text); cursor: pointer; transition: 0.1s; margin-bottom: 2px; }
+  .chat-item:hover { background: var(--hover); }
+  .chat-item.active { background: var(--accent); color: #fff; }
+  .chat-item.active .chat-sub { color: rgba(255,255,255,0.8); }
+  
+  .avatar { width: 50px; height: 50px; border-radius: 50%; background: #2b5278; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 20px; flex-shrink: 0; position: relative; }
+  .avatar.online::after { content: ''; position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; background: #10b981; border: 2px solid var(--sidebar); border-radius: 50%; }
+  .chat-info { flex: 1; min-width: 0; }
+  .chat-name { font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .chat-sub { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* MAIN */
+  .main { flex: 1; display: flex; flex-direction: column; background: var(--bg); min-width: 0; }
+  .chat-head { padding: 12px 20px; background: var(--sidebar); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+  .chat-head .avatar { width: 42px; height: 42px; font-size: 18px; }
+  .status-line { font-size: 13px; color: var(--accent); margin-top: 2px; }
+  .status-line.online { color: #10b981; }
+  
+  .messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
+  .messages-inner { max-width: 800px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+
+  .msg-row { display: flex; flex-direction: column; max-width: 70%; animation: fadeIn 0.15s ease-out; }
+  .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+  .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+  .bubble { padding: 10px 14px; border-radius: 16px; line-height: 1.4; position: relative; word-break: break-word; font-size: 15px; }
+  .mine .bubble { background: var(--my-msg); color: #fff; border-bottom-right-radius: 4px; }
+  .theirs .bubble { background: var(--other-msg); color: var(--text); border-bottom-left-radius: 4px; }
+  
+  .msg-foot { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 11px; margin-top: 4px; opacity: 0.7; }
+  .msg-foot .read { color: #10b981; letter-spacing: -2px; }
+
+  /* COMPOSER */
+  .composer { padding: 15px 20px; background: var(--sidebar); border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .composer-inner { max-width: 800px; margin: 0 auto; width: 100%; display: flex; align-items: center; gap: 8px; background: var(--hover); border-radius: 20px; padding: 5px 12px; }
+  .composer textarea { flex: 1; background: transparent; border: none; color: var(--text); outline: none; font-size: 15px; resize: none; max-height: 100px; padding: 8px 0; font-family: inherit; }
+  .send-btn { background: var(--accent); color: #fff; border: none; border-radius: 50%; width: 36px; height: 36px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+
+  /* MODALS & SEARCH RESULTS */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(2px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+  .modal.show { display: flex; }
+  .modal-card { background: var(--sidebar); border: 1px solid var(--border); width: 100%; max-width: 400px; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .modal-card h3 { font-size: 18px; text-align: center; }
+  .modal-card input { width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--bg); color: var(--text); outline: none; font-size: 15px; }
+  .btn { padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; border: none; text-align: center; text-decoration: none; font-size: 15px; }
+  .btn-p { background: var(--accent); color: #fff; }
+  .btn-s { background: var(--hover); color: var(--text); }
+  
+  .search-result-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; cursor: pointer; text-decoration: none; color: var(--text); }
+  .search-result-item:hover { background: var(--hover); }
+
+  @media (max-width: 768px) {
+    .sidebar { width: 100%; display: {{ 'none' if mode else 'flex' }}; }
+    .main { display: {{ 'flex' if mode else 'none' }}; }
+    .msg-row { max-width: 85%; }
+  }
+</style>
 </head>
-<body class="bg-gray-50 text-gray-900 dark:bg-[#0f172a] dark:text-white h-screen flex overflow-hidden transition-colors">
+<body>
 
-    <!-- ЛЕВАЯ КОЛОНКА (Профиль, Папки, Чаты) -->
-    <div id="left-col" class="w-full md:w-[320px] bg-white dark:bg-panel border-r border-gray-200 dark:border-slate-700 flex flex-col flex-shrink-0 transition-transform">
-        <div class="p-4 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center font-bold">
-                    {{ current_user[0]|upper }}
-                </div>
-                <div>
-                    <h2 class="font-semibold text-sm">@{{ current_user }}</h2>
-                    <p class="text-xs text-green-500">В сети</p>
-                </div>
-            </div>
-            <div class="flex gap-2">
-                <button onclick="toggleTheme()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800 text-lg">🌓</button>
-                <a href="/logout" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800 text-lg">🚪</a>
-            </div>
-        </div>
+<script>
+  const CSRF_TOKEN = "{{ session.get('csrf_token', '') }}";
+  const _fetch = window.fetch.bind(window);
+  window.fetch = (url, opts = {}) => {
+    const m = (opts.method || 'GET').toUpperCase();
+    if (m !== 'GET' && m !== 'HEAD') {
+      opts.headers = new Headers(opts.headers || {});
+      opts.headers.set('X-CSRFToken', CSRF_TOKEN);
+    }
+    return _fetch(url, opts);
+  };
+</script>
 
-        <!-- Поиск (Ctrl+K) -->
-        <div class="p-3">
-            <input type="text" id="search-bar" placeholder="Поиск (Ctrl+K)..." class="w-full px-4 py-2 bg-gray-100 dark:bg-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand text-sm">
-        </div>
-
-        <!-- Умные папки -->
-        <div class="flex gap-2 px-3 pb-3 overflow-x-auto no-scrollbar">
-            <button class="px-3 py-1.5 bg-brand text-white rounded-lg text-xs font-medium">Все</button>
-            <button class="px-3 py-1.5 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 rounded-lg text-xs font-medium">Личные</button>
-            <button class="px-3 py-1.5 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 rounded-lg text-xs font-medium">Группы</button>
-            <button class="px-3 py-1.5 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 rounded-lg text-xs font-medium">Избранное</button>
-        </div>
-
-        <!-- Список чатов -->
-        <div class="flex-1 overflow-y-auto" id="chat-list">
-            {% for user in users %}
-            <div onclick="openChat({{ user.id }}, '{{ user.username }}')" class="p-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors chat-item" data-id="{{ user.id }}">
-                <div class="w-12 h-12 rounded-full bg-gray-200 dark:bg-slate-700 flex items-center justify-center text-lg font-bold">
-                    {{ user.username[0]|upper }}
-                </div>
-                <div class="flex-1 min-w-0">
-                    <h3 class="font-semibold text-sm truncate">@{{ user.username }}</h3>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 truncate">Нажмите, чтобы написать</p>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
+<!-- ВЫЕЗЖАЮЩЕЕ МЕНЮ -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="drawer-avatar">{{ me.name[0]|upper if me.name else 'U' }}</div>
+    <div class="drawer-info">
+      <div class="drawer-name">{{ me.name }}</div>
+      <div class="drawer-sub">@{{ me.username }}</div>
     </div>
-
-    <!-- ЦЕНТРАЛЬНАЯ КОЛОНКА (Чат) -->
-    <div id="center-col" class="hidden md:flex flex-1 flex-col bg-gray-50 dark:bg-[#0f172a] relative">
-        <!-- Шапка чата -->
-        <div class="px-6 py-4 bg-white/80 dark:bg-panel/80 backdrop-blur-md border-b border-gray-200 dark:border-slate-700 flex justify-between items-center sticky top-0 z-10">
-            <div class="flex items-center gap-3">
-                <button onclick="toggleMobileView()" class="md:hidden text-2xl mr-2">←</button>
-                <div>
-                    <h2 class="font-semibold text-lg" id="chat-name">Выберите чат</h2>
-                    <p class="text-xs text-gray-500 dark:text-gray-400" id="typing-status">Онлайн</p>
-                </div>
-            </div>
-            <button onclick="toggleRightCol()" class="p-2 bg-gray-100 dark:bg-slate-800 rounded-lg hover:bg-gray-200 dark:hover:bg-slate-700">🧵 Треды</button>
-        </div>
-
-        <!-- Сообщения -->
-        <div id="messages" class="flex-1 overflow-y-auto p-6 space-y-4">
-            <div class="text-center text-gray-400 text-sm my-10" id="empty-state">Выберите собеседника слева</div>
-        </div>
-
-        <!-- Поле ввода -->
-        <div class="p-4 bg-white dark:bg-panel border-t border-gray-200 dark:border-slate-700">
-            <div class="max-w-4xl mx-auto flex gap-2 items-end bg-gray-100 dark:bg-slate-800 p-2 rounded-2xl">
-                <button onclick="sendEmoji('😊')" class="p-2 text-xl hover:scale-110 transition-transform">😊</button>
-                <textarea id="msg-input" rows="1" placeholder="Сообщение..." class="flex-1 bg-transparent border-none focus:ring-0 resize-none max-h-32 py-2 text-sm" onkeydown="if(event.key==='Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); }"></textarea>
-                <button onclick="sendMessage()" class="p-2 bg-brand text-white rounded-xl hover:bg-violet-700 w-10 h-10 flex items-center justify-center">➤</button>
-            </div>
-        </div>
+  </div>
+  <div class="drawer-menu">
+    <div class="menu-item" onclick="document.getElementById('profileModal').classList.add('show'); toggleDrawer();">
+      <span class="menu-icon">👤</span><span class="menu-label">Мой профиль</span>
     </div>
-
-    <!-- ПРАВАЯ КОЛОНКА (Треды и Заметки) -->
-    <div id="right-col" class="hidden w-[300px] bg-white dark:bg-panel border-l border-gray-200 dark:border-slate-700 flex-col flex-shrink-0">
-        <div class="p-4 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center">
-            <h3 class="font-semibold">Обсуждения</h3>
-            <button onclick="toggleRightCol()" class="text-gray-500 hover:text-red-500">✖</button>
-        </div>
-        <div class="flex-1 p-4 overflow-y-auto space-y-4">
-            <div>
-                <h4 class="text-sm font-semibold mb-2 text-brand">🧵 Тред</h4>
-                <div id="thread-content" class="text-sm text-gray-500 dark:text-gray-400 italic">Кликните на сообщение, чтобы открыть ветку обсуждения.</div>
-            </div>
-            <hr class="border-gray-200 dark:border-slate-700">
-            <div>
-                <h4 class="text-sm font-semibold mb-2 text-brand">📝 Заметки чата</h4>
-                <textarea class="w-full h-32 p-2 bg-gray-50 dark:bg-slate-800 rounded-lg text-sm border border-gray-200 dark:border-slate-700 resize-none" placeholder="Общие заметки..."></textarea>
-            </div>
-        </div>
+    <div class="menu-item" onclick="document.getElementById('groupModal').classList.add('show'); toggleDrawer();">
+      <span class="menu-icon">👥</span><span class="menu-label">Создать группу</span>
     </div>
+    <div class="menu-item" onclick="document.getElementById('channelModal').classList.add('show'); toggleDrawer();">
+      <span class="menu-icon">📢</span><span class="menu-label">Создать канал</span>
+    </div>
+    <div class="menu-item" onclick="showContacts(); toggleDrawer();">
+      <span class="menu-icon">📇</span><span class="menu-label">Контакты</span>
+    </div>
+    <div class="menu-item" onclick="showCalls(); toggleDrawer();">
+      <span class="menu-icon">📞</span><span class="menu-label">Звонки</span>
+    </div>
+    <a href="/chat?u={{ me.id }}" class="menu-item">
+      <span class="menu-icon">📑</span><span class="menu-label">Избранное</span>
+    </a>
+    <div class="menu-item" onclick="document.getElementById('profileModal').classList.add('show'); toggleDrawer();">
+      <span class="menu-icon">⚙️</span><span class="menu-label">Настройки</span>
+    </div>
+    <div class="menu-item" onclick="toggleTheme()">
+      <span class="menu-icon">🌙</span><span class="menu-label">Ночной режим</span>
+      <div class="toggle-switch active" id="themeToggle"></div>
+    </div>
+  </div>
+</div>
 
-    <script>
-        // --- ЛОГИКА ТЕМЫ ---
-        function toggleTheme() {
-            document.documentElement.classList.toggle('dark');
-        }
-        if (localStorage.getItem('theme') === 'light') document.documentElement.classList.remove('dark');
-        document.documentElement.addEventListener('click', () => {
-            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-        });
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <div class="side-head">
+    <button class="icon-btn" onclick="toggleDrawer()">☰</button>
+    <span class="logo">ramplez</span>
+    <button class="icon-btn" onclick="document.getElementById('profileModal').classList.add('show')">⚙️</button>
+  </div>
+  
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Поиск по @username..." oninput="searchUsers(this.value)">
+    <div id="searchResults" style="margin-top:10px; display:none; max-height: 300px; overflow-y: auto;"></div>
+  </div>
 
-        // --- SOCKET.IO ---
-        const socket = io();
-        const myUserId = {{ session['user_id'] }};
-        let activeReceiverId = null;
+  <div class="chat-list" id="chatList">
+    {% for c in conversations %}
+    <a href="/chat?{{ 'g=' if c.type == 'group' else 'u=' }}{{ c.id }}" class="chat-item {% if (group and c.type == 'group' and group.id == c.id) or (other and c.type == 'user' and other.id == c.id) %}active{% endif %}">
+      <div class="avatar {{ 'online' if c.online else '' }}">{{ c.title[0]|upper if c.title else '?' }}</div>
+      <div class="chat-info">
+        <div class="chat-name">{{ c.title }}</div>
+        <div class="chat-sub">{{ c.sub }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
 
-        // Поиск по Ctrl+K
-        document.addEventListener('keydown', (e) => {
-            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-                e.preventDefault();
-                document.getElementById('search-bar').focus();
-            }
-        });
+<!-- MAIN -->
+<div class="main" id="mainPanel">
+  {% if mode %}
+  <div class="chat-head">
+    <a href="/chat" class="icon-btn" style="display:{{ 'inline-flex' if mode else 'none' }};">←</a>
+    <div class="avatar {{ 'online' if mode == 'personal' and other and other.last_seen > now - 30 else '' }}">
+        {% if other %}{{ other.name[0]|upper if other.name else 'U' }}{% elif group %}{{ group.title[0]|upper if group.title else 'G' }}{% else %}?{% endif %}
+    </div>
+    <div style="flex:1;">
+      <div style="font-weight:600; font-size:16px;">
+          {% if other %}{{ other.name }}{% elif group %}{{ group.title }}{% else %}Чат{% endif %}
+      </div>
+      <div class="status-line {{ 'online' if mode == 'personal' and other and other.last_seen > now - 30 else '' }}" id="typingStatus">
+        {% if mode == 'personal' and other %}
+            {{ 'в сети' if other.last_seen > now - 30 else 'не в сети' }}
+        {% elif mode == 'group' %}
+            Групповой чат
+        {% else %}
+            Сохраненные сообщения
+        {% endif %}
+      </div>
+    </div>
+    {% if mode == 'personal' and other and other.id != me.id %}
+    <button class="icon-btn" onclick="startCall(false)">📞</button>
+    <button class="icon-btn" onclick="startCall(true)">📹</button>
+    {% endif %}
+  </div>
 
-        function openChat(receiverId, username) {
-            activeReceiverId = receiverId;
-            document.getElementById('chat-name').innerText = '@' + username;
-            document.getElementById('messages').innerHTML = '';
-            document.getElementById('empty-state').style.display = 'none';
-            
-            // Подсветка активного чата
-            document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('chat-active'));
-            document.querySelector(`.chat-item[data-id="${receiverId}"]`).classList.add('chat-active');
+  <div class="messages" id="messagesBox"><div class="messages-inner" id="messagesInner"></div></div>
 
-            socket.emit('join_chat', { receiver_id: receiverId });
+  <div class="composer">
+    <div class="composer-inner">
+      <input type="file" id="fileInput" hidden onchange="uploadFile(this)">
+      <button class="icon-btn" onclick="document.getElementById('fileInput').click()">📎</button>
+      <button class="icon-btn" onclick="startVoiceRecord()">🎤</button>
+      <textarea id="msgInput" rows="1" placeholder="Сообщение..." oninput="handleTyping(this)" onkeydown="if(event.key==='Enter' && !event.shiftKey) sendMessage(event)"></textarea>
+      <button class="send-btn" onclick="sendMessage(event)">➤</button>
+    </div>
+  </div>
+  {% else %}
+  <div style="margin: auto; text-align: center; color: var(--muted);">
+    <h1 style="font-size: 40px; margin-bottom:10px;">💬</h1>
+    <h2>Выберите, кому хотели бы написать</h2>
+  </div>
+  {% endif %}
+</div>
 
-            // Мобильная адаптация
-            if (window.innerWidth < 768) {
-                document.getElementById('left-col').classList.add('hidden');
-                document.getElementById('center-col').classList.remove('hidden');
-                document.getElementById('center-col').classList.add('flex');
-            }
-        }
+<!-- MODAL PROFILE -->
+<div class="modal" id="profileModal">
+  <div class="modal-card">
+    <h3>Настройки профиля</h3>
+    <div style="text-align:center; color:var(--muted); font-size:14px; margin-bottom:10px;">Ваш ID: {{ me.id }}</div>
+    <div class="input-group">
+      <input type="text" id="profUsername" value="{{ me.username }}" placeholder="@username" oninput="checkUsername(this.value)">
+      <div id="userStatus" style="font-size:12px; margin-top:5px; color:var(--muted);"></div>
+    </div>
+    <input type="text" id="profName" value="{{ me.name }}" placeholder="Имя">
+    <input type="text" id="profBio" value="{{ me.bio }}" placeholder="О себе">
+    <button class="btn btn-p" onclick="saveProfile()">Сохранить</button>
+    <a href="/logout" class="btn btn-s">Выйти</a>
+    <button class="btn btn-s" onclick="document.getElementById('profileModal').classList.remove('show')">Закрыть</button>
+  </div>
+</div>
 
-        function toggleMobileView() {
-            document.getElementById('left-col').classList.remove('hidden');
-            document.getElementById('center-col').classList.add('hidden');
-            document.getElementById('center-col').classList.remove('flex');
-        }
+<!-- MODAL CREATE GROUP -->
+<div class="modal" id="groupModal">
+  <div class="modal-card">
+    <h3>Создать группу</h3>
+    <input type="text" id="groupTitle" placeholder="Название группы">
+    <button class="btn btn-p" onclick="createChat(0)">Создать</button>
+    <button class="btn btn-s" onclick="document.getElementById('groupModal').classList.remove('show')">Отмена</button>
+  </div>
+</div>
 
-        function toggleRightCol() {
-            const col = document.getElementById('right-col');
-            col.classList.toggle('hidden');
-            col.classList.toggle('flex');
-        }
+<!-- MODAL CREATE CHANNEL -->
+<div class="modal" id="channelModal">
+  <div class="modal-card">
+    <h3>Создать канал</h3>
+    <input type="text" id="channelTitle" placeholder="Название канала">
+    <button class="btn btn-p" onclick="createChat(1)">Создать</button>
+    <button class="btn btn-s" onclick="document.getElementById('channelModal').classList.remove('show')">Отмена</button>
+  </div>
+</div>
 
-        function sendMessage() {
-            const input = document.getElementById('msg-input');
-            const text = input.value.trim();
-            if (!text || !activeReceiverId) return;
+<!-- MODAL CONTACTS -->
+<div class="modal" id="contactsModal">
+  <div class="modal-card">
+    <h3>Контакты</h3>
+    <div id="contactsList" style="max-height: 300px; overflow-y: auto;"></div>
+    <button class="btn btn-s" onclick="document.getElementById('contactsModal').classList.remove('show')">Закрыть</button>
+  </div>
+</div>
 
-            socket.emit('send_message', { receiver_id: activeReceiverId, content: text });
-            input.value = '';
-            input.style.height = 'auto';
-        }
+<!-- MODAL CALLS -->
+<div class="modal" id="callsModal">
+  <div class="modal-card">
+    <h3>Звонки</h3>
+    <div id="callsList" style="max-height: 300px; overflow-y: auto;"></div>
+    <button class="btn btn-s" onclick="document.getElementById('callsModal').classList.remove('show')">Закрыть</button>
+  </div>
+</div>
 
-        function sendEmoji(emoji) {
-            const input = document.getElementById('msg-input');
-            input.value += emoji;
-        }
+<!-- OVERLAY FOR CALL -->
+<div class="modal" id="callOverlay" style="z-index:2000; background:#000;">
+  <div style="text-align:center; color:white;">
+    <div style="font-size:80px; margin-bottom:20px;">📞</div>
+    <h2 id="callPeerName">Собеседник</h2>
+    <p id="callStatus" style="color:#888; margin-top:10px;">Вызов...</p>
+    <button class="btn btn-p" style="background:#ef4444; margin-top:30px; padding:15px 40px;" onclick="endCall()">Завершить</button>
+  </div>
+</div>
 
-        // --- ОБРАБОТКА СОБЫТИЙ ---
-        socket.on('receive_message', (data) => {
-            const isMe = data.sender_id === myUserId;
-            const container = document.getElementById('messages');
-            
-            const msgHtml = `
-                <div class="flex ${isMe ? 'justify-end' : 'justify-start'} group cursor-pointer" onclick="openThread(${data.id})">
-                    <div class="max-w-[80%] md:max-w-[70%] p-3 rounded-2xl ${isMe ? 'bg-brand text-white rounded-br-sm' : 'bg-white dark:bg-panel border border-gray-200 dark:border-slate-700 rounded-bl-sm'} shadow-sm relative">
-                        ${!isMe ? `<div class="text-[10px] text-brand font-bold mb-1">@${data.sender}</div>` : ''}
-                        <p class="text-sm leading-relaxed">${data.content}</p>
-                        <div class="flex justify-between items-center mt-1">
-                            <button onclick="event.stopPropagation(); react(${data.id}, '👍')" class="text-xs opacity-0 group-hover:opacity-100 transition-opacity">👍</button>
-                            <span class="text-[10px] ${isMe ? 'text-violet-200' : 'text-gray-400'}">${data.timestamp}</span>
-                        </div>
-                        <div id="reactions-${data.id}" class="flex gap-1 mt-1 text-xs"></div>
-                    </div>
-                </div>
-            `;
-            container.insertAdjacentHTML('beforeend', msgHtml);
-            container.scrollTop = container.scrollHeight;
-        });
+<script>
+  const ME_ID = {{ me.id }};
+  const MODE = "{{ mode or '' }}";
+  const CHAT_ID = {{ (other.id if other else (group.id if group else 0)) }};
+  
+  const messagesBox = document.getElementById('messagesBox');
+  const messagesInner = document.getElementById('messagesInner');
+  const renderedMsgs = new Set();
+  let lastDate = null;
 
-        socket.on('typing_status', (data) => {
-            const status = document.getElementById('typing-status');
-            status.innerText = `${data.username} печатает...`;
-            setTimeout(() => { if(status.innerText.includes('печатает')) status.innerText = 'В сети'; }, 2000);
-        });
+  // ================= МЕНЮ =================
+  function toggleDrawer() {
+    document.getElementById('drawer').classList.toggle('open');
+    document.getElementById('drawerOverlay').classList.toggle('show');
+  }
+  function toggleTheme() {
+    document.getElementById('themeToggle').classList.toggle('active');
+  }
 
-        socket.on('update_reaction', (data) => {
-            const box = document.getElementById(`reactions-${data.msg_id}`);
-            if (box) {
-                box.innerHTML = Object.entries(data.reactions).map(([emoji, count]) => 
-                    `<span class="bg-gray-200 dark:bg-slate-700 px-1.5 py-0.5 rounded-full">${emoji} ${count}</span>`
-                ).join('');
-            }
-        });
+  // ================= ПРОФИЛЬ =================
+  let checkTimer;
+  function checkUsername(val) {
+    clearTimeout(checkTimer);
+    const status = document.getElementById('userStatus');
+    const un = val.trim().replace('@', '');
+    if(!un) { status.textContent = ''; return; }
+    status.textContent = 'Проверка...';
+    status.style.color = 'var(--muted)';
+    
+    checkTimer = setTimeout(async () => {
+      const res = await fetch('/api/check_username?u=' + encodeURIComponent(un));
+      const d = await res.json();
+      if(d.available) {
+        status.textContent = d.msg || 'Свободен';
+        status.style.color = '#10b981';
+      } else {
+        status.textContent = d.msg || 'Занят';
+        status.style.color = '#ef4444';
+      }
+    }, 500);
+  }
 
-        function react(msgId, emoji) {
-            if (!activeReceiverId) return;
-            socket.emit('react', { msg_id: msgId, reaction: emoji, receiver_id: activeReceiverId });
-        }
+  async function saveProfile() {
+    const payload = {
+      username: document.getElementById('profUsername').value,
+      name: document.getElementById('profName').value,
+      bio: document.getElementById('profBio').value
+    };
+    await fetch('/update_settings', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    location.reload();
+  }
 
-        // Имитация треда
-        function openThread(msgId) {
-            document.getElementById('right-col').classList.remove('hidden');
-            document.getElementById('right-col').classList.add('flex');
-            document.getElementById('thread-content').innerHTML = `
-                <div class="p-2 bg-gray-50 dark:bg-slate-800 rounded mb-2 border border-gray-200 dark:border-slate-700">
-                    <p class="text-xs text-gray-500">Ответ на сообщение #${msgId}</p>
-                </div>
-                <input type="text" placeholder="Написать в ветке..." class="w-full p-2 bg-gray-50 dark:bg-slate-800 rounded border border-gray-200 dark:border-slate-700 text-sm">
-            `;
-        }
-    </script>
+  // ================= ГРУППЫ И КАНАЛЫ =================
+  async function createChat(is_channel) {
+    const title = document.getElementById(is_channel ? 'channelTitle' : 'groupTitle').value.trim();
+    if(!title) return alert('Введите название');
+    const res = await fetch('/create_group', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({title, is_channel}) });
+    const data = await res.json();
+    if(data.ok) window.location.href = '/chat?g=' + data.gid;
+  }
+
+  // ================= КОНТАКТЫ И ЗВОНКИ =================
+  async function showContacts() {
+    document.getElementById('contactsModal').classList.add('show');
+    const box = document.getElementById('contactsList');
+    box.innerHTML = 'Загрузка...';
+    const res = await fetch('/api/contacts');
+    const d = await res.json();
+    box.innerHTML = d.users.map(u => `
+      <a href="/chat?u=${u.id}" class="search-result-item">
+        <div class="avatar" style="width:36px;height:36px;font-size:14px;">${u.name[0].toUpperCase()}</div>
+        <div><div style="font-weight:600;">${u.name}</div><div style="font-size:12px;color:var(--muted);">@${u.username}</div></div>
+      </a>
+    `).join('');
+  }
+
+  async function showCalls() {
+    document.getElementById('callsModal').classList.add('show');
+    const box = document.getElementById('callsList');
+    box.innerHTML = 'Загрузка...';
+    const res = await fetch('/api/calls');
+    const d = await res.json();
+    if(!d.calls || !d.calls.length) { box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;">Нет звонков</div>'; return; }
+    box.innerHTML = d.calls.map(c => `
+      <div class="search-result-item">
+        <div class="avatar" style="width:36px;height:36px;font-size:14px;">${c.peer_name[0].toUpperCase()}</div>
+        <div style="flex:1;"><div style="font-weight:600;">${c.peer_name}</div><div style="font-size:12px;color:var(--muted);">${c.is_video ? '📹 Видео' : '📞 Аудио'} • ${c.status}</div></div>
+        <div style="font-size:12px;color:var(--muted);">${c.time}</div>
+      </div>
+    `).join('');
+  }
+
+  // ================= РЕАЛТАЙМ И ЧАТ =================
+  const es = new EventSource('/stream');
+  es.addEventListener('new_message', e => {
+    const m = JSON.parse(e.data);
+    
+    if ((MODE === 'personal' && (m.sender_id === CHAT_ID || m.receiver_id === CHAT_ID)) || (MODE === 'group' && m.receiver_id === -CHAT_ID)) {
+      appendMsg(m);
+      if (!document.hidden && m.sender_id !== ME_ID) fetch('/poll/' + m.sender_id);
+    } else if (!MODE) {
+      fetchConversations();
+      if (document.hidden && m.sender_id !== ME_ID && Notification.permission === 'granted') new Notification(m.sender_name, { body: m.content });
+    } else {
+      fetchConversations();
+    }
+  });
+
+  function appendMsg(m) {
+    if(renderedMsgs.has(m.id)) return;
+    renderedMsgs.add(m.id);
+
+    const dStr = m.created_at > 0 ? new Date(m.created_at * 1000).toDateString() : null;
+    if (dStr && dStr !== lastDate) {
+      const sep = document.createElement('div');
+      sep.style.cssText = 'align-self:center; background:var(--hover); color:var(--muted); font-size:12px; padding:4px 12px; border-radius:12px; margin:15px 0; font-weight:600;';
+      sep.textContent = new Date(m.created_at * 1000).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+      messagesInner.appendChild(sep);
+      lastDate = dStr;
+    }
+
+    const isMine = m.sender_id === ME_ID;
+    const row = document.createElement('div');
+    row.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
+    
+    let contentHtml = '';
+    if(m.msg_type === 'image') contentHtml += `<img src="${m.content}" style="max-width:100%; border-radius:8px;">`;
+    else if(m.msg_type === 'audio') contentHtml += `<audio controls src="${m.content}" style="max-width:100%;"></audio>`;
+    else if(m.msg_type === 'file') contentHtml += `<a href="${m.content}" download style="color:inherit;">📄 ${m.file_name}</a>`;
+    else contentHtml += `<div>${m.content.replace(/\n/g, '<br>')}</div>`;
+
+    const readStatus = isMine ? (m.read_at > 0 ? '<span class="read">✓✓</span>' : '<span>✓</span>') : '';
+    row.innerHTML = `<div class="bubble">${contentHtml}<div class="msg-foot"><span>${m.timestamp}</span> ${readStatus}</div></div>`;
+
+    const isAtBottom = messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 100;
+    messagesInner.appendChild(row);
+    if (isAtBottom) messagesBox.scrollTop = messagesBox.scrollHeight;
+  }
+
+  // ================= ОТПРАВКА =================
+  async function sendMessage(e) {
+    if(e) e.preventDefault();
+    const input = document.getElementById('msgInput');
+    const text = input.value.trim();
+    if(!text) return;
+
+    const tempId = 'tmp_' + Date.now();
+    appendMsg({ id: tempId, sender_id: ME_ID, msg_type: 'text', content: text, timestamp: new Date().toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'}), created_at: Date.now()/1000, read_at: 0 });
+    input.value = ''; input.style.height = 'auto';
+
+    const payload = { content: text };
+    if (MODE === 'group') payload.gid = CHAT_ID; else payload.oid = CHAT_ID;
+
+    try {
+      const res = await fetch(MODE === 'group' ? '/send_group' : '/send', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      if(data.ok) {
+        document.getElementById('msg-' + tempId)?.remove();
+        renderedMsgs.delete(tempId);
+        appendMsg(data.message);
+      }
+    } catch(err) {}
+  }
+
+  // ================= ФАЙЛЫ =================
+  async function uploadFile(input) {
+    if(!input.files.length) return;
+    const fd = new FormData(); fd.append(MODE === 'group' ? 'gid' : 'oid', CHAT_ID); fd.append('file', input.files[0]);
+    input.value = '';
+    const res = await fetch('/upload_file', { method: 'POST', body: fd });
+    const data = await res.json();
+    if(data.ok) appendMsg(data.message);
+  }
+
+  // ================= ГОЛОСОВЫЕ =================
+  let mediaRecorder, audioChunks = [];
+  async function startVoiceRecord() {
+    if(mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+        const fd = new FormData(); fd.append(MODE === 'group' ? 'gid' : 'oid', CHAT_ID); fd.append('file', blob, 'voice.webm');
+        const res = await fetch('/upload_file', { method: 'POST', body: fd });
+        const data = await res.json();
+        if(data.ok) appendMsg(data.message);
+      };
+      mediaRecorder.start();
+      alert('Запись пошла... Нажмите еще раз для отправки');
+    } catch(e) { alert('Нет доступа к микрофону'); }
+  }
+
+  // ================= ОПРОС =================
+  async function pollHistory() {
+    if(!CHAT_ID) return;
+    try {
+      const res = await fetch(MODE === 'group' ? '/poll_group/' + CHAT_ID : '/poll/' + CHAT_ID);
+      const data = await res.json();
+      if (data.ok) data.messages.forEach(m => { if (!renderedMsgs.has(m.id)) appendMsg(m); });
+    } catch(e) {}
+  }
+  if(CHAT_ID) { pollHistory(); setInterval(() => { if(!document.hidden) pollHistory(); }, 2000); }
+
+  // ================= ПОИСК =================
+  let searchTimer;
+  async function searchUsers(q) {
+    clearTimeout(searchTimer);
+    const resBox = document.getElementById('searchResults'), listBox = document.getElementById('chatList');
+    if(!q.trim()) { resBox.style.display = 'none'; listBox.style.display = 'block'; return; }
+    searchTimer = setTimeout(async () => {
+      listBox.style.display = 'none'; resBox.style.display = 'block'; resBox.innerHTML = 'Поиск...';
+      const r = await fetch('/api/search_users?q=' + encodeURIComponent(q));
+      const d = await r.json();
+      if(d.ok && d.users.length) {
+        resBox.innerHTML = d.users.map(u => `<a href="/chat?u=${u.id}" class="search-result-item"><div class="avatar" style="width:40px;height:40px;font-size:16px;">${u.name[0].toUpperCase()}</div><div><div style="font-weight:600;">${u.name}</div><div style="font-size:12px;color:var(--muted);">@${u.username}</div></div></a>`).join('');
+      } else resBox.innerHTML = '<div style="text-align:center;color:var(--muted);margin-top:10px;">Никого</div>';
+    }, 300);
+  }
+
+  // ================= ЗВОНКИ (WebRTC) =================
+  let pc, localStream;
+  const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+  async function startCall(video) {
+    if(!CHAT_ID || MODE !== 'personal') return alert('Звонки только в личных чатах');
+    document.getElementById('callOverlay').classList.add('show');
+    document.getElementById('callPeerName').textContent = "Собеседник";
+    
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+    pc = new RTCPeerConnection(rtcConfig);
+    localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+    
+    pc.onicecandidate = e => { if(e.candidate) fetch('/call_signal', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: CHAT_ID, type: 'ice', payload: e.candidate}) }); };
+    pc.ontrack = e => { 
+      const remote = document.getElementById('remoteVideo');
+      if(remote) { remote.srcObject = e.streams[0]; remote.play(); }
+    };
+    
+    const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+    fetch('/call_signal', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: CHAT_ID, type: 'offer', payload: offer, is_video: video}) });
+  }
+
+  es.addEventListener('call_signal', async e => {
+    const d = JSON.parse(e.data);
+    if(d.type === 'offer' && confirm('Звонок от ' + d.from_name)) {
+      document.getElementById('callOverlay').classList.add('show');
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+      pc = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      pc.onicecandidate = ev => { if(ev.candidate) fetch('/call_signal', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: d.from, type: 'ice', payload: ev.candidate}) }); };
+      await pc.setRemoteDescription(new RTCSessionDescription(d.payload));
+      const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
+      fetch('/call_signal', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({target_id: d.from, type: 'answer', payload: answer}) });
+    } else if(d.type === 'answer' && pc) await pc.setRemoteDescription(new RTCSessionDescription(d.payload));
+    else if(d.type === 'ice' && pc) await pc.addIceCandidate(new RTCIceCandidate(d.payload));
+  });
+
+  function endCall() {
+    if(pc) pc.close();
+    if(localStream) localStream.getTracks().forEach(t => t.stop());
+    document.getElementById('callOverlay').classList.remove('show');
+  }
+</script>
 </body>
 </html>
