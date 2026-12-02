@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#234d55" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/static/icon.png" />
   <title>ramplez — Мессенджер</title>
   <style>
     :root {
@@ -129,7 +132,6 @@
       grid-template-columns: 330px 1fr auto auto;
     }
 
-    /* Левая панель */
     #left-sidebar {
       background: var(--bg-sidebar);
       border-right: 1px solid var(--border);
@@ -146,11 +148,24 @@
       justify-content: space-between;
       gap: 8px;
     }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-logo-sm {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
     .brand-mini {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 700;
       color: var(--accent);
       letter-spacing: -0.02em;
+      line-height: 1.05;
     }
     .icon-btn {
       border: 1px solid var(--border);
@@ -249,7 +264,6 @@
       text-overflow: ellipsis;
     }
 
-    /* Центральная область чата */
     #chat-workspace {
       display: flex;
       flex-direction: column;
@@ -424,7 +438,6 @@
       font-size: 12px;
     }
 
-    /* Боковые панели тредов и заметок */
     .side-drawer {
       width: 340px;
       background: var(--bg-panel);
@@ -460,7 +473,6 @@
     }
     .note-card.done .note-title { text-decoration: line-through; opacity: 0.65; }
 
-    /* Контекстное меню и модальные окна */
     #context-menu-message {
       position: fixed;
       display: none;
@@ -559,13 +571,15 @@
 <body>
   <div id="screen-app">
     <div id="app-shell" data-theme="{{ current_user.settings.theme or 'light' }}" data-font-size="{{ current_user.settings.fontSize or 'md' }}">
-      <!-- Левый сайдбар -->
       <aside id="left-sidebar">
         <div class="sidebar-top">
-          <div>
-            <div class="brand-mini">ramplez</div>
-            <div id="current-user-badge" style="font-size:12px;color:var(--text-muted);">
-              @{{ current_user.username }}
+          <div class="brand-row">
+            <img src="/static/icon.png" alt="ramplez" class="brand-logo-sm" />
+            <div>
+              <div class="brand-mini">ramplez</div>
+              <div id="current-user-badge" style="font-size:12px;color:var(--text-muted);">
+                @{{ current_user.username }}
+              </div>
             </div>
           </div>
           <div style="display:flex;gap:6px;">
@@ -591,7 +605,6 @@
         <div id="chat-list-container"></div>
       </aside>
 
-      <!-- Центральная рабочая область -->
       <main id="chat-workspace">
         <header id="chat-header">
           <div>
@@ -653,7 +666,6 @@
         </div>
       </main>
 
-      <!-- Правая панель: Вложенный тред -->
       <section id="right-thread-drawer" class="side-drawer">
         <div id="thread-drawer-header" class="drawer-head">
           <span>Тред обсуждения</span>
@@ -669,7 +681,6 @@
         </form>
       </section>
 
-      <!-- Правая панель: Заметки и To-Do чата -->
       <section id="right-notes-drawer" class="side-drawer">
         <div class="drawer-head">
           <span>Заметки и To-Do</span>
@@ -694,7 +705,6 @@
     </div>
   </div>
 
-  <!-- Контекстное меню сообщения -->
   <div id="context-menu-message">
     <div class="ctx-item" data-action="open-thread">🧵 Ответить в тред</div>
     <div class="ctx-item" data-action="start-edit-message">✏️ Редактировать</div>
@@ -712,9 +722,7 @@
     </div>
   </div>
 
-  <!-- Модальные окна -->
   <div id="modal-backdrop">
-    <!-- Настройки профиля, 8 тем, приватности и QR -->
     <div id="modal-settings" class="modal-box">
       <div class="modal-head">
         <span>Настройки ramplez</span>
@@ -765,7 +773,6 @@
       </div>
     </div>
 
-    <!-- Создание чата -->
     <div id="modal-create-chat" class="modal-box">
       <div class="modal-head">
         <span>Создать чат в ramplez</span>
@@ -805,7 +812,6 @@
       <button type="button" class="icon-btn primary" style="width:100%;padding:10px;" data-action="create-chat">Создать</button>
     </div>
 
-    <!-- Настройки текущего чата и роли -->
     <div id="modal-chat-settings" class="modal-box">
       <div class="modal-head">
         <span>Настройки чата и права</span>
@@ -832,7 +838,6 @@
       </div>
     </div>
 
-    <!-- Редактор папки -->
     <div id="modal-folder-editor" class="modal-box">
       <div class="modal-head">
         <span>Новая папка чатов</span>
@@ -864,7 +869,6 @@
       <button type="button" class="icon-btn primary" style="width:100%;padding:10px;" data-action="save-folder">Сохранить папку</button>
     </div>
 
-    <!-- Глобальный поиск Ctrl+K -->
     <div id="modal-global-search" class="modal-box">
       <div class="modal-head">
         <span>Глобальный поиск (Ctrl+K)</span>
@@ -886,7 +890,803 @@
 
   <script>
     const CURRENT_USER = {{ current_user | tojson }};
+
+    (() => {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      }
+
+      const state = {
+        user: CURRENT_USER || null,
+        chats: [],
+        folders: [],
+        activeFolderId: "all",
+        activeFilter: "all",
+        activeChatId: null,
+        activeChat: null,
+        messages: [],
+        notes: [],
+        notesTab: "all",
+        activeThreadRootId: null,
+        editingMessageId: null,
+        contextMessage: null,
+        pinnedIndex: 0,
+        mediaRecorder: null,
+        audioChunks: [],
+        recordStartTs: 0,
+      };
+
+      async function emitEvent(event, data = {}) {
+        const res = await fetch("/api/event", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event, data }),
+        });
+        const json = await res.json();
+        if (!json.ok) {
+          throw new Error(json.error || "Ошибка события");
+        }
+        return json.data;
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderRichText(raw) {
+        let html = escapeHtml(raw);
+        html = html.replace(/```([\s\S]*?)```/g, (_, code) => `<pre><code>${code.trim()}</code></pre>`);
+        html = html.replace(/`([^`\n]+)`/g, (_, code) => `<code>${code}</code>`);
+        html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+        html = html.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+        html = html.replace(
+          /\|\|([^|\n]+)\|\|/g,
+          (_, sec) => `<span class="spoiler" data-action="toggle-spoiler">${sec}</span>`
+        );
+        html = html.replace(/\n/g, "<br>");
+        return html;
+      }
+
+      function playNotificationTone() {
+        if (!state.user?.settings?.soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(640, ctx.currentTime);
+          gain.gain.setValueAtTime(0.04, ctx.currentTime);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.08);
+        } catch (_) {}
+      }
+
+      function applyAppearance() {
+        const shell = document.getElementById("app-shell");
+        const s = state.user?.settings || {};
+        shell.setAttribute("data-theme", s.theme || "light");
+        shell.setAttribute("data-font-size", s.fontSize || "md");
+        document.querySelectorAll(".theme-choice").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.themeChoice === (s.theme || "light"));
+        });
+      }
+
+      function getFilteredChats() {
+        let list = [...state.chats];
+        if (state.activeFolderId !== "all") {
+          const folder = state.folders.find((f) => f.folderId === state.activeFolderId);
+          if (folder?.filters?.chatTypes) {
+            list = list.filter((c) => c.type === folder.filters.chatTypes);
+          }
+        }
+        if (state.activeFilter !== "all") {
+          list = list.filter((c) => c.type === state.activeFilter);
+        }
+        return list;
+      }
+
+      function renderFolders() {
+        const bar = document.getElementById("folder-tabs-bar");
+        const createBtn = document.getElementById("btn-create-folder");
+        bar.innerHTML = "";
+
+        const allBtn = document.createElement("button");
+        allBtn.type = "button";
+        allBtn.className = "folder-pill" + (state.activeFolderId === "all" ? " active" : "");
+        allBtn.dataset.action = "select-folder";
+        allBtn.dataset.folderId = "all";
+        allBtn.textContent = "Все";
+        bar.appendChild(allBtn);
+
+        state.folders.forEach((f) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "folder-pill" + (state.activeFolderId === f.folderId ? " active" : "");
+          btn.dataset.action = "select-folder";
+          btn.dataset.folderId = f.folderId;
+          btn.textContent = `${f.icon || "📁"} ${f.name}`;
+          bar.appendChild(btn);
+        });
+
+        bar.appendChild(createBtn);
+      }
+
+      function renderChatList() {
+        const container = document.getElementById("chat-list-container");
+        const chats = getFilteredChats();
+        if (!chats.length) {
+          container.innerHTML = `<div style="padding:16px;font-size:13px;color:var(--text-muted);">Нет чатов по выбранному фильтру</div>`;
+          return;
+        }
+        container.innerHTML = chats
+          .map((c) => {
+            const active = c.chatId === state.activeChatId ? " active" : "";
+            const lastPreview = c.lastMessage
+              ? `${c.lastMessage.senderUsername}: ${c.lastMessage.content}`
+              : c.description || "Нет сообщений";
+            return `
+              <div class="chat-item${active}" data-action="select-chat" data-chat-id="${escapeHtml(c.chatId)}">
+                <div class="chat-item-top">
+                  <span>${escapeHtml(c.title)}</span>
+                  <span style="font-size:11px;color:var(--text-muted);">${escapeHtml(c.type)}</span>
+                </div>
+                <div class="chat-item-sub">${escapeHtml(lastPreview)}</div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function renderChatHeaderAndPins() {
+        const c = state.activeChat;
+        if (!c) return;
+        document.getElementById("chat-header-title").textContent = c.title;
+        document.getElementById("chat-header-meta").textContent =
+          `Тип: ${c.type} • Участников: ${(c.members || []).length} • TTL: ${c.selfDestructSec || 0}с`;
+
+        const badges = [];
+        if (c.preventForward) badges.push("🔒 Без пересылки");
+        if (c.antiSpamEnabled) badges.push("🛡️ Антиспам");
+        if (c.type === "secret") badges.push("🕵️ Секрет");
+        document.getElementById("chat-header-badges").textContent = badges.join(" • ");
+
+        const pinBar = document.getElementById("pinned-messages-bar");
+        const pins = c.pinnedMessageIds || [];
+        if (pins.length) {
+          pinBar.style.display = "flex";
+          const pid = pins[state.pinnedIndex % pins.length];
+          const pMsg = state.messages.find((m) => m.messageId === pid);
+          document.getElementById("pinned-message-preview").textContent =
+            `📌 Закреплено (${(state.pinnedIndex % pins.length) + 1}/${pins.length}): ${pMsg ? pMsg.content : pid}`;
+        } else {
+          pinBar.style.display = "none";
+        }
+      }
+
+      function renderMessages() {
+        const list = document.getElementById("messages-list-container");
+        const preventCopy = Boolean(state.activeChat?.preventForward);
+        list.style.userSelect = preventCopy ? "none" : "text";
+
+        list.innerHTML = state.messages
+          .map((m) => {
+            const isOwn = m.senderId === state.user?.userId;
+            const tagsHtml = (m.tags || [])
+              .map((t) => `<span class="tag-chip">#${escapeHtml(t)}</span>`)
+              .join("");
+            const reactionsHtml = Object.entries(m.reactions || {})
+              .map(
+                ([emoji, uids]) =>
+                  `<button type="button" class="reaction-btn" data-action="toggle-reaction" data-message-id="${escapeHtml(m.messageId)}" data-emoji="${escapeHtml(emoji)}">${escapeHtml(emoji)} ${uids.length}</button>`
+              )
+              .join("");
+            const threadBadge = m.threadCount
+              ? `<button type="button" class="reaction-btn" data-action="open-thread" data-message-id="${escapeHtml(m.messageId)}">🧵 Тред (${m.threadCount})</button>`
+              : "";
+            const editedLabel = (m.editHistory || []).length ? " • ред." : "";
+            const ttlLabel = m.expiresAt ? " • ⏳ TTL" : "";
+
+            return `
+              <div class="msg-row${isOwn ? " own" : ""}" data-message-id="${escapeHtml(m.messageId)}">
+                <div class="msg-meta">
+                  <span>@${escapeHtml(m.senderUsername || "user")}</span>
+                  <span>${editedLabel}${ttlLabel}</span>
+                </div>
+                <div class="msg-body">${renderRichText(m.content)}</div>
+                <div class="msg-footer">
+                  ${tagsHtml}
+                  ${reactionsHtml}
+                  ${threadBadge}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        const scrollEl = document.getElementById("messages-scroll-container");
+        scrollEl.scrollTop = scrollEl.scrollHeight;
+      }
+
+      function renderNotes() {
+        const container = document.getElementById("notes-list-container");
+        const items = state.notes.filter((n) => (state.notesTab === "all" ? true : n.kind === state.notesTab));
+        if (!items.length) {
+          container.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">Пока пусто</div>`;
+          return;
+        }
+        container.innerHTML = items
+          .map(
+            (n) => `
+              <div class="note-card${n.completed ? " done" : ""}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong class="note-title">${n.kind === "todo" ? "☑️ " : "📝 "}${escapeHtml(n.title)}</strong>
+                  <div style="display:flex;gap:4px;">
+                    ${
+                      n.kind === "todo"
+                        ? `<button type="button" class="icon-btn" data-action="toggle-todo-item" data-note-id="${escapeHtml(n.noteId)}">✓</button>`
+                        : ""
+                    }
+                    <button type="button" class="icon-btn" data-action="delete-note" data-note-id="${escapeHtml(n.noteId)}">🗑</button>
+                  </div>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${escapeHtml(n.body || "")}</div>
+              </div>
+            `
+          )
+          .join("");
+      }
+
+      async function syncInitial() {
+        const data = await emitEvent("user:syncState");
+        state.user = data.user;
+        state.chats = data.chats || [];
+        state.folders = data.folders || [];
+        applyAppearance();
+        renderFolders();
+        renderChatList();
+        if (state.chats.length) {
+          await openChat(state.chats[0].chatId);
+        }
+      }
+
+      async function openChat(chatId) {
+        const data = await emitEvent("chat:join", { chatId });
+        state.activeChatId = chatId;
+        state.activeChat = data.chat;
+        state.messages = data.messages || [];
+        state.notes = data.notes || [];
+        state.pinnedIndex = 0;
+        document.getElementById("app-shell").classList.add("mobile-chat-open");
+        renderChatList();
+        renderChatHeaderAndPins();
+        renderMessages();
+        renderNotes();
+      }
+
+      function openModal(modalId) {
+        document.getElementById("modal-backdrop").classList.add("open");
+        document.querySelectorAll(".modal-box").forEach((m) => m.classList.remove("open"));
+        const target = document.getElementById(modalId);
+        if (target) target.classList.add("open");
+      }
+
+      function closeModals() {
+        document.getElementById("modal-backdrop").classList.remove("open");
+        document.querySelectorAll(".modal-box").forEach((m) => m.classList.remove("open"));
+      }
+
+      async function handleSendMessage(contentOverride = null, extra = {}) {
+        if (!state.activeChatId) return;
+        const textarea = document.getElementById("composer-textarea");
+        const content = (contentOverride !== null ? contentOverride : textarea.value).trim();
+        if (!content) return;
+
+        if (state.editingMessageId) {
+          await emitEvent("message:edit", {
+            chatId: state.activeChatId,
+            messageId: state.editingMessageId,
+            content,
+          });
+          state.editingMessageId = null;
+          document.getElementById("composer-context-banner").style.display = "none";
+          textarea.value = "";
+          await openChat(state.activeChatId);
+          return;
+        }
+
+        const tagsRaw = document.getElementById("composer-tags-input").value || "";
+        const tags = tagsRaw.split(",").map((t) => t.trim()).filter(Boolean);
+        const ttl = Number(document.getElementById("composer-ttl-select").value || 0);
+        const scheduledFor = document.getElementById("composer-schedule-input").value || null;
+
+        await emitEvent("message:send", {
+          tempId: "tmp_" + Date.now(),
+          chatId: state.activeChatId,
+          content,
+          tags,
+          selfDestructSec: ttl,
+          scheduledFor,
+          ...extra,
+        });
+
+        if (contentOverride === null) textarea.value = "";
+        playNotificationTone();
+        await openChat(state.activeChatId);
+      }
+
+      async function toggleVoiceRecording() {
+        const btn = document.getElementById("btn-voice-record");
+        if (state.mediaRecorder && state.mediaRecorder.state === "recording") {
+          state.mediaRecorder.stop();
+          btn.textContent = "🎙️";
+          return;
+        }
+        if (!navigator.mediaDevices?.getUserMedia) {
+          await handleSendMessage("🎤 [Голосовая заметка 0:04]", { type: "voice", voiceDurationSec: 4 });
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          state.audioChunks = [];
+          state.recordStartTs = Date.now();
+          state.mediaRecorder = new MediaRecorder(stream);
+          state.mediaRecorder.ondataavailable = (e) => state.audioChunks.push(e.data);
+          state.mediaRecorder.onstop = async () => {
+            stream.getTracks().forEach((t) => t.stop());
+            const sec = Math.max(1, Math.round((Date.now() - state.recordStartTs) / 1000));
+            await handleSendMessage(`🎤 Голосовая заметка (${sec} сек)`, { type: "voice", voiceDurationSec: sec });
+          };
+          state.mediaRecorder.start();
+          btn.textContent = "⏹️";
+        } catch (_) {
+          await handleSendMessage("🎤 [Голосовая заметка]", { type: "voice", voiceDurationSec: 3 });
+        }
+      }
+
+      document.addEventListener("contextmenu", (e) => {
+        const row = e.target.closest(".msg-row");
+        if (!row) return;
+        if (state.activeChat?.preventForward) {
+          e.preventDefault();
+          return;
+        }
+        e.preventDefault();
+        const mid = row.dataset.messageId;
+        state.contextMessage = state.messages.find((m) => m.messageId === mid) || null;
+        const menu = document.getElementById("context-menu-message");
+        menu.style.display = "block";
+        menu.style.left = `${Math.min(e.clientX, window.innerWidth - 210)}px`;
+        menu.style.top = `${Math.min(e.clientY, window.innerHeight - 280)}px`;
+      });
+
+      document.addEventListener("click", async (e) => {
+        const ctxMenu = document.getElementById("context-menu-message");
+        if (!e.target.closest("#context-menu-message")) {
+          ctxMenu.style.display = "none";
+        }
+
+        const actionEl = e.target.closest("[data-action]");
+        if (!actionEl) return;
+        const act = actionEl.dataset.action;
+
+        try {
+          if (act === "toggle-spoiler") {
+            actionEl.classList.toggle("revealed");
+            return;
+          }
+          if (act === "select-folder") {
+            state.activeFolderId = actionEl.dataset.folderId;
+            renderFolders();
+            renderChatList();
+            return;
+          }
+          if (act === "filter-chats") {
+            state.activeFilter = actionEl.dataset.filter;
+            document.querySelectorAll(".filter-chip").forEach((c) => {
+              c.classList.toggle("active", c.dataset.filter === state.activeFilter);
+            });
+            renderChatList();
+            return;
+          }
+          if (act === "select-chat") {
+            await openChat(actionEl.dataset.chatId);
+            return;
+          }
+          if (act === "open-create-chat-modal") return openModal("modal-create-chat");
+          if (act === "open-folder-modal") return openModal("modal-folder-editor");
+          if (act === "open-global-search") {
+            openModal("modal-global-search");
+            document.getElementById("global-search-input").focus();
+            return;
+          }
+          if (act === "close-modal") return closeModals();
+
+          if (act === "open-settings-modal") {
+            document.getElementById("settings-font-size").value = state.user?.settings?.fontSize || "md";
+            document.getElementById("settings-stealth-mode").checked = Boolean(state.user?.stealthMode);
+            applyAppearance();
+            openModal("modal-settings");
+            return;
+          }
+          if (act === "select-theme") {
+            const chosen = actionEl.dataset.themeChoice;
+            await emitEvent("settings:updateTheme", { theme: chosen });
+            state.user.settings.theme = chosen;
+            applyAppearance();
+            return;
+          }
+          if (act === "save-appearance-settings") {
+            const fontSize = document.getElementById("settings-font-size").value;
+            const stealthMode = document.getElementById("settings-stealth-mode").checked;
+            await emitEvent("settings:updateTheme", { fontSize });
+            await emitEvent("presence:update", { stealthMode });
+            state.user.settings.fontSize = fontSize;
+            state.user.stealthMode = stealthMode;
+            applyAppearance();
+            closeModals();
+            return;
+          }
+          if (act === "block-user") {
+            const targetId = document.getElementById("settings-block-user-id").value.trim();
+            if (targetId) await emitEvent("privacy:blockUser", { targetUserId: targetId, block: true });
+            return;
+          }
+          if (act === "qr-approve") {
+            const qrCode = document.getElementById("qr-approve-session-input").value.trim();
+            const r = await fetch("/api/auth/qr/approve", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ qrSessionId: qrCode }),
+            });
+            const d = await r.json();
+            alert(d.ok ? "QR-сессия подтверждена!" : d.error || "Ошибка");
+            return;
+          }
+          if (act === "logout") {
+            await fetch("/api/auth/logout", { method: "POST" });
+            window.location.href = "/login";
+            return;
+          }
+
+          if (act === "create-chat") {
+            const created = await emitEvent("chat:create", {
+              type: document.getElementById("new-chat-type").value,
+              title: document.getElementById("new-chat-title").value,
+              description: document.getElementById("new-chat-desc").value,
+              participantUsernames: document.getElementById("new-chat-members").value,
+              selfDestructSec: Number(document.getElementById("new-chat-ttl").value || 0),
+              preventForward: document.getElementById("new-chat-prevent-forward").checked,
+              antiSpamEnabled: document.getElementById("new-chat-antispam").checked,
+            });
+            state.chats.unshift(created.chat);
+            closeModals();
+            renderChatList();
+            await openChat(created.chat.chatId);
+            return;
+          }
+
+          if (act === "save-folder") {
+            const res = await emitEvent("folder:upsert", {
+              name: document.getElementById("folder-name-input").value,
+              icon: document.getElementById("folder-icon-select").value,
+              filters: { chatTypes: document.getElementById("folder-filter-types").value || null },
+            });
+            state.folders = res.folders;
+            closeModals();
+            renderFolders();
+            return;
+          }
+
+          if (act === "open-chat-settings-modal") {
+            const c = state.activeChat;
+            if (!c) return;
+            document.getElementById("edit-chat-title").value = c.title || "";
+            document.getElementById("edit-chat-ttl").value = c.selfDestructSec || 0;
+            document.getElementById("edit-chat-prevent-forward").checked = Boolean(c.preventForward);
+            document.getElementById("edit-chat-antispam").checked = Boolean(c.antiSpamEnabled);
+            const modBox = document.getElementById("chat-members-moderation-list");
+            modBox.innerHTML = (c.members || [])
+              .map(
+                (m) => `
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;">
+                    <span>@${escapeHtml(m.username)} (${escapeHtml(m.role)})</span>
+                    <div style="display:flex;gap:4px;">
+                      <button type="button" class="icon-btn" data-action="moderate-member" data-target-id="${escapeHtml(m.userId)}" data-mod-action="mute">Mute</button>
+                      <button type="button" class="icon-btn" data-action="moderate-member" data-target-id="${escapeHtml(m.userId)}" data-mod-action="kick">Kick</button>
+                    </div>
+                  </div>
+                `
+              )
+              .join("");
+            openModal("modal-chat-settings");
+            return;
+          }
+
+          if (act === "save-chat-settings") {
+            await emitEvent("chat:updateSettings", {
+              chatId: state.activeChatId,
+              title: document.getElementById("edit-chat-title").value,
+              selfDestructSec: Number(document.getElementById("edit-chat-ttl").value || 0),
+              preventForward: document.getElementById("edit-chat-prevent-forward").checked,
+              antiSpamEnabled: document.getElementById("edit-chat-antispam").checked,
+            });
+            closeModals();
+            await openChat(state.activeChatId);
+            return;
+          }
+
+          if (act === "moderate-member") {
+            await emitEvent("member:moderate", {
+              chatId: state.activeChatId,
+              targetUserId: actionEl.dataset.targetId,
+              action: actionEl.dataset.modAction,
+              durationSec: 300,
+            });
+            await openChat(state.activeChatId);
+            return;
+          }
+
+          if (act === "export-chat") {
+            const exp = await emitEvent("export:chatData", { chatId: state.activeChatId });
+            const blob = new Blob([JSON.stringify(exp, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `ramplez-${state.activeChatId}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            return;
+          }
+
+          if (act === "insert-markdown") {
+            const ta = document.getElementById("composer-textarea");
+            ta.value = `${ta.value}${ta.value ? " " : ""}${actionEl.dataset.md}`;
+            ta.focus();
+            return;
+          }
+
+          if (act === "toggle-voice-record") return toggleVoiceRecording();
+
+          if (act === "toggle-notes-drawer") {
+            document.getElementById("right-notes-drawer").classList.toggle("open");
+            return;
+          }
+
+          if (act === "switch-notes-tab") {
+            state.notesTab = actionEl.dataset.kind;
+            document.querySelectorAll("#right-notes-drawer .filter-chip").forEach((b) => {
+              b.classList.toggle("active", b.dataset.kind === state.notesTab);
+            });
+            renderNotes();
+            return;
+          }
+
+          if (act === "toggle-todo-item") {
+            const note = state.notes.find((n) => n.noteId === actionEl.dataset.noteId);
+            if (note) {
+              await emitEvent("note:upsert", {
+                chatId: state.activeChatId,
+                noteId: note.noteId,
+                kind: note.kind,
+                completed: !note.completed,
+              });
+              await openChat(state.activeChatId);
+            }
+            return;
+          }
+
+          if (act === "delete-note") {
+            await emitEvent("note:delete", { chatId: state.activeChatId, noteId: actionEl.dataset.noteId });
+            await openChat(state.activeChatId);
+            return;
+          }
+
+          if (act === "cycle-pinned") {
+            state.pinnedIndex += 1;
+            renderChatHeaderAndPins();
+            return;
+          }
+
+          if (act === "scroll-to-bottom") {
+            const el = document.getElementById("messages-scroll-container");
+            el.scrollTop = el.scrollHeight;
+            return;
+          }
+
+          if (act === "toggle-reaction") {
+            const mid = actionEl.dataset.messageId || state.contextMessage?.messageId;
+            const emoji = actionEl.dataset.emoji;
+            if (mid && emoji) {
+              await emitEvent("message:reactionToggle", { chatId: state.activeChatId, messageId: mid, emoji });
+              await openChat(state.activeChatId);
+            }
+            return;
+          }
+
+          if (act === "start-edit-message" && state.contextMessage) {
+            state.editingMessageId = state.contextMessage.messageId;
+            document.getElementById("composer-textarea").value = state.contextMessage.content;
+            document.getElementById("composer-context-label").textContent = "Редактирование сообщения";
+            document.getElementById("composer-context-banner").style.display = "flex";
+            return;
+          }
+
+          if (act === "cancel-composer-context") {
+            state.editingMessageId = null;
+            document.getElementById("composer-context-banner").style.display = "none";
+            return;
+          }
+
+          if (act === "delete-message-self" && state.contextMessage) {
+            await emitEvent("message:delete", {
+              chatId: state.activeChatId,
+              messageId: state.contextMessage.messageId,
+              scope: "self",
+            });
+            await openChat(state.activeChatId);
+            return;
+          }
+
+          if (act === "delete-message-global" && state.contextMessage) {
+            await emitEvent("message:delete", {
+              chatId: state.activeChatId,
+              messageId: state.contextMessage.messageId,
+              scope: "global",
+            });
+            await openChat(state.activeChatId);
+            return;
+          }
+
+          if (act === "toggle-pin-message" && state.contextMessage) {
+            const pins = state.activeChat?.pinnedMessageIds || [];
+            const isPinned = pins.includes(state.contextMessage.messageId);
+            await emitEvent("chat:pinMessage", {
+              chatId: state.activeChatId,
+              messageId: state.contextMessage.messageId,
+              unpin: isPinned,
+            });
+            await openChat(state.activeChatId);
+            return;
+          }
+
+          if (act === "translate-message" && state.contextMessage) {
+            const tr = await emitEvent("message:translate", {
+              chatId: state.activeChatId,
+              messageId: state.contextMessage.messageId,
+              targetLang: actionEl.dataset.lang || "en",
+            });
+            alert(`Перевод:\n${tr.translated}`);
+            return;
+          }
+
+          if (act === "copy-message" && state.contextMessage) {
+            if (state.activeChat?.preventForward) {
+              alert("Копирование запрещено настройками чата");
+              return;
+            }
+            await navigator.clipboard?.writeText(state.contextMessage.content || "");
+            return;
+          }
+
+          if (act === "open-thread") {
+            const rootId = actionEl.dataset.messageId || state.contextMessage?.messageId;
+            if (!rootId) return;
+            const data = await emitEvent("thread:open", { chatId: state.activeChatId, rootMessageId: rootId });
+            state.activeThreadRootId = rootId;
+            document.getElementById("thread-root-message").innerHTML =
+              `<strong>@${escapeHtml(data.rootMessage.senderUsername)}</strong><div>${renderRichText(data.rootMessage.content)}</div>`;
+            document.getElementById("thread-replies-list").innerHTML = (data.replies || [])
+              .map(
+                (r) =>
+                  `<div class="note-card"><strong>@${escapeHtml(r.senderUsername)}</strong><div>${renderRichText(r.content)}</div></div>`
+              )
+              .join("");
+            document.getElementById("right-thread-drawer").classList.add("open");
+            return;
+          }
+
+          if (act === "close-thread") {
+            state.activeThreadRootId = null;
+            document.getElementById("right-thread-drawer").classList.remove("open");
+          }
+        } catch (err) {
+          alert(err.message || "Ошибка действия");
+        }
+      });
+
+      document.getElementById("composer-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await handleSendMessage();
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+
+      document.getElementById("composer-textarea").addEventListener("keydown", async (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          try {
+            await handleSendMessage();
+          } catch (err) {
+            alert(err.message);
+          }
+        }
+      });
+
+      document.getElementById("thread-reply-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!state.activeThreadRootId || !state.activeChatId) return;
+        const inp = document.getElementById("thread-reply-input");
+        const txt = inp.value.trim();
+        if (!txt) return;
+        inp.value = "";
+        await handleSendMessage(txt, { parentMessageId: state.activeThreadRootId });
+        const data = await emitEvent("thread:open", { chatId: state.activeChatId, rootMessageId: state.activeThreadRootId });
+        document.getElementById("thread-replies-list").innerHTML = (data.replies || [])
+          .map(
+            (r) =>
+              `<div class="note-card"><strong>@${escapeHtml(r.senderUsername)}</strong><div>${renderRichText(r.content)}</div></div>`
+          )
+          .join("");
+      });
+
+      document.getElementById("note-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!state.activeChatId) return;
+        await emitEvent("note:upsert", {
+          chatId: state.activeChatId,
+          kind: document.getElementById("note-kind-select").value,
+          title: document.getElementById("note-title-input").value,
+          body: document.getElementById("note-body-input").value,
+        });
+        document.getElementById("note-title-input").value = "";
+        document.getElementById("note-body-input").value = "";
+        await openChat(state.activeChatId);
+      });
+
+      async function runGlobalSearch() {
+        const query = document.getElementById("global-search-input").value;
+        const scope = document.getElementById("global-search-scope").value;
+        const res = await emitEvent("search:global", { query, scope });
+        const out = document.getElementById("global-search-results");
+        const rows = [];
+        (res.chats || []).forEach((c) =>
+          rows.push(`<div class="note-card" data-action="select-chat" data-chat-id="${escapeHtml(c.chatId)}">💬 Чат: <strong>${escapeHtml(c.title)}</strong></div>`)
+        );
+        (res.messages || []).forEach((m) =>
+          rows.push(`<div class="note-card" data-action="select-chat" data-chat-id="${escapeHtml(m.chatId)}">✉️ <strong>${escapeHtml(m.chatTitle)}</strong>: ${escapeHtml(m.content)}</div>`)
+        );
+        (res.notes || []).forEach((n) =>
+          rows.push(`<div class="note-card">📝 <strong>${escapeHtml(n.title)}</strong>: ${escapeHtml(n.body)}</div>`)
+        );
+        out.innerHTML = rows.join("") || `<div style="font-size:12px;color:var(--text-muted);">Ничего не найдено</div>`;
+      }
+
+      document.getElementById("global-search-input").addEventListener("input", runGlobalSearch);
+      document.getElementById("global-search-scope").addEventListener("change", runGlobalSearch);
+
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          openModal("modal-global-search");
+          document.getElementById("global-search-input").focus();
+        } else if (e.key === "Escape") {
+          closeModals();
+          document.getElementById("context-menu-message").style.display = "none";
+        }
+      });
+
+      syncInitial().catch((err) => console.error("Init error:", err));
+    })();
   </script>
-  <script src="{{ url_for('static', filename='js/ramplez-client.js') }}"></script>
 </body>
 </html>
