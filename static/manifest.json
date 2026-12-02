@@ -1,24 +1,52 @@
 {
-  "name": "ramplez — Приватный мессенджер",
-  "short_name": "ramplez",
-  "description": "Коммерческий веб-мессенджер без номера телефона с тредами, папками, заметками, To-Do и 8 темами",
+  "name": "my-mssngr",
+  "short_name": "my-mssngr",
+  "description": "Быстрый веб-мессенджер с чатами, папками, настройками и аудио/видеозвонками WebRTC",
   "start_url": "/chat",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#234d55",
   "orientation": "any",
+  "background_color": "#f4f6f9",
+  "theme_color": "#1877f2",
+  "lang": "ru",
+  "dir": "ltr",
+  "categories": ["social", "communication", "productivity"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/static/icon.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/static/icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Чаты",
+      "short_name": "Чаты",
+      "description": "Открыть список чатов и сообщений",
+      "url": "/chat?view=chats",
+      "icons": [{ "src": "/static/icon.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Звонки",
+      "short_name": "Звонки",
+      "description": "История звонков и быстрый вызов",
+      "url": "/chat?view=calls",
+      "icons": [{ "src": "/static/icon.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Настройки",
+      "short_name": "Настройки",
+      "description": "Профиль, темы, приватность и устройства",
+      "url": "/chat?view=settings",
+      "icons": [{ "src": "/static/icon.png", "sizes": "192x192" }]
     }
   ]
 }
