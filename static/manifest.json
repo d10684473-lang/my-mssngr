@@ -1,52 +1,12 @@
 {
-  "name": "my-mssngr",
-  "short_name": "my-mssngr",
-  "description": "Быстрый веб-мессенджер с чатами, папками, настройками и аудио/видеозвонками WebRTC",
-  "start_url": "/chat",
-  "scope": "/",
+  "name": "MyMessenger",
+  "short_name": "Messenger",
+  "start_url": "/",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#f4f6f9",
-  "theme_color": "#1877f2",
-  "lang": "ru",
-  "dir": "ltr",
-  "categories": ["social", "communication", "productivity"],
-  "prefer_related_applications": false,
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
   "icons": [
-    {
-      "src": "/static/icon.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/static/icon.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Чаты",
-      "short_name": "Чаты",
-      "description": "Открыть список чатов и сообщений",
-      "url": "/chat?view=chats",
-      "icons": [{ "src": "/static/icon.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Звонки",
-      "short_name": "Звонки",
-      "description": "История звонков и быстрый вызов",
-      "url": "/chat?view=calls",
-      "icons": [{ "src": "/static/icon.png", "sizes": "192x192" }]
-    },
-    {
-      "name": "Настройки",
-      "short_name": "Настройки",
-      "description": "Профиль, темы, приватность и устройства",
-      "url": "/chat?view=settings",
-      "icons": [{ "src": "/static/icon.png", "sizes": "192x192" }]
-    }
+    { "src": "/static/icon.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icon.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
