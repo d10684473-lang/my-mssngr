@@ -2,213 +2,123 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#234d55" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1877f2" />
+  <meta name="description" content="my-mssngr — коммерческий веб-мессенджер с мгновенными сообщениями, папками, настройками и аудио/видеозвонками WebRTC." />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="/static/icon.png" />
-  <title>ramplez — Вход</title>
+  <link rel="apple-touch-icon" href="/static/icon.png" />
+  <title>my-mssngr — Вход и регистрация</title>
+
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, -apple-system, sans-serif; }
-    body {
-      min-height: 100vh;
-      background: #f5f8f9;
-      color: #234d55;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .card {
-      width: 100%;
-      max-width: 380px;
-      background: #ffffff;
-      border: 1px solid #dce7e9;
-      border-radius: 22px;
-      padding: 26px;
-      box-shadow: 0 14px 34px rgba(35, 77, 85, 0.08);
-    }
-    .head {
-      text-align: center;
-      margin-bottom: 20px;
-    }
-    .head img {
-      width: 52px;
-      height: 52px;
-      border-radius: 15px;
-      object-fit: cover;
-      margin-bottom: 8px;
-    }
-    .brand {
-      font-size: 34px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      line-height: 1.05;
-    }
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: #eef4f5;
-      padding: 4px;
-      border-radius: 12px;
-      margin-bottom: 18px;
-    }
-    .tab {
-      border: none;
-      background: transparent;
-      color: #5a7a80;
-      padding: 9px;
-      border-radius: 9px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .tab.active {
-      background: #ffffff;
-      color: #234d55;
-      box-shadow: 0 2px 6px rgba(35, 77, 85, 0.08);
-    }
-    form { display: none; }
-    form.active { display: block; }
-    .field { margin-bottom: 12px; }
-    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; }
-    input {
-      width: 100%;
-      border: 1px solid #dce7e9;
-      border-radius: 11px;
-      padding: 11px 12px;
-      font-size: 14px;
-      color: #172a2e;
-    }
-    input:focus { outline: none; border-color: #234d55; }
-    .btn {
-      width: 100%;
-      border: none;
-      border-radius: 11px;
-      padding: 11px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 4px;
-    }
-    .btn.primary { background: #234d55; color: #fff; }
-    .btn.primary:hover { background: #1a393f; }
-    .btn.soft { background: #eef4f5; color: #234d55; margin-top: 8px; }
-    .err {
-      margin-top: 12px;
-      padding: 10px;
-      border-radius: 10px;
-      background: #fef2f2;
-      color: #991b1b;
-      font-size: 13px;
-      display: none;
-    }
-    .err.show { display: block; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <div class="head">
-      <img src="/static/icon.png" alt="ramplez" />
-      <div class="brand">ramplez</div>
-    </div>
+    /* =========================================================================
+       1. ДИЗАЙН-СИСТЕМА И ПЕРЕМЕННЫЕ ТЕМ (СВЕТЛАЯ / ТЕМНАЯ / ОКЕАН / КИБЕРПАНК)
+       ========================================================================= */
+    :root {
+      --bg-canvas: #eef3f8;
+      --bg-gradient: radial-gradient(circle at 12% 14%, rgba(24, 119, 242, 0.14), transparent 45%),
+                     radial-gradient(circle at 88% 82%, rgba(14, 165, 233, 0.14), transparent 48%),
+                     linear-gradient(180deg, #f4f7fb 0%, #eaf0f6 100%);
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-subtle: #edf2f7;
+      --bg-input: #f8fafc;
+      --bg-input-focus: #ffffff;
 
-    <div class="tabs">
-      <button type="button" class="tab active" data-tab="login">Вход</button>
-      <button type="button" class="tab" data-tab="register">Регистрация</button>
-    </div>
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --text-on-accent: #ffffff;
 
-    <form id="login-form" class="active">
-      <div class="field">
-        <label for="login-user">Никнейм</label>
-        <input id="login-user" type="text" placeholder="например: alex" required />
-      </div>
-      <div class="field">
-        <label for="login-pass">Пароль</label>
-        <input id="login-pass" type="password" placeholder="Ваш пароль" required />
-      </div>
-      <button type="submit" class="btn primary">Войти</button>
-      <button type="button" id="demo-btn" class="btn soft">Войти в демо-аккаунт</button>
-    </form>
+      --accent-primary: #1877f2;
+      --accent-hover: #1464d1;
+      --accent-soft: rgba(24, 119, 242, 0.11);
+      --accent-ring: rgba(24, 119, 242, 0.24);
+      --accent-secondary: #0ea5e9;
 
-    <form id="reg-form">
-      <div class="field">
-        <label for="reg-name">Имя</label>
-        <input id="reg-name" type="text" placeholder="Как вас зовут" required />
-      </div>
-      <div class="field">
-        <label for="reg-user">Никнейм</label>
-        <input id="reg-user" type="text" placeholder="например: alex" required />
-      </div>
-      <div class="field">
-        <label for="reg-pass">Пароль</label>
-        <input id="reg-pass" type="password" placeholder="Придумайте пароль" required />
-      </div>
-      <button type="submit" class="btn primary">Создать аккаунт</button>
-    </form>
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
 
-    <div id="err" class="err"></div>
-  </div>
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --success-border: #a7f3d0;
+      --success-dot: #10b981;
 
-  <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      --warning-bg: #fffbeb;
+      --warning-text: #92400e;
+      --warning-border: #fde68a;
+      --warning-dot: #f59e0b;
+
+      --error-bg: #fef2f2;
+      --error-text: #991b1b;
+      --error-border: #fecaca;
+      --error-dot: #ef4444;
+
+      --shadow-card: 0 24px 60px rgba(15, 23, 42, 0.09), 0 4px 16px rgba(15, 23, 42, 0.04);
+      --shadow-float: 0 10px 26px rgba(15, 23, 42, 0.08);
+      --radius-xl: 24px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+      --transition-med: 240ms cubic-bezier(0.2, 0, 0, 1);
     }
 
-    const errBox = document.getElementById("err");
-    function showErr(msg) {
-      errBox.textContent = msg;
-      errBox.classList.add("show");
+    html[data-theme="dark"] {
+      --bg-canvas: #0b1118;
+      --bg-gradient: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.12), transparent 44%),
+                     radial-gradient(circle at 85% 85%, rgba(24, 119, 242, 0.14), transparent 46%),
+                     linear-gradient(180deg, #0b1118 0%, #0f1722 100%);
+      --bg-surface: #131c28;
+      --bg-elevated: #182332;
+      --bg-subtle: #1e2b3d;
+      --bg-input: #0e1620;
+      --bg-input-focus: #131e2c;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --text-on-accent: #ffffff;
+
+      --accent-primary: #2f81f7;
+      --accent-hover: #4692fa;
+      --accent-soft: rgba(47, 129, 247, 0.16);
+      --accent-ring: rgba(47, 129, 247, 0.28);
+      --accent-secondary: #38bdf8;
+
+      --border-subtle: #223044;
+      --border-strong: #334661;
+
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --success-text: #6ee7b7;
+      --success-border: rgba(16, 185, 129, 0.32);
+
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --warning-text: #fcd34d;
+      --warning-border: rgba(245, 158, 11, 0.32);
+
+      --error-bg: rgba(239, 68, 68, 0.15);
+      --error-text: #fca5a5;
+      --error-border: rgba(239, 68, 68, 0.35);
+
+      --shadow-card: 0 26px 64px rgba(0, 0, 0, 0.52);
+      --shadow-float: 0 12px 28px rgba(0, 0, 0, 0.42);
     }
-    function clearErr() {
-      errBox.classList.remove("show");
-    }
 
-    document.querySelectorAll(".tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        clearErr();
-        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll("form").forEach((f) => f.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab === "login" ? "login-form" : "reg-form").classList.add("active");
-      });
-    });
+    html[data-theme="ocean"] {
+      --bg-canvas: #e6f4f9;
+      --bg-gradient: radial-gradient(circle at 18% 12%, rgba(2, 132, 199, 0.16), transparent 48%),
+                     radial-gradient(circle at 82% 88%, rgba(13, 148, 136, 0.14), transparent 48%),
+                     linear-gradient(180deg, #e9f6fa 0%, #d8eef5 100%);
+      --bg-surface: #ffffff;
+      --bg-elevated: #f0f9fc;
+      --bg-subtle: #e0f2fe;
+      --bg-input: #f0f9fc;
+      --bg-input-focus: #ffffff;
 
-    async function doLogin(username, password) {
-      clearErr();
-      const res = await fetch("/api/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
-      const data = await res.json();
-      if (data.ok) window.location.href = "/chat";
-      else showErr(data.error || "Ошибка входа");
-    }
-
-    document.getElementById("login-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      await doLogin(document.getElementById("login-user").value, document.getElementById("login-pass").value);
-    });
-
-    document.getElementById("demo-btn").addEventListener("click", () => doLogin("ramplez", "123456"));
-
-    document.getElementById("reg-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      clearErr();
-      const res = await fetch("/api/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          displayName: document.getElementById("reg-name").value,
-          username: document.getElementById("reg-user").value,
-          password: document.getElementById("reg-pass").value,
-        }),
-      });
-      const data = await res.json();
-      if (data.ok) window.location.href = "/chat";
-      else showErr(data.error || "Ошибка регистрации");
-    });
-  </script>
-</body>
-</html>
+      --text-primary: #082f49;
+      --text-secondary: #2b5b78;
+      --text-muted: #547e96;
+      --accent-primary: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: rgba(2, 132, 199,
