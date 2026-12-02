@@ -1,63 +1,412 @@
 <!DOCTYPE html>
-<html lang="ru" class="dark">
+<html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ramplez — Вход</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%233b82f6'/%3E%3Cpath d='M30 40 Q30 30 40 30 L60 30 Q70 30 70 40 L70 50 Q70 60 60 60 L50 60 L35 75 L35 60 Q30 60 30 50 Z' fill='white'/%3E%3C/svg%3E">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-  :root { --bg: #0e1621; --sidebar: #17212b; --border: #242f3d; --text: #ffffff; --muted: #7f91a4; --accent: #345d66; --hover: #202b36; }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
-  body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; align-items: center; justify-content: center; }
-  .login-card { background: var(--sidebar); border: 1px solid var(--border); padding: 40px; border-radius: 24px; width: 100%; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); text-align: center; }
-  .logo { font-size: 32px; font-weight: 700; color: var(--accent); letter-spacing: -1px; margin-bottom: 10px; }
-  .sub { color: var(--muted); margin-bottom: 30px; font-size: 15px; }
-  .input-group { margin-bottom: 15px; text-align: left; }
-  .input-group input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); outline: none; font-size: 15px; transition: 0.2s; }
-  .input-group input:focus { border-color: var(--accent); }
-  .btn { width: 100%; padding: 14px; border-radius: 12px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; margin-top: 10px; }
-  .btn-primary { background: var(--accent); color: #fff; }
-  .btn-primary:hover { opacity: 0.9; }
-  .btn-secondary { background: transparent; color: var(--muted); font-size: 14px; padding: 10px; }
-  .error { color: #ef4444; background: rgba(239,68,68,0.1); padding: 10px; border-radius: 10px; margin-bottom: 15px; font-size: 14px; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ramplez — Вход без номера телефона</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f4f7f8;
+      --ink: #234d55;
+      --ink-muted: #55767d;
+      --border: #d9e4e6;
+      --accent: #234d55;
+      --accent-hover: #19383e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 12px 32px rgba(35, 77, 85, 0.08);
+    }
+    .brand-logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 6px;
+    }
+    .brand-wordmark {
+      font-size: 38px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #234d55;
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .wakeup-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      font-size: 13px;
+    }
+    .wakeup-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .progress-track {
+      height: 6px;
+      background: #dce7e9;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 35%;
+      background: var(--accent);
+      transition: width 0.35s ease;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 9px 6px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .field { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--ink);
+    }
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .btn-secondary:hover { background: #e8eff0; }
+    .qr-box {
+      text-align: center;
+      background: var(--surface);
+      border: 1px dashed var(--accent);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .qr-code-badge {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 10px 16px;
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin: 10px 0;
+    }
+    .msg-alert {
+      margin-top: 12px;
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: none;
+    }
+    .msg-alert.error { display: block; background: #fee2e2; color: #991b1b; }
+    .msg-alert.ok { display: block; background: #dcfce7; color: #166534; }
+    .hint-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+  </style>
 </head>
 <body>
-  <form class="login-card" method="POST" action="/">
-    <div class="logo">ramplez</div>
-    <div class="sub">Самый быстрый мессенджер</div>
-    
-    {% if error %}<div class="error">{{ error }}</div>{% endif %}
-    
-    <div class="input-group">
-      <input type="text" name="username" placeholder="Имя пользователя (username)" required autocomplete="off">
+  <div class="card">
+    <div id="auth-brand-logo" class="brand-logo-wrap">
+      <div class="brand-wordmark">ramplez</div>
+      <div class="brand-sub">Приватный мессенджер без номера телефона</div>
     </div>
-    
-    <div class="input-group" id="nameField" style="display: none;">
-      <input type="text" name="name" placeholder="Ваше Имя" autocomplete="off">
-    </div>
-    
-    <div class="input-group">
-      <input type="password" name="password" placeholder="Пароль" required autocomplete="current-password">
-    </div>
-    
-    <input type="hidden" name="action" id="actionInput" value="login">
-    
-    <button type="submit" class="btn btn-primary" id="submitBtn">Войти</button>
-    <button type="button" class="btn btn-secondary" id="toggleBtn">Нет аккаунта? Зарегистрироваться</button>
-  </form>
 
-<script>
-  let isRegister = false;
-  document.getElementById('toggleBtn').addEventListener('click', () => {
-    isRegister = !isRegister;
-    document.getElementById('actionInput').value = isRegister ? 'register' : 'login';
-    document.getElementById('submitBtn').textContent = isRegister ? 'Зарегистрироваться' : 'Войти';
-    document.getElementById('toggleBtn').textContent = isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
-    document.getElementById('nameField').style.display = isRegister ? 'block' : 'none';
-    document.querySelector('input[name="name"]').required = isRegister;
-  });
-</script>
+    <div id="screen-wakeup" class="wakeup-box">
+      <div class="wakeup-row">
+        <span id="wakeup-status-text">Проверка сервера Render...</span>
+        <button type="button" id="btn-wakeup-retry" data-action="wakeup-retry" style="border:none;background:none;color:#234d55;font-weight:600;cursor:pointer;font-size:12px;">Обновить</button>
+      </div>
+      <div class="progress-track">
+        <div id="wakeup-progress-bar" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <div id="screen-auth">
+      <div class="tabs">
+        <button type="button" id="tab-auth-seed" class="tab-btn active" data-action="switch-auth-tab" data-tab="seed">Вход</button>
+        <button type="button" id="tab-auth-register" class="tab-btn" data-action="switch-auth-tab" data-tab="register">Создать ключ</button>
+        <button type="button" id="tab-auth-qr" class="tab-btn" data-action="switch-auth-tab" data-tab="qr">QR-вход</button>
+      </div>
+
+      <!-- Вход по сид-фразе + 2FA -->
+      <form id="form-auth-seed" class="panel active">
+        <div class="field">
+          <label for="auth-seed-username">@Никнейм</label>
+          <input id="auth-seed-username" type="text" placeholder="например: ramplez_hq" required />
+        </div>
+        <div class="field">
+          <label for="auth-seed-phrase">Сид-фраза (криптографический ключ)</label>
+          <textarea id="auth-seed-phrase" placeholder="Введите вашу сид-фразу..." required></textarea>
+        </div>
+        <div class="field">
+          <label for="auth-seed-2fa">2FA PIN (если включён)</label>
+          <input id="auth-seed-2fa" type="password" placeholder="Например: 2026" />
+        </div>
+        <button type="submit" id="btn-auth-seed-submit" class="btn">Войти в ramplez</button>
+      </form>
+
+      <!-- Регистрация без телефона -->
+      <form id="form-auth-register" class="panel">
+        <div class="field">
+          <label for="reg-username">Анонимный @никнейм</label>
+          <input id="reg-username" type="text" placeholder="ivan_pro" required />
+        </div>
+        <div class="field">
+          <label for="reg-display-name">Отображаемое имя</label>
+          <input id="reg-display-name" type="text" placeholder="Иван" required />
+        </div>
+        <div class="field">
+          <label for="reg-generated-seed">Сгенерированная сид-фраза (сохраните в надёжном месте)</label>
+          <textarea id="reg-generated-seed" required></textarea>
+        </div>
+        <button type="button" id="btn-reg-generate-seed" class="btn btn-secondary" data-action="generate-seed">Сгенерировать новую сид-фразу</button>
+        <div class="field">
+          <label for="reg-2fa-pin">2FA PIN-код (опционально)</label>
+          <input id="reg-2fa-pin" type="password" placeholder="4+ символов для 2FA" />
+        </div>
+        <button type="submit" id="btn-reg-submit" class="btn">Создать аккаунт и войти</button>
+      </form>
+
+      <!-- QR-вход -->
+      <div id="panel-auth-qr" class="panel">
+        <div class="qr-box">
+          <div style="font-size:13px;color:#55767d;">Код сессии для входа с другого устройства</div>
+          <div id="qr-session-code" class="qr-code-badge">QR-LOADING</div>
+          <div style="font-size:12px;color:#55767d;">Подтвердите этот код в разделе «QR-вход» активной сессии</div>
+        </div>
+        <button type="button" id="btn-qr-refresh" class="btn btn-secondary" data-action="qr-refresh">Обновить QR-код</button>
+        <div id="qr-poll-status" style="font-size:12px;text-align:center;color:#55767d;">Ожидание подтверждения...</div>
+      </div>
+
+      <div id="auth-alert" class="msg-alert"></div>
+    </div>
+
+    <div class="hint-box">
+      Демо-аккаунт: логин <b>ramplez_hq</b>, сид-фраза <b>ramplez-core-seed-key-2026</b>, 2FA PIN <b>2026</b>.
+    </div>
+  </div>
+
+  <script>
+    const WORD_POOL = [
+      "orbit", "zenith", "cipher", "velvet", "atlas", "nova",
+      "pulse", "cobalt", "harbor", "zen", "vector", "prism",
+      "kestrel", "fjord", "solaris", "ember", "anchor", "quartz"
+    ];
+
+    function generateSeedPhrase(count = 8) {
+      const arr = new Uint32Array(count);
+      crypto.getRandomValues(arr);
+      return Array.from(arr, n => WORD_POOL[n % WORD_POOL.length]).join(" ");
+    }
+
+    function showAlert(text, isOk = false) {
+      const el = document.getElementById("auth-alert");
+      el.textContent = text;
+      el.className = "msg-alert " + (isOk ? "ok" : "error");
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      if (tabName === "seed") document.getElementById("form-auth-seed").classList.add("active");
+      if (tabName === "register") {
+        document.getElementById("form-auth-register").classList.add("active");
+        const seedField = document.getElementById("reg-generated-seed");
+        if (!seedField.value.trim()) seedField.value = generateSeedPhrase(8);
+      }
+      if (tabName === "qr") {
+        document.getElementById("panel-auth-qr").classList.add("active");
+        initQrSession();
+      }
+    }
+
+    let currentQrId = null;
+    let qrPollTimer = null;
+
+    async function initQrSession() {
+      clearInterval(qrPollTimer);
+      const badge = document.getElementById("qr-session-code");
+      const statusEl = document.getElementById("qr-poll-status");
+      badge.textContent = "QR-...";
+      try {
+        const res = await fetch("/api/auth/qr/init", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deviceHint: navigator.platform || "Web" })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          currentQrId = data.qrSessionId;
+          badge.textContent = currentQrId;
+          statusEl.textContent = "Ожидание подтверждения...";
+          qrPollTimer = setInterval(async () => {
+            const r = await fetch("/api/auth/qr/poll", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ qrSessionId: currentQrId })
+            });
+            const d = await r.json();
+            if (d.ok && d.status === "approved") {
+              clearInterval(qrPollTimer);
+              window.location.href = "/chat";
+            }
+          }, 2000);
+        }
+      } catch (e) {
+        statusEl.textContent = "Ошибка создания QR-сессии";
+      }
+    }
+
+    async function checkWakeup() {
+      const txt = document.getElementById("wakeup-status-text");
+      const bar = document.getElementById("wakeup-progress-bar");
+      txt.textContent = "Пробуждение / проверка Render...";
+      bar.style.width = "60%";
+      try {
+        const res = await fetch("/health", { cache: "no-store" });
+        if (res.ok) {
+          bar.style.width = "100%";
+          txt.textContent = "Сервер ramplez онлайн";
+          return;
+        }
+      } catch (_) {}
+      bar.style.width = "35%";
+      txt.textContent = "Сервер просыпается... нажмите «Обновить»";
+    }
+
+    document.addEventListener("click", (e) => {
+      const actionEl = e.target.closest("[data-action]");
+      if (!actionEl) return;
+      const act = actionEl.dataset.action;
+      if (act === "switch-auth-tab") switchTab(actionEl.dataset.tab);
+      if (act === "generate-seed") {
+        document.getElementById("reg-generated-seed").value = generateSeedPhrase(8);
+      }
+      if (act === "qr-refresh") initQrSession();
+      if (act === "wakeup-retry") checkWakeup();
+    });
+
+    document.getElementById("form-auth-seed").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("auth-seed-username").value,
+          seedPhrase: document.getElementById("auth-seed-phrase").value,
+          twoFactorPin: document.getElementById("auth-seed-2fa").value
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        window.location.href = "/chat";
+      } else {
+        showAlert(data.error || "Ошибка входа");
+      }
+    });
+
+    document.getElementById("form-auth-register").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("reg-username").value,
+          displayName: document.getElementById("reg-display-name").value,
+          seedPhrase: document.getElementById("reg-generated-seed").value,
+          twoFactorPin: document.getElementById("reg-2fa-pin").value
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        window.location.href = "/chat";
+      } else {
+        showAlert(data.error || "Ошибка регистрации");
+      }
+    });
+
+    checkWakeup();
+  </script>
 </body>
 </html>
