@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ramplez</title>
 <meta name="theme-color" content="#2f6672">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -215,7 +215,7 @@ main.locked #comp{display:none}
 #chatFind .ic{width:44px;height:44px}
 /* Avoid expensive blur and per-message entrance animations on long chats */
 #head,.day{backdrop-filter:none;-webkit-backdrop-filter:none}
-.b{animation:none}
+.b{animation:none;contain:layout style}
 .item{transition:none}
 @media(max-width:760px){
   body{overscroll-behavior:none}
@@ -251,62 +251,52 @@ main.locked #comp{display:none}
   #head .ic{width:46px;height:46px}
 }
 
-/* Final responsive layout: explicit flex sizing prevents the chat composer
-   and message list from collapsing when the mobile keyboard opens. */
-html,body{width:100%;min-width:0;min-height:0}
-body{height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none}
-main{min-height:0;min-width:0;overflow:hidden}
-#head,#chatFind,#pinStrip,#bar,#replyPreview,#comp{flex:0 0 auto}
-#msgs{flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable}
-#comp{padding-bottom:max(6px,env(safe-area-inset-bottom))}
-button,.ic{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+
+/* Ramplez 2.0 navigation and genuinely roomy responsive layout */
+.brandbar{height:62px;display:flex;align-items:center;justify-content:space-between;padding:8px 16px 2px;position:relative;background:var(--pn)}
+.brandmark{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.6px;font-weight:800;color:var(--tx)}
+.brandmark span{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#1877f2,#4d9cff);display:grid;place-items:center;color:white;font-size:27px;font-weight:900;letter-spacing:-2px;box-shadow:0 4px 12px #1877f233}
+.brandmark b{font-weight:800}.chat-search-row{padding:8px 14px 13px}.chat-search-row .sbox input{min-height:46px;border-radius:14px;font-size:15px}
+.dots-btn{width:46px;height:46px;font-size:22px}.dots-btn svg{width:25px;height:25px}
+#bottomNav{display:flex;position:fixed;z-index:18;left:0;right:0;bottom:0;height:76px;padding:6px max(8px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:var(--pn);border-top:1px solid var(--ln);justify-content:space-around;gap:3px}
+.navtab{border:0;background:transparent;color:var(--mu);border-radius:13px;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:11px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.navtab svg{width:23px;height:23px}.navtab.active{color:var(--c);background:var(--in)}
+#tabPage{display:none;position:fixed;z-index:8;inset:0 0 76px 0;overflow:auto;background:var(--bg);padding:20px 18px 28px}
+#tabPage.show{display:block}.page-heading{margin:2px 0 20px}.page-title{font-size:25px;font-weight:800;letter-spacing:-.6px}.page-sub{font-size:13px;color:var(--mu);margin-top:5px}
+.page-list,.settings-panel{display:flex;flex-direction:column;gap:9px}.saved-card,.account-card,.page-action{width:100%;border:1px solid var(--ln);background:var(--pn);color:var(--tx);border-radius:16px;padding:15px;text-align:left;display:flex;align-items:center;gap:13px;min-height:62px;font-size:15px;cursor:pointer;box-shadow:0 2px 9px rgba(0,0,0,.025)}
+.saved-card{align-items:flex-start;flex-direction:column;gap:5px}.saved-card span{font-size:14px;color:var(--mu);overflow-wrap:anywhere}.saved-card small,.account-card small{font-size:12px;color:var(--mu)}.account-card .av{width:48px;height:48px}.page-action svg{width:22px;height:22px;color:var(--c)}
+.profile-card{background:var(--pn);border:1px solid var(--ln);border-radius:22px;padding:24px 18px;display:flex;align-items:center;flex-direction:column;gap:10px;text-align:center}.profile-avatar{width:104px;height:104px;font-size:38px}.profile-card h2{font-size:22px}.profile-online{font-size:13px;color:#22a06b}.profile-bio{font-size:14px;color:var(--mu);max-width:440px;white-space:pre-wrap}.profile-meta{font-size:13px;color:var(--mu)}.profile-publications{margin-top:24px}.profile-publications h3{font-size:17px;margin-bottom:10px}
+.quick-menu{position:absolute;right:12px;top:55px;z-index:40;width:min(270px,calc(100vw - 28px));padding:7px;background:var(--pn);border:1px solid var(--ln);border-radius:17px;box-shadow:0 14px 40px #0003;animation:menuIn .16s ease-out}
+.quick-menu button{width:100%;border:0;background:transparent;color:var(--tx);border-radius:11px;min-height:47px;padding:10px 12px;display:flex;align-items:center;gap:12px;text-align:left;font-size:14px;cursor:pointer}.quick-menu button:hover{background:var(--in)}.quick-menu svg{width:20px;height:20px;color:var(--ac)}
+@keyframes menuIn{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
+@media(min-width:761px){
+ body{padding-bottom:0}aside{width:390px;min-width:350px;padding-bottom:76px}#bottomNav{left:0;right:auto;top:auto;bottom:0;width:390px;height:72px;border-right:1px solid var(--ln)}#tabPage{left:390px;bottom:0;padding:30px max(28px,calc((100vw - 900px)/4));}#main{padding-bottom:0}.brandbar{padding-left:18px;padding-right:14px}.chat-search-row{padding-left:16px;padding-right:16px}
+}
 @media(max-width:760px){
-  aside{width:100%;min-width:0;max-width:100%;height:100dvh}
-  main{position:fixed;inset:0;width:100%;max-width:100%;height:100vh;height:100dvh;min-height:0;z-index:10;display:flex;flex-direction:column;overflow:hidden;transform:translate3d(100%,0,0);}
-  main.open{transform:translate3d(0,0,0)}
-  #head{min-height:60px;padding:7px max(8px,env(safe-area-inset-right)) 7px max(8px,env(safe-area-inset-left));gap:2px}
-  #head .ic{width:44px;height:44px;min-width:44px;min-height:44px}
-  #hinfo{gap:7px;overflow:hidden}
-  #hinfo .av{width:40px;height:40px;min-width:40px}
-  #hinfo .nm{font-size:14px;max-width:100px}
-  #hinfo .sub{font-size:11px}
-  #chatSearchBtn,#callBtn,#vidBtn{width:42px;min-width:42px;height:44px}
-  #msgs{padding:10px 9px 8px;gap:7px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-  .b{max-width:88%;font-size:16px;line-height:1.45;padding:10px 12px}
-  .msgtools{display:flex;opacity:1;gap:7px;margin-top:8px}
-  .msgtools button,.reacts button{min-width:44px;min-height:44px;padding:8px 10px;font-size:16px}
-  #comp{margin:5px max(8px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));padding:5px;gap:4px}
-  #comp .ic,#send.show,#rsend{width:44px;height:44px;min-width:44px;min-height:44px}
-  #txt{font-size:16px;min-height:44px;padding:10px 8px}
-  #replyPreview{margin:0 8px 4px;min-height:42px}
-  #bar{padding:7px 9px;gap:6px}
-  #bar button{min-height:44px;padding:10px 8px}
-  #pinStrip{min-height:40px;padding:10px 12px}
-  .item{min-height:68px;padding:10px;margin:2px 6px}
-  .item .av{width:48px;height:48px;min-width:48px}
-  #drawer{padding-bottom:max(20px,env(safe-area-inset-bottom))}
-  .box{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px}
-  #call{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-  #cbtns{bottom:max(22px,env(safe-area-inset-bottom));gap:14px}
-  .cb{width:56px;height:56px}
+ body{display:block;height:100dvh;overflow:hidden}aside{position:absolute;inset:0 0 76px 0;width:100%;min-width:0;border:0;padding-bottom:0;overflow:hidden}.brandbar{height:64px;padding:8px 15px}.brandmark{font-size:22px}.brandmark span{width:40px;height:40px;font-size:28px}.chat-search-row{padding:7px 14px 13px}.top{display:flex}.top .sbox{width:100%}#list{padding:3px 8px 14px;overflow:auto}.item{padding:13px 11px;margin:3px 2px;min-height:76px;border-radius:16px}.item .av{width:54px;height:54px}.item .nm{font-size:16px}.item .sub{font-size:13px}.ic{min-width:46px;min-height:46px}#main{inset:0 0 0 0;bottom:0;height:100dvh;padding-bottom:0}#main.open{z-index:30}#bottomNav{height:76px}.page-title{font-size:24px}#tabPage{padding:19px 14px 25px}.saved-card,.account-card,.page-action{min-height:64px;padding:14px}.profile-card{padding:24px 15px}
+ body.page-mode aside{display:none}body.page-mode #main{display:none}
 }
-@media(prefers-reduced-motion:reduce){
-  main{transition:none!important}
-  .msgtools button,.ic,.item{transition:none!important}
-}
+@media(prefers-reduced-motion:reduce){.quick-menu{animation:none}}
 
 </style></head>
 <body data-me="{{ username }}" data-name="{{ name }}" data-av="{{ av }}">
 <aside>
-  <div class="top">
-    <div class="logo" aria-label="Ramplez"><span class="brand-r">R</span></div>
-    <div class="sbox"><i data-i="search"></i><input id="search" placeholder="Поиск" autocomplete="off"></div>
-    <button class="ic" id="menu"><i data-i="menu"></i></button>
+  <div class="brandbar">
+    <div class="brandmark" aria-label="Ramplez"><span>R</span><b>Ramplez</b></div>
+    <button class="ic dots-btn" id="menu" aria-label="Меню"><i data-i="dots"></i></button>
   </div>
+  <div class="top chat-search-row"><div class="sbox"><i data-i="search"></i><input id="search" placeholder="Поиск по чатам" autocomplete="off"></div></div>
   <div id="nb"><i data-i="bell"></i><span>Включите уведомления, чтобы не пропускать сообщения и звонки</span><button id="nbBtn">Включить</button></div>
   <div id="list"></div>
 </aside>
+<nav id="bottomNav" aria-label="Основная навигация">
+  <button class="navtab active" data-tab="chats"><i data-i="chat"></i><span>Чаты</span></button>
+  <button class="navtab" data-tab="saved"><i data-i="bookmark"></i><span>Сохранённые</span></button>
+  <button class="navtab" data-tab="accounts"><i data-i="users"></i><span>Аккаунты</span></button>
+  <button class="navtab" data-tab="settings"><i data-i="settings"></i><span>Настройки</span></button>
+  <button class="navtab" data-tab="profile"><i data-i="user"></i><span>Профиль</span></button>
+</nav>
+<section id="tabPage" aria-live="polite"></section>
 <main id="main">
   <div id="head">
     <button class="ic" id="back"><i data-i="back"></i></button>
@@ -378,8 +368,7 @@ let myName=document.body.dataset.name, myAv=+document.body.dataset.av||0;
 const socket=io();
 let cur=null,curType=null,peer=null,st,lastDay=null,replyingTo=null;
 const renderedMsgIds=new Set();
-const pendingChatMessages=new Map();
-const J=async(u,o)=>{const r=await fetch(u,o);const data=await r.json().catch(()=>({ok:false,error:'Сервер вернул некорректный ответ'}));if(!r.ok&&data&&data.ok===undefined)throw new Error(data.error||('HTTP '+r.status));return data};
+const J=(u,o)=>fetch(u,o).then(r=>r.json());
 const post=(u,b)=>J(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
 const L=s=>((s||'?')[0]).toUpperCase();
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
@@ -388,7 +377,7 @@ function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');cl
 
 /* ---------- иконки ---------- */
 const P={
- menu:'<line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>',
+ dots:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>' ,
  search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
  x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
  back:'<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
@@ -406,7 +395,8 @@ const P={
  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
  chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
  camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
- edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>'
+ edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="M19 13.5a1.6 1.6 0 0 0 0-3l1.4-1.1-1.5-2.6-1.7.6a7 7 0 0 0-2.6-1.5L14.3 4h-3l-.3 1.9a7 7 0 0 0-2.6 1.5l-1.7-.6-1.5 2.6 1.4 1.1a1.6 1.6 0 0 0 0 3l-1.4 1.1 1.5 2.6 1.7-.6a7 7 0 0 0 2.6 1.5l.3 1.9h3l.3-1.9a7 7 0 0 0 2.6-1.5l1.7.6 1.5-2.6z"/>'
 };
 const I=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+P[n]+'</svg>';
 const setIcons=root=>(root||document).querySelectorAll('[data-i]').forEach(e=>e.innerHTML=I(e.dataset.i));
@@ -497,6 +487,8 @@ async function myProfileModal(){
   const nameI=el('input','t');nameI.value=p.name;nameI.maxLength=40;b.append(nameI);
   b.append(el('div','lbl','О себе'));
   const bioI=el('textarea','t');bioI.value=p.bio;bioI.maxLength=200;bioI.placeholder='Расскажите о себе';b.append(bioI);
+  b.append(el('div','lbl','День рождения'));
+  const birthdayI=el('input','t');birthdayI.type='date';birthdayI.value=p.birthday||'';b.append(birthdayI);
   b.append(el('div','lbl','Юзернейм'));
   const unF=el('div','fld'),unI=el('input','t'),stI=el('span','st'),hint=el('div','hint');
   unI.value=me;unI.maxLength=20;unF.append(unI,stI);b.append(unF,hint);
@@ -517,7 +509,7 @@ async function myProfileModal(){
   const accentI=el('input','t');accentI.type='color';accentI.value=p.accent||'#2f6672';accentI.style.height='48px';b.append(accentI);
   const sv=el('button','go','Сохранить');b.append(sv);
   sv.onclick=async()=>{
-    await post('/api/profile',{name:nameI.value,bio:bioI.value,accent:accentI.value});
+    await post('/api/profile',{name:nameI.value,bio:bioI.value,accent:accentI.value,birthday:birthdayI.value});
     document.documentElement.style.setProperty('--c',accentI.value);document.documentElement.style.setProperty('--ac',accentI.value);
     if(unI.value&&unI.value!==me){
       const d=await post('/api/username',{username:unI.value});
@@ -661,10 +653,7 @@ function renderList(arr){
     l.appendChild(d);
   });
 }
-let chatsLoading=false,chatsReloadQueued=false;
 async function loadChats(){
-  if(chatsLoading){chatsReloadQueued=true;return}
-  chatsLoading=true;
   try{
     const r=await J('/api/chats');
     if(!Array.isArray(r))throw new Error('bad chats response');
@@ -673,7 +662,6 @@ async function loadChats(){
     if($('#search').value.trim())return;
     renderList(r.map(c=>({key:c.key,type:c.type,name:c.name,sub:c.text,unread:c.unread,av:c.av,ts:c.ts})));
   }catch(e){console.warn('Ramplez chats:',e);}
-  finally{chatsLoading=false;if(chatsReloadQueued){chatsReloadQueued=false;queueMicrotask(loadChats)}}
 }
 $('#search').addEventListener('input',()=>{
   clearTimeout(st);
@@ -742,13 +730,14 @@ $('#replyCancel').onclick=()=>{replyingTo=null;$('#replyPreview').classList.remo
 async function toggleReaction(id,emoji){const r=await post('/api/react',{id,emoji});if(r.ok)refreshMessage(r.message)}
 function chooseReaction(id){const choices=['👍','❤️','😂','😮','😢','🔥','👏'];const b=openModal('Реакция');const row=el('div','reacts');choices.forEach(e=>{const x=el('button','',e);x.style.fontSize='25px';x.onclick=async()=>{closeModal();await toggleReaction(id,e)};row.append(x)});b.append(row)}
 function messageMenu(m){const b=openModal('Сообщение');const action=(t,fn)=>{const x=el('button','go',t);x.onclick=async()=>{closeModal();await fn()};b.append(x)};
+ action('Сохранить / убрать из сохранённых',async()=>{const r=await post('/api/saved',{id:m.id});toast(r.ok?(r.saved?'Добавлено в сохранённые':'Убрано из сохранённых'):(r.error||'Ошибка'))});
  action(m.pinned?'Открепить':'Закрепить',async()=>{await post('/api/pin',{id:m.id});loadPins()});
  if(m.sender===me&&!m.deleted){if((m.kind||'text')==='text')action('Редактировать',async()=>{const v=prompt('Изменить сообщение',m.text);if(v!==null&&v.trim()){const r=await fetch('/api/message/'+m.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v})});if(r.ok)reloadCurrentChat();else toast('Не удалось изменить')}});action('Удалить',async()=>{if(confirm('Удалить сообщение у всех?')){const r=await fetch('/api/message/'+m.id,{method:'DELETE'});if(r.ok)reloadCurrentChat();else toast('Не удалось удалить')}})}
 }
 function refreshMessage(m){const old=$('#msgs [data-mid="'+m.id+'"]');if(!old)return;const top=$('#msgs').scrollTop;renderedMsgIds.delete(m.id);const priorDay=lastDay;lastDay=dayKey(m.ts);const frag=document.createDocumentFragment();addMsg(m,{container:frag,scroll:false,animate:false});lastDay=priorDay;old.replaceWith(frag);$('#msgs').scrollTop=top}
 async function reloadCurrentChat(){if(!cur)return;const key=cur;const ms=await J('/api/messages/'+encodeURIComponent(key));if(cur!==key||!Array.isArray(ms))return;lastDay=null;renderedMsgIds.clear();const f=document.createDocumentFragment();ms.forEach(x=>addMsg(x,{container:f,scroll:false,animate:false}));$('#msgs').replaceChildren(f)}
 async function jumpToMessage(id){let x=$('#msgs [data-mid="'+id+'"]');if(!x){await reloadCurrentChat();x=$('#msgs [data-mid="'+id+'"]')}if(x){x.scrollIntoView({behavior:'smooth',block:'center'});x.style.outline='2px solid var(--c)';setTimeout(()=>x.style.outline='',1300)}}
-async function loadPins(){if(!cur)return;const key=cur;const p=await J('/api/pins/'+encodeURIComponent(key));if(cur!==key)return;const strip=$('#pinStrip');strip.classList.toggle('show',Array.isArray(p)&&p.length>0);strip.textContent=p&&p.length?'📌 '+p[0].text+' · Закреплённых: '+p.length:'';strip.onclick=()=>{if(p&&p[0])jumpToMessage(p[0].id)}}
+async function loadPins(){if(!cur)return;const p=await J('/api/pins/'+encodeURIComponent(cur));const strip=$('#pinStrip');strip.classList.toggle('show',Array.isArray(p)&&p.length>0);strip.textContent=p&&p.length?'📌 '+p[0].text+' · Закреплённых: '+p.length:'';strip.onclick=()=>{if(p&&p[0])jumpToMessage(p[0].id)}}
 
 function renderBar(){
   const b=$('#bar');b.innerHTML='';
@@ -784,7 +773,7 @@ async function delChat(){
   await post('/api/clear/'+cur);closeChat();loadChats();
 }
 function closeChat(){
-  cur=null;curType=null;peer=null;lastDay=null;replyingTo=null;renderedMsgIds.clear();
+  cur=null;curType=null;peer=null;lastDay=null;renderedMsgIds.clear();
   $('#main').classList.remove('has','open','locked','loading','history-loading');
   $('#msgs').innerHTML='';$('#bar').innerHTML='';$('#pinStrip').classList.remove('show');
 }
@@ -823,10 +812,6 @@ async function openChat(key,type,name,av){
     const fragment=document.createDocumentFragment();
     ms.forEach(m=>addMsg(m,{container:fragment,scroll:false,animate:false}));
     $('#msgs').replaceChildren(fragment);
-    // A live socket message can arrive while history is loading. Merge it after
-    // the history fragment so it is neither lost nor rendered twice.
-    const pending=pendingChatMessages.get(key)||[];pendingChatMessages.delete(key);
-    pending.forEach(item=>addMsg(item,{scroll:false,animate:false}));
     $('#msgs').scrollTop=$('#msgs').scrollHeight;
     main.classList.remove('loading','history-loading');
     // Opening the animation must not wait for the read-receipt request.
@@ -845,20 +830,10 @@ async function openChat(key,type,name,av){
 }
 $('#back').onclick=()=>{closeChat();loadChats()};
 
-let sending=false;
 function send(){
-  const text=$('#txt').value.trim();if(!text||!cur||sending)return;
-  if(!socket.connected){toast('Нет соединения. Сообщение осталось в поле ввода.');return}
-  const target=cur,replyId=replyingTo?.id||null;
-  sending=true;$('#send').disabled=true;
-  socket.timeout(10000).emit('send',{to:target,text,reply_to:replyId},(err,result)=>{
-    sending=false;$('#send').disabled=false;
-    if(err||!result||!result.ok){toast(result?.error||'Не удалось отправить. Попробуйте ещё раз.');return}
-    if(cur===target&&$('#txt').value.trim()===text){
-      $('#txt').value='';$('#send').classList.remove('show');$('#comp').classList.remove('has-text');
-      if(replyingTo?.id===replyId){replyingTo=null;$('#replyPreview').classList.remove('show')}
-    }
-  });
+  const text=$('#txt').value.trim();if(!text||!cur)return;
+  socket.emit('send',{to:cur,text,reply_to:replyingTo?.id||null});
+  replyingTo=null;$('#replyPreview').classList.remove('show');$('#txt').value='';$('#send').classList.remove('show');$('#comp').classList.remove('has-text');
 }
 $('#txt').addEventListener('input',()=>{
   const h=!!$('#txt').value.trim();
@@ -869,12 +844,7 @@ $('#send').onclick=send;
 
 socket.on('message',async m=>{
   const key=m.receiver.startsWith('g:')?m.receiver:(m.sender===me?m.receiver:m.sender);
-  if(key===cur){
-    if($('#main').classList.contains('loading')){
-      const queue=pendingChatMessages.get(key)||[];queue.push(m);pendingChatMessages.set(key,queue);
-    }else addMsg(m);
-    if(m.sender!==me)post('/api/read/'+encodeURIComponent(key)).catch(()=>{});
-  }
+  if(key===cur){addMsg(m);if(m.sender!==me)await post('/api/read/'+key)}
   loadChats();
 });
 socket.on('message_update',m=>{if(cur&&(m.receiver===cur||m.sender===cur)){refreshMessage(m);loadPins()}loadChats()});
@@ -1076,6 +1046,73 @@ if(pushOK){
 }
 function openByKey(k){if(k)openChat(k,k.startsWith('g:')?'group':'dm','',0)}
 {const q=new URLSearchParams(location.search).get('open');if(q){history.replaceState(null,'','/');openByKey(q)}}
+
+/* ---------- Основные вкладки Ramplez ---------- */
+let activeTab='chats';
+const tabPage=$('#tabPage');
+function setTab(tab){
+  activeTab=tab;document.querySelectorAll('.navtab').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
+  const isChats=tab==='chats';document.body.classList.toggle('page-mode',!isChats);
+  $('#bottomNav').classList.toggle('visible',true);
+  if(isChats){tabPage.classList.remove('show');$('#search').placeholder='Поиск по чатам';return}
+  closeChat();tabPage.classList.add('show');
+  if(tab==='saved')renderSavedTab();else if(tab==='accounts')renderAccountsTab();else if(tab==='settings')renderSettingsTab();else if(tab==='profile')renderProfileTab();
+}
+document.querySelectorAll('.navtab').forEach(x=>x.addEventListener('click',()=>setTab(x.dataset.tab)));
+function pageHeading(title,sub=''){const h=el('div','page-heading');h.append(el('div','page-title',title));if(sub)h.append(el('div','page-sub',sub));return h}
+function pageButton(label,fn,icon=''){const b=el('button','page-action',label);if(icon)b.insertAdjacentHTML('afterbegin',I(icon));b.onclick=fn;return b}
+async function renderSavedTab(){
+ tabPage.replaceChildren(pageHeading('Сохранённые','Сообщения, которые вы сохранили из переписок'));
+ const wrap=el('div','page-list');tabPage.append(wrap);wrap.append(el('div','empty','Загружаем…'));
+ const rows=await J('/api/saved');wrap.replaceChildren();
+ if(!Array.isArray(rows)||!rows.length){wrap.append(el('div','empty','Здесь пока пусто. Откройте меню сообщения и выберите «Сохранить».'));return}
+ rows.forEach(m=>{const card=el('button','saved-card');const title=el('b','',m.name||m.sender);const body=el('span','',m.text||'Вложение');const time=el('small','',fmtTime(m.ts));card.append(title,body,time);card.onclick=()=>{setTab('chats');openChat(m.chat,m.chat.startsWith('g:')?'group':'dm',m.name||m.chat,0);setTimeout(()=>jumpToMessage(m.id),450)};wrap.append(card)});
+}
+async function renderAccountsTab(){
+ tabPage.replaceChildren(pageHeading('Аккаунты','Сохранённые контакты и быстрый переход к перепискам'));
+ const add=pageButton('Добавить аккаунт',()=>{const u=prompt('Юзернейм пользователя');if(u){setTab('chats');$('#search').value=u.replace(/^@/,'');$('#search').dispatchEvent(new Event('input'))}},'users');tabPage.append(add);
+ const rows=await J('/api/contacts');const wrap=el('div','page-list');tabPage.append(wrap);
+ if(!Array.isArray(rows)||!rows.length){wrap.append(el('div','empty','Сохранённых аккаунтов пока нет. Сохраните контакт из его чата.'));return}
+ rows.forEach(c=>{const r=el('button','account-card');r.append(mkAv(c.username,c.name,c.av));const m=el('span','mid');m.append(el('b','',c.name),el('small','sub','@'+c.username));r.append(m);r.onclick=()=>{setTab('chats');openChat(c.username,'dm',c.name,c.av)};wrap.append(r)});
+}
+function renderSettingsTab(){
+ tabPage.replaceChildren(pageHeading('Настройки','Внешний вид и параметры Ramplez'));
+ const panel=el('div','settings-panel');tabPage.append(panel);
+ const theme=document.documentElement.dataset.theme||'light';
+ panel.append(pageButton(theme==='dark'?'Переключить на дневной режим':'Переключить на ночной режим',()=>{applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');renderSettingsTab()},theme==='dark'?'sun':'moon'));
+ panel.append(pageButton('Управление профилем',()=>myProfileModal(),'user'));
+ panel.append(pageButton('Сохранённые аккаунты',()=>setTab('accounts'),'users'));
+ panel.append(pageButton('Создать группу',()=>groupModal(),'users'));
+ panel.append(pageButton('Уведомления',async()=>{const ok=await setupPush(true);toast(ok?'Уведомления включены':'Не удалось включить уведомления')},'bell'));
+ panel.append(pageButton('Политика конфиденциальности',()=>openModal('Конфиденциальность').append(el('p','sub wrap','Ramplez использует данные аккаунта и сообщений для предоставления функций мессенджера. Не передавайте пароль другим людям. Настройки приватности и список исключений появятся после реализации серверного хранения.')),'bookmark'));
+ panel.append(pageButton('Задать вопрос @ramplez',()=>{setTab('chats');$('#search').value='ramplez';$('#search').dispatchEvent(new Event('input'));toast('Найдите аккаунт поддержки @ramplez')},'chat'));
+ panel.append(pageButton('Выйти из аккаунта',async()=>{if(confirm('Выйти из Ramplez?')){await post('/api/logout');location.href='/login'}},'logout'));
+}
+async function renderProfileTab(){
+ tabPage.replaceChildren(pageHeading('Профиль','Ваш аккаунт Ramplez'));
+ const p=await J('/api/me');if(!p.ok){tabPage.append(el('div','empty','Не удалось загрузить профиль'));return}
+ const card=el('div','profile-card');const avatar=mkAv(me,p.name,p.av);avatar.className='av profile-avatar';
+ const name=el('h2','',p.name);const online=el('div','profile-online','● В сети');const un=pageButton('@'+me,()=>GenCopy('@'+me),'');
+ const bio=el('p','profile-bio',p.bio||'Расскажите о себе');const birthday=el('div','profile-meta',p.birthday?('День рождения: '+p.birthday.split('-').reverse().join('.')):'День рождения не указан');
+ const story=pageButton('Добавить историю',()=>toast('Публикации историй на 15 часов будут подключены отдельным обновлением'),'camera');
+ const edit=pageButton('Изменить профиль',myProfileModal,'edit');card.append(avatar,name,online,un,bio,birthday,story,edit);tabPage.append(card);
+ const pubs=el('div','profile-publications');pubs.append(el('h3','','Мои публикации'),el('div','empty','Пока нет публикаций'));tabPage.append(pubs);
+}
+function GenCopy(t){if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Юзернейм скопирован')).catch(()=>toast(t));else toast(t)}
+// The three-dot menu is a compact anchored popup, not a slide-out hamburger drawer.
+$('#menu').onclick=()=>{
+ const old=$('#quickMenu');if(old){old.remove();return}
+ const menu=el('div','quick-menu');menu.id='quickMenu';
+ const item=(label,fn,ic)=>{const b=el('button','',label);if(ic)b.insertAdjacentHTML('afterbegin',I(ic));b.onclick=()=>{menu.remove();fn()};menu.append(b)};
+ item('Дневной / ночной режим',()=>{applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')},'moon');
+ item('Сохранённые аккаунты',()=>setTab('accounts'),'users');
+ item('История звонков',()=>{const calls=JSON.parse(localStorage.getItem('ramplez_calls')||'[]');const b=openModal('История звонков');if(!calls.length)b.append(el('div','empty','История звонков пока пуста'));else calls.slice(0,50).forEach(c=>b.append(el('div','row',c.name+' · '+new Date(c.ts).toLocaleString('ru-RU'))))},'phone');
+ item('Создать группу',()=>groupModal(),'users');item('Избранное',()=>setTab('saved'),'bookmark');
+ document.querySelector('.brandbar').append(menu);
+};
+// Keep a local recent-call list for this device until server-side call history is implemented.
+const originalShowCall=showCall;
+showCall=function(name,status,mode,key,av){if(mode==='out'||mode==='in'){try{const a=JSON.parse(localStorage.getItem('ramplez_calls')||'[]');a.unshift({name,ts:Date.now(),mode});localStorage.setItem('ramplez_calls',JSON.stringify(a.slice(0,100)))}catch(e){}}return originalShowCall(name,status,mode,key,av)};
 
 loadChats();
 </script>
