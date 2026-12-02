@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#234d55" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/static/icon.png" />
   <title>ramplez — Вход без номера телефона</title>
   <style>
     :root {
@@ -39,6 +42,13 @@
       align-items: center;
       margin-bottom: 20px;
       gap: 6px;
+    }
+    .brand-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1px solid var(--border);
     }
     .brand-wordmark {
       font-size: 38px;
@@ -186,6 +196,7 @@
 <body>
   <div class="card">
     <div id="auth-brand-logo" class="brand-logo-wrap">
+      <img src="/static/icon.png" alt="ramplez" class="brand-icon" />
       <div class="brand-wordmark">ramplez</div>
       <div class="brand-sub">Приватный мессенджер без номера телефона</div>
     </div>
@@ -207,7 +218,6 @@
         <button type="button" id="tab-auth-qr" class="tab-btn" data-action="switch-auth-tab" data-tab="qr">QR-вход</button>
       </div>
 
-      <!-- Вход по сид-фразе + 2FA -->
       <form id="form-auth-seed" class="panel active">
         <div class="field">
           <label for="auth-seed-username">@Никнейм</label>
@@ -224,7 +234,6 @@
         <button type="submit" id="btn-auth-seed-submit" class="btn">Войти в ramplez</button>
       </form>
 
-      <!-- Регистрация без телефона -->
       <form id="form-auth-register" class="panel">
         <div class="field">
           <label for="reg-username">Анонимный @никнейм</label>
@@ -246,7 +255,6 @@
         <button type="submit" id="btn-reg-submit" class="btn">Создать аккаунт и войти</button>
       </form>
 
-      <!-- QR-вход -->
       <div id="panel-auth-qr" class="panel">
         <div class="qr-box">
           <div style="font-size:13px;color:#55767d;">Код сессии для входа с другого устройства</div>
@@ -266,6 +274,10 @@
   </div>
 
   <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
     const WORD_POOL = [
       "orbit", "zenith", "cipher", "velvet", "atlas", "nova",
       "pulse", "cobalt", "harbor", "zen", "vector", "prism",
