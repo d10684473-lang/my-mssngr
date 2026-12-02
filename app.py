@@ -29,7 +29,7 @@ def db():
 with db() as c:
     c.execute("""CREATE TABLE IF NOT EXISTS users(
         username TEXT PRIMARY KEY, name TEXT, pw TEXT, bio TEXT DEFAULT '', av INTEGER DEFAULT 0)""")
-    for col in ("bio TEXT DEFAULT ''", "av INTEGER DEFAULT 0"):
+    for col in ("bio TEXT DEFAULT ''", "av INTEGER DEFAULT 0", "accent TEXT DEFAULT '#2f6672'"):
         try:
             c.execute("ALTER TABLE users ADD COLUMN " + col)
         except sqlite3.OperationalError:
@@ -53,8 +53,17 @@ with db() as c:
     c.execute("CREATE TABLE IF NOT EXISTS avatars(username TEXT PRIMARY KEY, mime TEXT, data BLOB)")
     c.execute("CREATE TABLE IF NOT EXISTS push_subs(endpoint TEXT PRIMARY KEY, username TEXT, sub TEXT)")
     c.execute("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)")
+    for col in ("reply_to INTEGER", "edited INTEGER DEFAULT 0", "deleted INTEGER DEFAULT 0"):
+        try: c.execute("ALTER TABLE messages ADD COLUMN " + col)
+        except sqlite3.OperationalError: pass
+    c.execute("CREATE TABLE IF NOT EXISTS reactions(message_id INTEGER, username TEXT, emoji TEXT, PRIMARY KEY(message_id, username, emoji))")
+    c.execute("CREATE TABLE IF NOT EXISTS pins(chat TEXT, message_id INTEGER, owner TEXT, ts INTEGER, PRIMARY KEY(chat,message_id,owner))")
+    # Indexes speed up loading direct and group conversations without changing stored data.
+    c.execute("CREATE INDEX IF NOT EXISTS idx_messages_sender_receiver_id ON messages(sender, receiver, id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_messages_receiver_id ON messages(receiver, id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_messages_receiver_sender_id ON messages(receiver, sender, id)")
 
-MSG_COLS = "id, sender, receiver, text, ts, kind, file_id, mime"
+MSG_COLS = "id, sender, receiver, text, ts, kind, file_id, mime, reply_to, edited, deleted"
 
 
 # ---------------------------------------------------------------- helpers
@@ -171,7 +180,7 @@ def push_to(users, payload):
 
 
 # ---------------------------------------------------------------- отправка сообщений
-def deliver(m, to, text, kind="text", mime=None, data=None, fname=None):
+def deliver(m, to, text, kind="text", mime=None, data=None, fname=None, reply_to=None):
     """Сохраняет сообщение и рассылает его. Возвращает None или текст ошибки."""
     ts = int(time.time())
     out, pushes = [], []
@@ -193,12 +202,20 @@ def deliver(m, to, text, kind="text", mime=None, data=None, fname=None):
         if data is not None:
             fid = c.execute("INSERT INTO files(owner, chat, name, mime, data) VALUES(?,?,?,?,?)",
                             (m, to, fname, mime, data)).lastrowid
-        mid = c.execute("INSERT INTO messages(sender, receiver, text, ts, kind, file_id, mime) VALUES(?,?,?,?,?,?,?)",
-                        (m, to, text, ts, kind, fid, mime)).lastrowid
+        if reply_to:
+            rr = c.execute("SELECT id FROM messages WHERE id=?", (int(reply_to),)).fetchone()
+            if not rr: reply_to = None
+        mid = c.execute("INSERT INTO messages(sender, receiver, text, ts, kind, file_id, mime, reply_to) VALUES(?,?,?,?,?,?,?,?)",
+                        (m, to, text, ts, kind, fid, mime, reply_to)).lastrowid
+        reply_info = None
+        if reply_to:
+            rr = c.execute("SELECT id,sender,text,deleted FROM messages WHERE id=?", (reply_to,)).fetchone()
+            if rr:
+                reply_info = {"id": rr["id"], "sender": rr["sender"], "text": "Сообщение удалено" if rr["deleted"] else (rr["text"] or "")[:160]}
         for u in recipients:
             nm = display(c, u, m)
             out.append((u, {"id": mid, "sender": m, "receiver": to, "text": text, "ts": ts,
-                            "kind": kind, "file_id": fid, "mime": mime, "name": nm}))
+                            "kind": kind, "file_id": fid, "mime": mime, "reply_to": reply_to, "reply": reply_info, "name": nm}))
             if u != m:
                 key = to if gname else m
                 pushes.append((u, {"kind": "msg", "title": gname or nm,
@@ -210,6 +227,42 @@ def deliver(m, to, text, kind="text", mime=None, data=None, fname=None):
         push_to([u], p)
     return None
 
+
+# ---------------------------------------------------------------- message feature helpers
+def chat_recipients(c, chat, sender):
+    gid = parse_gid(chat)
+    if gid is not None:
+        return members_of(c, gid) if is_member(c, gid, sender) else []
+    return [sender, chat] if exists(chat) else [sender]
+
+def decorate_messages(c, rows, chat, viewer):
+    items = [dict(r) for r in rows]
+    ids = [x["id"] for x in items]
+    if not ids: return items
+    marks = ",".join("?" for _ in ids)
+    reacts = {}
+    for r in c.execute(f"SELECT message_id, emoji, COUNT(*) n, MAX(CASE WHEN username=? THEN 1 ELSE 0 END) mine FROM reactions WHERE message_id IN ({marks}) GROUP BY message_id,emoji", [viewer]+ids):
+        reacts.setdefault(r["message_id"], []).append({"emoji":r["emoji"],"count":r["n"],"mine":bool(r["mine"])})
+    pins = {r["message_id"] for r in c.execute(f"SELECT message_id FROM pins WHERE chat=? AND owner=? AND message_id IN ({marks})", [chat,viewer]+ids)}
+    for x in items:
+        x["reactions"] = reacts.get(x["id"], [])
+        x["pinned"] = x["id"] in pins
+        if x.get("deleted"):
+            x["text"] = "Сообщение удалено"
+            x["kind"] = "text"; x["file_id"] = None
+        if x.get("reply_to"):
+            rr = c.execute("SELECT id,sender,text,deleted FROM messages WHERE id=?", (x["reply_to"],)).fetchone()
+            x["reply"] = ({"id":rr["id"],"sender":rr["sender"],"text":"Сообщение удалено" if rr["deleted"] else rr["text"][:160]} if rr else None)
+    return items
+
+def can_access_message(c, mid, user):
+    r = c.execute("SELECT * FROM messages WHERE id=?", (mid,)).fetchone()
+    if not r: return None
+    gid = parse_gid(r["receiver"])
+    if gid is not None:
+        if not is_member(c,gid,user): return None
+    elif user not in (r["sender"],r["receiver"]): return None
+    return r
 
 # ---------------------------------------------------------------- страницы
 @app.route("/")
@@ -289,8 +342,8 @@ def api_me():
     if not m:
         return jsonify(ok=False), 401
     with db() as c:
-        r = c.execute("SELECT name, bio, av FROM users WHERE username=?", (m,)).fetchone()
-    return jsonify(ok=True, username=m, name=r["name"], bio=r["bio"] or "", av=r["av"] or 0)
+        r = c.execute("SELECT name, bio, av, accent FROM users WHERE username=?", (m,)).fetchone()
+    return jsonify(ok=True, username=m, name=r["name"], bio=r["bio"] or "", av=r["av"] or 0, accent=r["accent"] or "#2f6672")
 
 
 @app.route("/api/profile", methods=["POST"])
@@ -301,8 +354,10 @@ def profile():
     d = request.get_json(force=True)
     name = (d.get("name") or "").strip()[:40] or m
     bio = (d.get("bio") or "").strip()[:200]
+    accent = (d.get("accent") or "#2f6672").strip()
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", accent): accent = "#2f6672"
     with db() as c:
-        c.execute("UPDATE users SET name=?, bio=? WHERE username=?", (name, bio, m))
+        c.execute("UPDATE users SET name=?, bio=?, accent=? WHERE username=?", (name, bio, accent, m))
     return jsonify(ok=True)
 
 
@@ -497,16 +552,13 @@ def messages(k):
                 return jsonify([]), 403
             rows = c.execute("SELECT * FROM (SELECT " + MSG_COLS + """ FROM messages
                 WHERE receiver=? ORDER BY id DESC LIMIT 500) ORDER BY id""", (k,)).fetchall()
-            out = []
-            for r in rows:
-                x = dict(r)
-                x["name"] = display(c, m, r["sender"]) if r["sender"] else ""
-                out.append(x)
+            out = decorate_messages(c, rows, k, m)
+            for x in out: x["name"] = display(c, m, x["sender"]) if x["sender"] else ""
             return jsonify(out)
         rows = c.execute("SELECT * FROM (SELECT " + MSG_COLS + """ FROM messages
             WHERE id>? AND ((sender=? AND receiver=?) OR (sender=? AND receiver=?))
             ORDER BY id DESC LIMIT 500) ORDER BY id""", (cleared(c, m, k), m, k, k, m)).fetchall()
-    return jsonify([dict(r) for r in rows])
+    return jsonify(decorate_messages(c, rows, k, m))
 
 
 @app.route("/api/read/<path:k>", methods=["POST"])
@@ -549,12 +601,12 @@ def peer(u):
         return jsonify(ok=False), 401
     u = u.lower()
     with db() as c:
-        r = c.execute("SELECT name, bio, av FROM users WHERE username=?", (u,)).fetchone()
+        r = c.execute("SELECT name, bio, av, accent FROM users WHERE username=?", (u,)).fetchone()
         if not r:
             return jsonify(ok=False), 404
         saved = c.execute("SELECT 1 FROM contacts WHERE owner=? AND username=?", (m, u)).fetchone() is not None
         return jsonify(ok=True, username=u, real=r["name"], name=display(c, m, u), saved=saved,
-                       bio=r["bio"] or "", av=r["av"] or 0,
+                       bio=r["bio"] or "", av=r["av"] or 0, accent=r["accent"] or "#2f6672",
                        blocked=is_blocked(c, m, u), blocked_me=is_blocked(c, u, m))
 
 
@@ -673,6 +725,89 @@ def group_leave(gid):
     return jsonify(ok=True)
 
 
+@app.route("/api/message/<int:mid>", methods=["PATCH","DELETE"])
+def message_modify(mid):
+    m=me()
+    if not m: return jsonify(ok=False),401
+    with db() as c:
+        r=can_access_message(c,mid,m)
+        if not r: return jsonify(ok=False,error="Сообщение не найдено"),404
+        if r["sender"]!=m: return jsonify(ok=False,error="Можно менять только свои сообщения"),403
+        if request.method=="DELETE":
+            c.execute("UPDATE messages SET text='Сообщение удалено',kind='text',file_id=NULL,mime=NULL,deleted=1 WHERE id=?",(mid,))
+        else:
+            text=(request.get_json(force=True).get("text") or "").strip()[:4000]
+            if not text: return jsonify(ok=False,error="Пустое сообщение"),400
+            if r["kind"] not in (None,"text"): return jsonify(ok=False,error="Можно редактировать только текстовые сообщения"),400
+            c.execute("UPDATE messages SET text=?,edited=1 WHERE id=?",(text,mid))
+        chat=r["receiver"]
+        recipients=chat_recipients(c,chat,m)
+        row=c.execute("SELECT * FROM messages WHERE id=?",(mid,)).fetchall()
+        payloads={u:decorate_messages(c,row,chat,u)[0] for u in recipients}
+    for u,payload in payloads.items(): socketio.emit("message_update",payload,room=u)
+    return jsonify(ok=True)
+
+@app.route("/api/react",methods=["POST"])
+def react_message():
+    m=me();d=request.get_json(force=True)
+    if not m:return jsonify(ok=False),401
+    try: mid=int(d.get("id")); emoji=str(d.get("emoji") or "")
+    except Exception:return jsonify(ok=False),400
+    if emoji not in ("👍","❤️","😂","😮","😢","🔥","👏"):return jsonify(ok=False,error="Недопустимая реакция"),400
+    with db() as c:
+        r=can_access_message(c,mid,m)
+        if not r:return jsonify(ok=False),404
+        old=c.execute("SELECT 1 FROM reactions WHERE message_id=? AND username=? AND emoji=?",(mid,m,emoji)).fetchone()
+        if old:c.execute("DELETE FROM reactions WHERE message_id=? AND username=? AND emoji=?",(mid,m,emoji))
+        else:c.execute("INSERT INTO reactions VALUES(?,?,?)",(mid,m,emoji))
+        chat=r["receiver"];recipients=chat_recipients(c,chat,m)
+        rows=c.execute("SELECT * FROM messages WHERE id=?",(mid,)).fetchall()
+        payloads={u:decorate_messages(c,rows,chat,u)[0] for u in recipients}
+        payload=payloads.get(m)
+    for u,item in payloads.items():socketio.emit("message_update",item,room=u)
+    return jsonify(ok=True,message=payload)
+
+@app.route("/api/pin",methods=["POST"])
+def pin_message():
+    m=me();d=request.get_json(force=True)
+    if not m:return jsonify(ok=False),401
+    try:mid=int(d.get("id"))
+    except Exception:return jsonify(ok=False),400
+    with db() as c:
+        r=can_access_message(c,mid,m)
+        if not r:return jsonify(ok=False),404
+        chat=r["receiver"]
+        exists_pin=c.execute("SELECT 1 FROM pins WHERE chat=? AND message_id=? AND owner=?",(chat,mid,m)).fetchone()
+        if exists_pin:c.execute("DELETE FROM pins WHERE chat=? AND message_id=? AND owner=?",(chat,mid,m))
+        else:c.execute("INSERT INTO pins VALUES(?,?,?,?)",(chat,mid,m,int(time.time())))
+    return jsonify(ok=True,pinned=not bool(exists_pin))
+
+@app.route("/api/pins/<path:chat>")
+def get_pins(chat):
+    m=me()
+    if not m:return jsonify([]),401
+    with db() as c:
+        gid=parse_gid(chat)
+        if gid is not None and not is_member(c,gid,m):return jsonify([]),403
+        if gid is None and not exists(chat):return jsonify([]),404
+        rows=c.execute("SELECT m.* FROM pins p JOIN messages m ON m.id=p.message_id WHERE p.chat=? AND p.owner=? ORDER BY p.ts DESC LIMIT 30",(chat,m)).fetchall()
+        return jsonify(decorate_messages(c,rows,chat,m))
+
+@app.route("/api/chat-search/<path:chat>")
+def search_chat(chat):
+    m=me();q=(request.args.get("q") or "").strip()[:100]
+    if not m:return jsonify([]),401
+    if len(q)<2:return jsonify([])
+    with db() as c:
+        gid=parse_gid(chat)
+        if gid is not None:
+            if not is_member(c,gid,m):return jsonify([]),403
+            rows=c.execute("SELECT * FROM messages WHERE receiver=? AND text LIKE ? AND deleted=0 ORDER BY id DESC LIMIT 50",(chat,"%"+q+"%")).fetchall()
+        else:
+            if not exists(chat):return jsonify([]),404
+            rows=c.execute("SELECT * FROM messages WHERE ((sender=? AND receiver=?) OR (sender=? AND receiver=?)) AND text LIKE ? AND deleted=0 ORDER BY id DESC LIMIT 50",(m,chat,chat,m,"%"+q+"%")).fetchall()
+        return jsonify(decorate_messages(c,rows,chat,m))
+
 @app.route("/api/upload", methods=["POST"])
 def upload():
     m = me()
@@ -740,7 +875,7 @@ def on_send(d):
     text = (d.get("text") or "").strip()[:4000]
     if not m or not text:
         return
-    if deliver(m, to, text) == "blocked":
+    if deliver(m, to, text, reply_to=d.get("reply_to")) == "blocked":
         emit("blocked", {"key": to})
 
 
@@ -783,3 +918,4 @@ def on_call(d):
 if __name__ == "__main__":
     socketio.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 5000)),
                  allow_unsafe_werkzeug=True)
+
