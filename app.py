@@ -64,15 +64,14 @@ def hash_value(val: str) -> str:
 
 
 def ensure_demo_seed():
-    if "ramplez_hq" in USERS:
+    if "ramplez" in USERS:
         return
     hq_id = "usr_ramplez_hq"
     hq = {
         "userId": hq_id,
-        "username": "ramplez_hq",
-        "displayName": "Ramplez Core",
-        "seedHash": hash_value("ramplez-core-seed-key-2026"),
-        "twoFactorPinHash": hash_value("2026"),
+        "username": "ramplez",
+        "displayName": "Команда ramplez",
+        "passwordHash": hash_value("123456"),
         "stealthMode": False,
         "status": "online",
         "lastSeen": now_iso(),
@@ -92,15 +91,15 @@ def ensure_demo_seed():
     CHATS[welcome_chat_id] = {
         "chatId": welcome_chat_id,
         "type": "group",
-        "title": "Ramplez Общий Hub",
-        "description": "Треды, теги, заметки, To-Do, переводчик и антиспам в одном месте",
+        "title": "Общий чат ramplez",
+        "description": "Треды, папки, заметки, задачи, переводчик и 8 тем оформления",
         "avatarColor": "#234d55",
         "ownerId": hq_id,
         "members": [
             {
                 "userId": hq_id,
-                "username": "ramplez_hq",
-                "displayName": "Ramplez Core",
+                "username": "ramplez",
+                "displayName": "Команда ramplez",
                 "role": "owner",
                 "mutedUntil": 0,
                 "permissions": {
@@ -125,19 +124,19 @@ def ensure_demo_seed():
             "messageId": "msg_welcome_1",
             "chatId": welcome_chat_id,
             "senderId": hq_id,
-            "senderUsername": "ramplez_hq",
-            "senderDisplayName": "Ramplez Core",
+            "senderUsername": "ramplez",
+            "senderDisplayName": "Команда ramplez",
             "parentMessageId": None,
             "threadCount": 0,
             "content": (
-                "Добро пожаловать в **ramplez**!\n"
-                "Попробуй ||скрытый спойлер||, `inline code` или блок:\n"
-                "```js\nconsole.log('ramplez ready on Render');\n```"
+                "Привет! Добро пожаловать в **ramplez**.\n"
+                "Нажми правой кнопкой на любое сообщение, чтобы открыть ветку, перевести текст, закрепить или поставить реакцию.\n"
+                "А ещё здесь работает ||скрытый спойлер|| и `код`."
             ),
             "type": "text",
             "voiceDurationSec": 0,
-            "tags": ["welcome", "ramplez"],
-            "reactions": {"🚀": [hq_id], "💎": [hq_id]},
+            "tags": ["старт", "ramplez"],
+            "reactions": {"🚀": [hq_id], "❤️": [hq_id]},
             "editHistory": [],
             "scheduledFor": None,
             "expiresAt": None,
@@ -154,8 +153,8 @@ def ensure_demo_seed():
             "chatId": welcome_chat_id,
             "authorId": hq_id,
             "kind": "todo",
-            "title": "Проверить вход по сид-фразе, QR и 8 тем",
-            "body": "Переключи тему в настройках на Светлая / OLED / Киберпанк",
+            "title": "Попробовать сменить тему в настройках",
+            "body": "Доступны Светлая, Тёмная, OLED, Киберпанк, Океан, Изумруд, Неон и Ретро",
             "completed": False,
             "priority": "high",
             "updatedAt": now_iso(),
@@ -176,13 +175,7 @@ def get_current_user():
 def cleanup_expired_messages():
     now_ts = time.time()
     for chat_id, msgs in list(MESSAGES.items()):
-        kept = []
-        for m in msgs:
-            exp = m.get("expiresAtTs")
-            if exp and now_ts >= exp:
-                continue
-            kept.append(m)
-        MESSAGES[chat_id] = kept
+        MESSAGES[chat_id] = [m for m in msgs if not (m.get("expiresAtTs") and now_ts >= m["expiresAtTs"])]
 
 
 def check_antispam(user_id: str, chat: dict, content: str) -> tuple[bool, str]:
@@ -195,9 +188,9 @@ def check_antispam(user_id: str, chat: dict, content: str) -> tuple[bool, str]:
         bucket.popleft()
     bucket.append(now_ts)
     if len(bucket) > 8:
-        return False, "Слишком частая отправка (антиспам: >8 сообщений за 10 сек)"
+        return False, "Слишком быстрая отправка (подождите пару секунд)"
     if len(content) > 4000:
-        return False, "Сообщение превышает лимит 4000 символов"
+        return False, "Сообщение длиннее 4000 символов"
     return True, ""
 
 
@@ -285,13 +278,12 @@ def api_register():
     data = request.get_json(silent=True) or {}
     username = (data.get("username") or "").strip().lstrip("@").lower()
     display_name = (data.get("displayName") or username).strip()
-    seed_phrase = (data.get("seedPhrase") or "").strip()
-    two_fa_pin = (data.get("twoFactorPin") or "").strip()
+    password = (data.get("password") or "").strip()
 
     if len(username) < 3 or not username.replace("_", "").isalnum():
-        return jsonify({"ok": False, "error": "Никнейм: минимум 3 символа (буквы, цифры, _)"}), 400
-    if len(seed_phrase.split()) < 6:
-        return jsonify({"ok": False, "error": "Сид-фраза должна содержать минимум 6 слов"}), 400
+        return jsonify({"ok": False, "error": "Никнейм: минимум 3 символа (латиница, цифры или _)"}), 400
+    if len(password) < 4:
+        return jsonify({"ok": False, "error": "Пароль должен быть не короче 4 символов"}), 400
     if username in USERS:
         return jsonify({"ok": False, "error": "Этот @никнейм уже занят"}), 409
 
@@ -300,8 +292,7 @@ def api_register():
         "userId": user_id,
         "username": username,
         "displayName": display_name or username,
-        "seedHash": hash_value(seed_phrase),
-        "twoFactorPinHash": hash_value(two_fa_pin) if two_fa_pin else None,
+        "passwordHash": hash_value(password),
         "stealthMode": False,
         "status": "online",
         "lastSeen": now_iso(),
@@ -329,16 +320,11 @@ def api_register():
 def api_login():
     data = request.get_json(silent=True) or {}
     username = (data.get("username") or "").strip().lstrip("@").lower()
-    seed_phrase = (data.get("seedPhrase") or "").strip()
-    two_fa_pin = (data.get("twoFactorPin") or "").strip()
+    password = (data.get("password") or "").strip()
 
     user = USERS.get(username)
-    if not user or user["seedHash"] != hash_value(seed_phrase):
-        return jsonify({"ok": False, "error": "Неверный @никнейм или сид-фраза"}), 401
-
-    if user.get("twoFactorPinHash"):
-        if not two_fa_pin or user["twoFactorPinHash"] != hash_value(two_fa_pin):
-            return jsonify({"ok": False, "error": "Требуется корректный 2FA PIN-код"}), 401
+    if not user or user["passwordHash"] != hash_value(password):
+        return jsonify({"ok": False, "error": "Неверный @никнейм или пароль"}), 401
 
     user["status"] = "online"
     user["lastSeen"] = now_iso()
@@ -365,7 +351,7 @@ def api_qr_approve():
     data = request.get_json(silent=True) or {}
     qr_id = (data.get("qrSessionId") or "").strip().upper()
     if qr_id not in QR_SESSIONS:
-        return jsonify({"ok": False, "error": "QR-сессия не найдена или истекла"}), 404
+        return jsonify({"ok": False, "error": "Код не найден или устарел"}), 404
     QR_SESSIONS[qr_id]["approvedByUserId"] = user["userId"]
     return jsonify({"ok": True, "approved": True})
 
@@ -376,7 +362,7 @@ def api_qr_poll():
     qr_id = (data.get("qrSessionId") or "").strip().upper()
     qr = QR_SESSIONS.get(qr_id)
     if not qr:
-        return jsonify({"ok": False, "error": "QR-сессия не найдена"}), 404
+        return jsonify({"ok": False, "error": "Код не найден"}), 404
     uid = qr.get("approvedByUserId")
     if uid and uid in USERS_BY_ID:
         user = USERS_BY_ID[uid]
@@ -401,7 +387,6 @@ def _public_user(u: dict) -> dict:
         "userId": u["userId"],
         "username": u["username"],
         "displayName": u["displayName"],
-        "twoFactorEnabled": bool(u.get("twoFactorPinHash")),
         "stealthMode": stealth,
         "status": "offline" if stealth else u.get("status", "online"),
         "lastSeen": "давно" if stealth else u.get("lastSeen"),
@@ -429,7 +414,7 @@ def api_event():
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
     except Exception as exc:
-        return jsonify({"ok": False, "error": f"Внутренняя ошибка: {exc}"}), 500
+        return jsonify({"ok": False, "error": f"Ошибка сервера: {exc}"}), 500
 
 
 def _dispatch_event(user: dict, event: str, data: dict):
@@ -474,7 +459,7 @@ def _dispatch_event(user: dict, event: str, data: dict):
             ctype = "group"
         title = (data.get("title") or "").strip()
         if not title:
-            title = "Секретный диалог" if ctype == "secret" else "Новый чат ramplez"
+            title = "Секретный чат" if ctype == "secret" else "Новый чат"
 
         chat_id = f"chat_{uuid.uuid4().hex[:10]}"
         ttl = int(data.get("selfDestructSec") or (30 if ctype == "secret" else 0))
@@ -531,7 +516,7 @@ def _dispatch_event(user: dict, event: str, data: dict):
             raise ValueError("Чат не найден")
         rec = get_member_record(chat, uid)
         if not rec or (rec["role"] not in ("owner", "admin") and not rec["permissions"].get("canChangeSettings")):
-            raise PermissionError("Недостаточно прав для изменения настроек чата")
+            raise PermissionError("Менять настройки может только владелец или админ")
         if "title" in data and (data["title"] or "").strip():
             chat["title"] = data["title"].strip()
         if "description" in data:
@@ -561,7 +546,7 @@ def _dispatch_event(user: dict, event: str, data: dict):
     if event == "folder:upsert":
         name = (data.get("name") or "").strip()
         if not name:
-            raise ValueError("Название папки обязательно")
+            raise ValueError("Укажите название папки")
         fid = data.get("folderId") or f"fld_{uuid.uuid4().hex[:8]}"
         folder = {
             "folderId": fid,
@@ -589,14 +574,14 @@ def _dispatch_event(user: dict, event: str, data: dict):
         if not rec:
             raise PermissionError("Вы не состоите в этом чате")
         if rec.get("mutedUntil", 0) > time.time():
-            raise PermissionError("Вы временно замучены в этом чате")
+            raise PermissionError("Вам временно ограничена отправка сообщений")
         if chat["type"] == "channel" and rec["role"] not in ("owner", "admin"):
-            raise PermissionError("В канале писать могут только администраторы")
+            raise PermissionError("В канале пишут только администраторы")
 
         content = (data.get("content") or "").strip()
         mtype = data.get("type") or "text"
         if not content and mtype == "text":
-            raise ValueError("Пустое сообщение")
+            raise ValueError("Введите текст сообщения")
 
         allowed, reason = check_antispam(uid, chat, content)
         if not allowed:
@@ -644,11 +629,11 @@ def _dispatch_event(user: dict, event: str, data: dict):
         mid = data.get("messageId")
         new_text = (data.get("content") or "").strip()
         if not new_text:
-            raise ValueError("Текст сообщения не может быть пустым")
+            raise ValueError("Текст не может быть пустым")
         for m in MESSAGES.get(chat_id, []):
             if m["messageId"] == mid:
                 if m["senderId"] != uid:
-                    raise PermissionError("Редактировать можно только свои сообщения")
+                    raise PermissionError("Можно редактировать только свои сообщения")
                 m["editHistory"].append({"content": m["content"], "editedAt": now_iso()})
                 m["content"] = new_text
                 m["updatedAt"] = now_iso()
@@ -668,7 +653,7 @@ def _dispatch_event(user: dict, event: str, data: dict):
                         rec and (rec["role"] in ("owner", "admin") or rec["permissions"].get("canDelete"))
                     )
                     if not can_global:
-                        raise PermissionError("Нет прав на удаление у всех")
+                        raise PermissionError("Недостаточно прав для удаления у всех")
                     m["isDeletedGlobal"] = True
                     m["content"] = "Сообщение удалено"
                 else:
@@ -718,7 +703,7 @@ def _dispatch_event(user: dict, event: str, data: dict):
         all_msgs = MESSAGES.get(chat_id, [])
         root = next((m for m in all_msgs if m["messageId"] == root_id), None)
         if not root:
-            raise ValueError("Корневое сообщение треда не найдено")
+            raise ValueError("Сообщение не найдено")
         replies = [m for m in all_msgs if m.get("parentMessageId") == root_id and not m.get("isDeletedGlobal")]
         return {"rootMessage": root, "replies": replies}
 
@@ -738,7 +723,7 @@ def _dispatch_event(user: dict, event: str, data: dict):
         title = (data.get("title") or "").strip()
         body = (data.get("body") or "").strip()
         if not title and not body:
-            raise ValueError("Заполните заголовок или текст заметки/задачи")
+            raise ValueError("Введите заголовок или текст")
         nid = data.get("noteId")
         existing = next((n for n in NOTES[chat_id] if n["noteId"] == nid), None)
         if existing:
@@ -809,7 +794,7 @@ def _dispatch_event(user: dict, event: str, data: dict):
             raise ValueError("Чат не найден")
         actor = get_member_record(chat, uid)
         if not actor or actor["role"] != "owner":
-            raise PermissionError("Менять роли может только владелец чата")
+            raise PermissionError("Менять роли может только владелец")
         target = get_member_record(chat, data.get("targetUserId"))
         if not target:
             raise ValueError("Участник не найден")
@@ -830,7 +815,7 @@ def _dispatch_event(user: dict, event: str, data: dict):
             raise ValueError("Чат не найден")
         actor = get_member_record(chat, uid)
         if not actor or actor["role"] not in ("owner", "admin"):
-            raise PermissionError("Недостаточно прав для модерации")
+            raise PermissionError("Недостаточно прав")
         target_id = data.get("targetUserId")
         action = data.get("action")
         dur = int(data.get("durationSec") or 300)
@@ -885,7 +870,7 @@ def _dispatch_event(user: dict, event: str, data: dict):
             "exportedAt": now_iso(),
         }
 
-    raise ValueError(f"Неизвестное событие: {event}")
+    raise ValueError(f"Неизвестное действие: {event}")
 
 
 if __name__ == "__main__":
