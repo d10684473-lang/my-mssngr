@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#234d55" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="/static/icon.png" />
-  <title>ramplez — Вход</title>
+  <title>ramplez — Вход и регистрация</title>
   <style>
     :root {
       --bg: #f6f9fa;
@@ -30,7 +30,7 @@
     }
     .box {
       width: 100%;
-      max-width: 430px;
+      max-width: 410px;
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 24px;
@@ -67,7 +67,7 @@
       justify-content: space-between;
       background: var(--soft);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 9px 12px;
       font-size: 12px;
       color: var(--muted);
       margin-bottom: 18px;
@@ -115,7 +115,7 @@
       font-weight: 600;
       margin-bottom: 6px;
     }
-    input, textarea {
+    input {
       width: 100%;
       border: 1px solid var(--line);
       border-radius: 12px;
@@ -125,11 +125,10 @@
       background: #fff;
       transition: border-color 0.2s ease;
     }
-    input:focus, textarea:focus {
+    input:focus {
       outline: none;
       border-color: var(--ink);
     }
-    textarea { min-height: 74px; resize: vertical; }
     .primary-btn {
       width: 100%;
       border: none;
@@ -141,6 +140,7 @@
       background: var(--btn);
       cursor: pointer;
       transition: background 0.2s ease;
+      margin-top: 4px;
     }
     .primary-btn:hover { background: var(--btn-hover); }
     .ghost-btn {
@@ -153,14 +153,14 @@
       color: var(--ink);
       background: var(--soft);
       cursor: pointer;
-      margin-bottom: 10px;
+      margin-top: 8px;
     }
     .qr-card {
       background: var(--soft);
       border-radius: 16px;
       padding: 18px;
       text-align: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .qr-code {
       margin: 10px 0;
@@ -185,14 +185,6 @@
       border: 1px solid #fecaca;
     }
     .alert.show { display: block; }
-    .demo-note {
-      margin-top: 18px;
-      padding-top: 14px;
-      border-top: 1px solid var(--line);
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
   </style>
 </head>
 <body>
@@ -200,7 +192,7 @@
     <div id="auth-brand-logo" class="brand">
       <img src="/static/icon.png" alt="ramplez" />
       <div class="brand-name">ramplez</div>
-      <div class="brand-desc">Быстрый вход по ключу без номера телефона</div>
+      <div class="brand-desc">Простой и функциональный мессенджер</div>
     </div>
 
     <div id="screen-wakeup" class="server-pill">
@@ -213,80 +205,59 @@
 
     <div id="screen-auth">
       <div class="mode-switch">
-        <button type="button" id="tab-auth-seed" class="mode-btn active" data-action="switch-auth-tab" data-tab="seed">Войти</button>
-        <button type="button" id="tab-auth-register" class="mode-btn" data-action="switch-auth-tab" data-tab="register">Новый ключ</button>
+        <button type="button" id="tab-auth-login" class="mode-btn active" data-action="switch-auth-tab" data-tab="login">Вход</button>
+        <button type="button" id="tab-auth-register" class="mode-btn" data-action="switch-auth-tab" data-tab="register">Регистрация</button>
         <button type="button" id="tab-auth-qr" class="mode-btn" data-action="switch-auth-tab" data-tab="qr">По коду</button>
       </div>
 
-      <form id="form-auth-seed" class="panel active">
+      <!-- Простой вход -->
+      <form id="form-auth-login" class="panel active">
         <div class="group">
-          <label for="auth-seed-username">Ваш @никнейм</label>
-          <input id="auth-seed-username" type="text" placeholder="ramplez_hq" required />
+          <label for="login-username">@Никнейм</label>
+          <input id="login-username" type="text" placeholder="Введите ваш никнейм" required />
         </div>
         <div class="group">
-          <label for="auth-seed-phrase">Ключевая фраза (сид-фраза)</label>
-          <textarea id="auth-seed-phrase" placeholder="Введите ключевую фразу..." required></textarea>
+          <label for="login-password">Пароль</label>
+          <input id="login-password" type="password" placeholder="Введите пароль" required />
         </div>
-        <div class="group">
-          <label for="auth-seed-2fa">PIN-код 2FA (если задан)</label>
-          <input id="auth-seed-2fa" type="password" placeholder="Например: 2026" />
-        </div>
-        <button type="submit" id="btn-auth-seed-submit" class="primary-btn">Открыть ramplez</button>
+        <button type="submit" class="primary-btn">Войти</button>
+        <button type="button" class="ghost-btn" data-action="demo-login">Быстрый демо-вход</button>
       </form>
 
+      <!-- Простая регистрация -->
       <form id="form-auth-register" class="panel">
         <div class="group">
+          <label for="reg-display-name">Ваше имя</label>
+          <input id="reg-display-name" type="text" placeholder="Например: Илья" required />
+        </div>
+        <div class="group">
           <label for="reg-username">Придумайте @никнейм</label>
-          <input id="reg-username" type="text" placeholder="alex_dev" required />
+          <input id="reg-username" type="text" placeholder="Например: ilya_pro" required />
         </div>
         <div class="group">
-          <label for="reg-display-name">Как вас называть</label>
-          <input id="reg-display-name" type="text" placeholder="Алекс" required />
+          <label for="reg-password">Придумайте пароль</label>
+          <input id="reg-password" type="password" placeholder="Минимум 4 символа" required />
         </div>
-        <div class="group">
-          <label for="reg-generated-seed">Ваша ключевая фраза (сохраните её)</label>
-          <textarea id="reg-generated-seed" required></textarea>
-        </div>
-        <button type="button" id="btn-reg-generate-seed" class="ghost-btn" data-action="generate-seed">Сгенерировать другую фразу</button>
-        <div class="group">
-          <label for="reg-2fa-pin">PIN-код для защиты (необязательно)</label>
-          <input id="reg-2fa-pin" type="password" placeholder="4 цифры или пароль" />
-        </div>
-        <button type="submit" id="btn-reg-submit" class="primary-btn">Создать аккаунт</button>
+        <button type="submit" class="primary-btn">Создать аккаунт и войти</button>
       </form>
 
+      <!-- Вход по коду с другого устройства -->
       <div id="panel-auth-qr" class="panel">
         <div class="qr-card">
-          <div style="font-size:12px;color:#5c7c82;">Код для входа с другого устройства</div>
+          <div style="font-size:12px;color:#5c7c82;">Код для быстрого входа</div>
           <div id="qr-session-code" class="qr-code">QR-WAIT</div>
-          <div id="qr-poll-status" style="font-size:12px;color:#5c7c82;">Введите этот код в настройках уже вошедшего аккаунта</div>
+          <div id="qr-poll-status" style="font-size:12px;color:#5c7c82;">Введите этот код в настройках вашего профиля</div>
         </div>
-        <button type="button" id="btn-qr-refresh" class="ghost-btn" data-action="qr-refresh">Обновить код</button>
+        <button type="button" class="ghost-btn" data-action="qr-refresh">Обновить код</button>
       </div>
 
       <div id="auth-alert" class="alert"></div>
-    </div>
-
-    <div class="demo-note">
-      Тестовый вход: логин <b>ramplez_hq</b>, фраза <b>ramplez-core-seed-key-2026</b>, PIN <b>2026</b>.
     </div>
   </div>
 
   <script>
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
-    }
-
-    const WORDS = [
-      "orbit", "zenith", "cipher", "velvet", "atlas", "nova",
-      "pulse", "cobalt", "harbor", "vector", "prism", "kestrel",
-      "fjord", "solaris", "ember", "anchor", "quartz", "summit"
-    ];
-
-    function makeSeed(len = 8) {
-      const buf = new Uint32Array(len);
-      crypto.getRandomValues(buf);
-      return Array.from(buf, n => WORDS[n % WORDS.length]).join(" ");
     }
 
     function showErr(msg) {
@@ -317,7 +288,7 @@
         if (data.ok) {
           qrId = data.qrSessionId;
           codeEl.textContent = qrId;
-          statusEl.textContent = "Ожидаем подтверждение с другого устройства...";
+          statusEl.textContent = "Ожидаем подтверждение...";
           qrTimer = setInterval(async () => {
             const r = await fetch("/api/auth/qr/poll", {
               method: "POST",
@@ -340,12 +311,8 @@
       hideErr();
       document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-      if (tab === "seed") document.getElementById("form-auth-seed").classList.add("active");
-      if (tab === "register") {
-        document.getElementById("form-auth-register").classList.add("active");
-        const inp = document.getElementById("reg-generated-seed");
-        if (!inp.value.trim()) inp.value = makeSeed(8);
-      }
+      if (tab === "login") document.getElementById("form-auth-login").classList.add("active");
+      if (tab === "register") document.getElementById("form-auth-register").classList.add("active");
       if (tab === "qr") {
         document.getElementById("panel-auth-qr").classList.add("active");
         startQr();
@@ -355,17 +322,29 @@
     async function pingServer() {
       const dot = document.getElementById("server-dot");
       const txt = document.getElementById("wakeup-status-text");
-      txt.textContent = "Сервер просыпается...";
+      txt.textContent = "Проверяем сервер...";
       try {
         const res = await fetch("/health", { cache: "no-store" });
         if (res.ok) {
           dot.classList.add("ready");
-          txt.textContent = "Сервер ramplez готов";
+          txt.textContent = "Сервер ramplez онлайн";
           return;
         }
       } catch (_) {}
       dot.classList.remove("ready");
-      txt.textContent = "Сервер запускается — нажмите «Проверить»";
+      txt.textContent = "Сервер просыпается — нажмите «Проверить»";
+    }
+
+    async function doLogin(username, password) {
+      hideErr();
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (data.ok) window.location.href = "/chat";
+      else showErr(data.error || "Не удалось войти");
     }
 
     document.addEventListener("click", (e) => {
@@ -373,26 +352,17 @@
       if (!btn) return;
       const act = btn.dataset.action;
       if (act === "switch-auth-tab") setTab(btn.dataset.tab);
-      if (act === "generate-seed") document.getElementById("reg-generated-seed").value = makeSeed(8);
       if (act === "qr-refresh") startQr();
       if (act === "wakeup-retry") pingServer();
+      if (act === "demo-login") doLogin("ramplez", "123456");
     });
 
-    document.getElementById("form-auth-seed").addEventListener("submit", async (e) => {
+    document.getElementById("form-auth-login").addEventListener("submit", async (e) => {
       e.preventDefault();
-      hideErr();
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: document.getElementById("auth-seed-username").value,
-          seedPhrase: document.getElementById("auth-seed-phrase").value,
-          twoFactorPin: document.getElementById("auth-seed-2fa").value
-        })
-      });
-      const data = await res.json();
-      if (data.ok) window.location.href = "/chat";
-      else showErr(data.error || "Не удалось войти");
+      await doLogin(
+        document.getElementById("login-username").value,
+        document.getElementById("login-password").value
+      );
     });
 
     document.getElementById("form-auth-register").addEventListener("submit", async (e) => {
@@ -402,15 +372,14 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          username: document.getElementById("reg-username").value,
           displayName: document.getElementById("reg-display-name").value,
-          seedPhrase: document.getElementById("reg-generated-seed").value,
-          twoFactorPin: document.getElementById("reg-2fa-pin").value
+          username: document.getElementById("reg-username").value,
+          password: document.getElementById("reg-password").value
         })
       });
       const data = await res.json();
       if (data.ok) window.location.href = "/chat";
-      else showErr(data.error || "Не удалось создать аккаунт");
+      else showErr(data.error || "Не удалось зарегистрироваться");
     });
 
     pingServer();
