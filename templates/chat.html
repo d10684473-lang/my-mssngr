@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ramplez</title>
 <meta name="theme-color" content="#2f6672">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -278,6 +278,66 @@ main.locked #comp{display:none}
 }
 @media(prefers-reduced-motion:reduce){.quick-menu{animation:none}}
 
+
+/* Ramplez mobile layout polish: one clear column, safe-area aware navigation, no sideways overflow */
+html,body{width:100%;max-width:100%;overflow:hidden}
+#bottomNav{height:calc(72px + env(safe-area-inset-bottom));padding:6px max(7px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(7px,env(safe-area-inset-left));gap:5px}
+#tabPage{bottom:calc(72px + env(safe-area-inset-bottom));padding-bottom:24px}
+.navtab{min-width:0;overflow:hidden;gap:3px;font-size:11px;white-space:nowrap}
+.navtab span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){
+ body{width:100%;height:100dvh;min-height:0;overflow:hidden;position:fixed;inset:0;display:block}
+ aside{inset:0 0 calc(72px + env(safe-area-inset-bottom)) 0;width:100%;min-width:0;max-width:100%;padding:0;overflow:hidden}
+ .brandbar{height:58px;min-height:58px;padding:6px 13px;gap:8px}
+ .brandmark{font-size:20px;gap:9px;min-width:0}
+ .brandmark span{width:37px;height:37px;min-width:37px;font-size:25px}
+ .dots-btn{width:42px;height:42px;min-width:42px;min-height:42px}
+ .chat-search-row{padding:7px 12px 10px}
+ .chat-search-row .sbox{width:100%;min-width:0}
+ .chat-search-row .sbox input{width:100%;height:44px;min-height:44px;font-size:16px;padding-left:40px}
+ #nb{margin:2px 10px 7px;max-width:calc(100% - 20px);font-size:12px}
+ #list{height:auto;min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 7px 12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .item{width:calc(100% - 8px);max-width:100%;min-width:0;margin:3px 4px;padding:10px 9px;min-height:70px;gap:10px}
+ .item .av{width:48px;height:48px;min-width:48px}
+ .item .mid{min-width:0;overflow:hidden}
+ .item .nm,.item .sub{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ #bottomNav{height:calc(72px + env(safe-area-inset-bottom));left:0;right:0;bottom:0;width:100%;z-index:35;background:var(--pn);}
+ .navtab{flex:1 1 0;padding:5px 1px;min-height:54px;border-radius:12px;font-size:10px}
+ .navtab svg{width:21px;height:21px}
+ #tabPage{inset:0 0 calc(72px + env(safe-area-inset-bottom)) 0;padding:18px 13px 22px;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+ body.page-mode aside,body.page-mode #main{display:none}
+ #main{position:fixed;inset:0;width:100%;height:100dvh;max-width:100%;padding:0;z-index:25;transform:translate3d(100%,0,0);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s}
+ #main.open{display:flex;transform:translate3d(0,0,0);visibility:visible;transition:transform .22s ease,visibility 0s;z-index:40}
+ #head{min-height:62px;padding:max(7px,env(safe-area-inset-top)) 7px 7px;gap:2px;flex:none}
+ #head .ic{width:39px;height:39px;min-width:39px;min-height:39px}
+ #hinfo{gap:7px}
+ #hinfo .av{width:39px;height:39px;min-width:39px}
+ #hinfo .nm{font-size:14px;max-width:36vw}
+ #hinfo .sub{font-size:11px;max-width:36vw}
+ #msgs{min-width:0;width:100%;padding:10px 9px 8px;overflow-x:hidden;overscroll-behavior:contain}
+ .b{max-width:88%;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+ .b img,.b video,.b audio{max-width:100%}
+ #comp{width:auto;max-width:calc(100% - 14px);margin:5px 7px max(7px,env(safe-area-inset-bottom));min-width:0;flex:none}
+ #txt{min-width:0;width:100%;font-size:16px}
+ #tabPage .page-action,#tabPage .account-card{max-width:100%;min-width:0;overflow-wrap:anywhere}
+ .quick-menu{position:absolute;right:8px;top:53px;max-height:calc(100dvh - 90px);overflow-y:auto}
+ #modal{padding:12px;align-items:center}
+ #modal .box{width:min(100%,460px);max-width:100%;max-height:calc(100dvh - 24px);overflow-y:auto;padding:16px;border-radius:19px}
+ #call{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-width:370px){
+ .navtab{font-size:9px}
+ .navtab svg{width:19px;height:19px}
+ #head{gap:0}
+ #head .ic{width:35px;height:35px;min-width:35px;min-height:35px}
+ #hinfo .av{width:35px;height:35px;min-width:35px}
+ #hinfo .nm,#hinfo .sub{max-width:31vw}
+}
+@media(min-width:761px){
+ #bottomNav{height:72px;padding-bottom:7px}
+ #tabPage{bottom:0}
+}
+
 </style></head>
 <body data-me="{{ username }}" data-name="{{ name }}" data-av="{{ av }}">
 <aside>
@@ -291,7 +351,6 @@ main.locked #comp{display:none}
 </aside>
 <nav id="bottomNav" aria-label="Основная навигация">
   <button class="navtab active" data-tab="chats"><i data-i="chat"></i><span>Чаты</span></button>
-  <button class="navtab" data-tab="saved"><i data-i="bookmark"></i><span>Сохранённые</span></button>
   <button class="navtab" data-tab="accounts"><i data-i="users"></i><span>Аккаунты</span></button>
   <button class="navtab" data-tab="settings"><i data-i="settings"></i><span>Настройки</span></button>
   <button class="navtab" data-tab="profile"><i data-i="user"></i><span>Профиль</span></button>
@@ -1056,17 +1115,18 @@ function setTab(tab){
   $('#bottomNav').classList.toggle('visible',true);
   if(isChats){tabPage.classList.remove('show');$('#search').placeholder='Поиск по чатам';return}
   closeChat();tabPage.classList.add('show');
-  if(tab==='saved')renderSavedTab();else if(tab==='accounts')renderAccountsTab();else if(tab==='settings')renderSettingsTab();else if(tab==='profile')renderProfileTab();
+  if(tab==='accounts')renderAccountsTab();else if(tab==='settings')renderSettingsTab();else if(tab==='profile')renderProfileTab();
 }
 document.querySelectorAll('.navtab').forEach(x=>x.addEventListener('click',()=>setTab(x.dataset.tab)));
 function pageHeading(title,sub=''){const h=el('div','page-heading');h.append(el('div','page-title',title));if(sub)h.append(el('div','page-sub',sub));return h}
 function pageButton(label,fn,icon=''){const b=el('button','page-action',label);if(icon)b.insertAdjacentHTML('afterbegin',I(icon));b.onclick=fn;return b}
-async function renderSavedTab(){
- tabPage.replaceChildren(pageHeading('Сохранённые','Сообщения, которые вы сохранили из переписок'));
- const wrap=el('div','page-list');tabPage.append(wrap);wrap.append(el('div','empty','Загружаем…'));
- const rows=await J('/api/saved');wrap.replaceChildren();
- if(!Array.isArray(rows)||!rows.length){wrap.append(el('div','empty','Здесь пока пусто. Откройте меню сообщения и выберите «Сохранить».'));return}
- rows.forEach(m=>{const card=el('button','saved-card');const title=el('b','',m.name||m.sender);const body=el('span','',m.text||'Вложение');const time=el('small','',fmtTime(m.ts));card.append(title,body,time);card.onclick=()=>{setTab('chats');openChat(m.chat,m.chat.startsWith('g:')?'group':'dm',m.name||m.chat,0);setTimeout(()=>jumpToMessage(m.id),450)};wrap.append(card)});
+async function savedMessagesModal(){
+ const b=openModal('Избранные сообщения');
+ b.append(el('div','empty','Загружаем…'));
+ const rows=await J('/api/saved');b.replaceChildren();
+ if(!Array.isArray(rows)||!rows.length){b.append(el('div','empty','Пока нет избранных сообщений. В меню сообщения выберите «Сохранить».'));return}
+ const list=el('div','page-list');b.append(list);
+ rows.forEach(m=>{const card=el('button','saved-card');const title=el('b','',m.name||m.sender);const body=el('span','',m.text||'Вложение');const time=el('small','',fmtTime(m.ts));card.append(title,body,time);card.onclick=()=>{closeModal();openChat(m.chat,m.chat.startsWith('g:')?'group':'dm',m.name||m.chat,0);setTimeout(()=>jumpToMessage(m.id),450)};list.append(card)});
 }
 async function renderAccountsTab(){
  tabPage.replaceChildren(pageHeading('Аккаунты','Сохранённые контакты и быстрый переход к перепискам'));
@@ -1107,7 +1167,7 @@ $('#menu').onclick=()=>{
  item('Дневной / ночной режим',()=>{applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')},'moon');
  item('Сохранённые аккаунты',()=>setTab('accounts'),'users');
  item('История звонков',()=>{const calls=JSON.parse(localStorage.getItem('ramplez_calls')||'[]');const b=openModal('История звонков');if(!calls.length)b.append(el('div','empty','История звонков пока пуста'));else calls.slice(0,50).forEach(c=>b.append(el('div','row',c.name+' · '+new Date(c.ts).toLocaleString('ru-RU'))))},'phone');
- item('Создать группу',()=>groupModal(),'users');item('Избранное',()=>setTab('saved'),'bookmark');
+ item('Создать группу',()=>groupModal(),'users');item('Избранные сообщения',()=>savedMessagesModal(),'bookmark');
  document.querySelector('.brandbar').append(menu);
 };
 // Keep a local recent-call list for this device until server-side call history is implemented.
