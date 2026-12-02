@@ -2,6 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ramplez</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
 <link rel="manifest" href="/static/manifest.json">
 <style>
 *{box-sizing:border-box;font-family:system-ui,Segoe UI,Roboto,sans-serif}
@@ -27,10 +28,23 @@ input:focus{border-color:#2f5560}
 .reg .reg-only{display:block;animation:up .3s}
 .go{width:100%;padding:14px;border:0;border-radius:12px;background:#2f5560;color:#fff;font-size:16px;font-weight:600;cursor:pointer;transition:background .2s,transform .1s}
 .go:hover{background:#264650}.go:active{transform:scale(.98)}
+
+/* тёмная тема */
+[data-theme=dark] body{background:linear-gradient(135deg,#0b1118,#121b25)}
+[data-theme=dark] .card{background:#17212b;box-shadow:0 20px 60px #0008}
+[data-theme=dark] .tabs{background:#0e1621}
+[data-theme=dark] .tabs i{background:#243241}
+[data-theme=dark] .tabs button{color:#cfe3e8}
+[data-theme=dark] input{background:#0e1621;border-color:#243241;color:#e8eef1}
+[data-theme=dark] input:focus{border-color:#6cc0cf}
+[data-theme=dark] .go{background:#2b6674}
+[data-theme=dark] .go:hover{background:#337a8a}
+[data-theme=dark] .st.load{border-color:#344556;border-top-color:#6cc0cf}
+[data-theme=dark] .logo img{filter:contrast(1.6) invert(1) hue-rotate(180deg);mix-blend-mode:screen}
 </style></head>
 <body>
 <div class="card" id="card">
- <div class="logo"><img src="/static/icon.png" alt="Ramplez"></div>
+  <div class="logo"><img src="/static/icon.png" alt="Ramplez"></div>
   <div class="tabs"><i></i>
     <button onclick="mode(false)">Войти</button>
     <button onclick="mode(true)">Зарегистрироваться</button>
@@ -45,13 +59,19 @@ input:focus{border-color:#2f5560}
 <script>
 const $=id=>document.getElementById(id);
 let reg=false,t;
-function mode(r){reg=r;$('card').classList.toggle('reg',r);$('go').textContent=r?'Зарегистрироваться':'Войти';
-  $('st').className='st';$('hint').textContent='';$('err').textContent='';if(r&&$('u').value)check();}
+function mode(r){
+  reg=r;$('card').classList.toggle('reg',r);
+  $('go').textContent=r?'Зарегистрироваться':'Войти';
+  $('st').className='st';$('hint').textContent='';$('err').textContent='';
+  if(r&&$('u').value)check();
+}
 $('u').addEventListener('input',()=>{
-  $('u').value=$('u').value.toLowerCase().replace(/[^a-z0-9_]/g,'');if(reg)check();});
+  $('u').value=$('u').value.toLowerCase().replace(/[^a-z0-9_]/g,'');
+  if(reg)check();
+});
 function check(){
   clearTimeout(t);const q=$('u').value;
-  if(!q){$('st').className='st';$('hint').textContent='';return;}
+  if(!q){$('st').className='st';$('hint').textContent='';return}
   $('st').className='st load';$('st').textContent='';
   t=setTimeout(async()=>{
     const r=await (await fetch('/api/check?u='+q)).json();
@@ -69,6 +89,6 @@ $('go').onclick=async()=>{
   const d=await r.json();
   if(d.ok)location.href='/';else $('err').textContent=d.error;
 };
-$('p').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click();});
+$('p').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
 </script>
 </body></html>
