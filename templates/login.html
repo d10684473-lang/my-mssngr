@@ -2,46 +2,272 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Вход — Messenger</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b141a">
+  <title>Ramplez — Вход</title>
   <link rel="manifest" href="/static/manifest.json">
-  <script src="https://tailwindcss.com"></script>
+  <link rel="icon" type="image/png" href="/static/icon.png">
+  <style>
+    :root {
+      --bg-main: #0b141a;
+      --bg-card: #111b21;
+      --bg-input: #202c33;
+      --accent: #00a884;
+      --accent-hover: #06cf9c;
+      --text-main: #e9edef;
+      --text-muted: #8696a0;
+      --border: #222e35;
+      --danger: #f15c6d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background-image: radial-gradient(circle at 50% 0%, #162933 0%, #0b141a 70%);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .brand-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .brand-logo {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      background: #182229;
+      padding: 4px;
+      box-shadow: 0 4px 14px rgba(0, 168, 132, 0.25);
+    }
+
+    .brand-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: var(--text-main);
+    }
+
+    .brand-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .server-status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 20px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #f59e0b;
+      animation: pulse 1.4s infinite;
+      flex-shrink: 0;
+    }
+
+    .status-dot.ready {
+      background-color: var(--accent);
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.6; }
+      50% { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(0.95); opacity: 0.6; }
+    }
+
+    .error-box {
+      background: rgba(241, 92, 109, 0.14);
+      border: 1px solid rgba(241, 92, 109, 0.4);
+      color: #ff8a97;
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .form-input {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent);
+      background-color: #26343d;
+    }
+
+    .form-input::placeholder {
+      color: #667781;
+    }
+
+    .btn-submit {
+      width: 100%;
+      background-color: var(--accent);
+      color: #0b141a;
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .btn-submit:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-submit:active {
+      transform: scale(0.99);
+    }
+
+    .hint-text {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-4">
-  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl">
-    <div class="flex items-center gap-3 mb-6">
-      <img src="/static/icon.png" alt="Logo" class="w-10 h-10 rounded-xl bg-blue-600 p-1">
-      <div>
-        <h1 class="text-xl font-bold">Messenger Web</h1>
-        <p class="text-xs text-slate-400">Быстрее Telegram и WhatsApp</p>
-      </div>
+<body>
+  <div class="login-card">
+    <div class="brand-header">
+      <img src="/static/icon.png" alt="Ramplez" class="brand-logo" onerror="this.style.background='#00a884'">
+      <div class="brand-title">Ramplez</div>
+      <div class="brand-subtitle">Быстрые сообщения, аудио и видеозвонки</div>
+    </div>
+
+    <div class="server-status" id="serverStatus">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Пробуждение сервера Render...</span>
     </div>
 
     {% if error %}
-      <div class="mb-4 p-3 rounded-lg bg-red-500/20 border border-red-500 text-red-300 text-sm">{{ error }}</div>
+    <div class="error-box">{{ error }}</div>
     {% endif %}
 
-    <form method="POST" onsubmit="document.getElementById('loader').classList.remove('hidden')" class="space-y-4">
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Юзернейм (без телефона или с ним)</label>
-        <input type="text" name="username" required placeholder="@username"
-               class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 focus:border-blue-500 outline-none">
+    <form method="POST" action="/login" id="loginForm">
+      <div class="form-group">
+        <label for="username">Юзернейм</label>
+        <input type="text" id="username" name="username" class="form-input" placeholder="например: alex" required autocomplete="username">
       </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Номер телефона (необязательно)</label>
-        <input type="text" name="phone" placeholder="+7 700 123 45 67"
-               class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 focus:border-blue-500 outline-none">
+
+      <div class="form-group">
+        <label for="name">Ваше имя</label>
+        <input type="text" id="name" name="name" class="form-input" placeholder="Как вас будут видеть в чате" autocomplete="name">
       </div>
-      <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-semibold transition">
-        Войти в мессенджер
-      </button>
+
+      <div class="form-group">
+        <label for="password">Пароль</label>
+        <input type="password" id="password" name="password" class="form-input" placeholder="Введите или придумайте пароль" required autocomplete="current-password">
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">Войти в Ramplez</button>
     </form>
 
-    <div id="loader" class="hidden mt-4 text-center text-xs text-blue-400 animate-pulse">
-      Подключение к серверу Render...
+    <div class="hint-text">
+      Если аккаунта ещё нет, он создастся автоматически при первом входе.
     </div>
   </div>
-  <script>if('serviceWorker' in navigator) navigator.serviceWorker.register('/static/sw.js');</script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/static/sw.js').catch(() => {});
+    }
+
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+
+    function pingRenderServer() {
+      fetch('/health')
+        .then(res => {
+          if (res.ok) {
+            statusDot.classList.add('ready');
+            statusText.textContent = 'Сервер Ramplez активен и готов';
+          }
+        })
+        .catch(() => {
+          statusText.textContent = 'Пробуждение сервера Render (ожидание)...';
+          setTimeout(pingRenderServer, 2500);
+        });
+    }
+
+    pingRenderServer();
+
+    document.getElementById('loginForm').addEventListener('submit', () => {
+      const btn = document.getElementById('submitBtn');
+      btn.textContent = 'Подключение...';
+      btn.style.opacity = '0.85';
+    });
+  </script>
 </body>
 </html>
-
