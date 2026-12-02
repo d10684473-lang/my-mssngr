@@ -1,12 +1,24 @@
 {
-  "name": "MyMessenger",
-  "short_name": "Messenger",
+  "name": "Ramplez Messenger",
+  "short_name": "Ramplez",
+  "description": "Быстрый веб-мессенджер с аудио и видеозвонками",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#2563eb",
+  "background_color": "#0b141a",
+  "theme_color": "#00a884",
+  "orientation": "portrait-primary",
   "icons": [
-    { "src": "/static/icon.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/static/icon.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/static/icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
