@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Ramplez</title>
 <meta name="theme-color" content="#2f6672">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -215,7 +215,7 @@ main.locked #comp{display:none}
 #chatFind .ic{width:44px;height:44px}
 /* Avoid expensive blur and per-message entrance animations on long chats */
 #head,.day{backdrop-filter:none;-webkit-backdrop-filter:none}
-.b{animation:none;contain:layout style}
+.b{animation:none}
 .item{transition:none}
 @media(max-width:760px){
   body{overscroll-behavior:none}
@@ -249,6 +249,51 @@ main.locked #comp{display:none}
 @media(min-width:761px){
   .msgtools button,.reacts button{min-width:42px;min-height:40px}
   #head .ic{width:46px;height:46px}
+}
+
+/* Final responsive layout: explicit flex sizing prevents the chat composer
+   and message list from collapsing when the mobile keyboard opens. */
+html,body{width:100%;min-width:0;min-height:0}
+body{height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none}
+main{min-height:0;min-width:0;overflow:hidden}
+#head,#chatFind,#pinStrip,#bar,#replyPreview,#comp{flex:0 0 auto}
+#msgs{flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable}
+#comp{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+button,.ic{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media(max-width:760px){
+  aside{width:100%;min-width:0;max-width:100%;height:100dvh}
+  main{position:fixed;inset:0;width:100%;max-width:100%;height:100vh;height:100dvh;min-height:0;z-index:10;display:flex;flex-direction:column;overflow:hidden;transform:translate3d(100%,0,0);}
+  main.open{transform:translate3d(0,0,0)}
+  #head{min-height:60px;padding:7px max(8px,env(safe-area-inset-right)) 7px max(8px,env(safe-area-inset-left));gap:2px}
+  #head .ic{width:44px;height:44px;min-width:44px;min-height:44px}
+  #hinfo{gap:7px;overflow:hidden}
+  #hinfo .av{width:40px;height:40px;min-width:40px}
+  #hinfo .nm{font-size:14px;max-width:100px}
+  #hinfo .sub{font-size:11px}
+  #chatSearchBtn,#callBtn,#vidBtn{width:42px;min-width:42px;height:44px}
+  #msgs{padding:10px 9px 8px;gap:7px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .b{max-width:88%;font-size:16px;line-height:1.45;padding:10px 12px}
+  .msgtools{display:flex;opacity:1;gap:7px;margin-top:8px}
+  .msgtools button,.reacts button{min-width:44px;min-height:44px;padding:8px 10px;font-size:16px}
+  #comp{margin:5px max(8px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));padding:5px;gap:4px}
+  #comp .ic,#send.show,#rsend{width:44px;height:44px;min-width:44px;min-height:44px}
+  #txt{font-size:16px;min-height:44px;padding:10px 8px}
+  #replyPreview{margin:0 8px 4px;min-height:42px}
+  #bar{padding:7px 9px;gap:6px}
+  #bar button{min-height:44px;padding:10px 8px}
+  #pinStrip{min-height:40px;padding:10px 12px}
+  .item{min-height:68px;padding:10px;margin:2px 6px}
+  .item .av{width:48px;height:48px;min-width:48px}
+  #drawer{padding-bottom:max(20px,env(safe-area-inset-bottom))}
+  .box{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px}
+  #call{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  #cbtns{bottom:max(22px,env(safe-area-inset-bottom));gap:14px}
+  .cb{width:56px;height:56px}
+}
+@media(prefers-reduced-motion:reduce){
+  main{transition:none!important}
+  .msgtools button,.ic,.item{transition:none!important}
 }
 
 </style></head>
@@ -333,7 +378,8 @@ let myName=document.body.dataset.name, myAv=+document.body.dataset.av||0;
 const socket=io();
 let cur=null,curType=null,peer=null,st,lastDay=null,replyingTo=null;
 const renderedMsgIds=new Set();
-const J=(u,o)=>fetch(u,o).then(r=>r.json());
+const pendingChatMessages=new Map();
+const J=async(u,o)=>{const r=await fetch(u,o);const data=await r.json().catch(()=>({ok:false,error:'Сервер вернул некорректный ответ'}));if(!r.ok&&data&&data.ok===undefined)throw new Error(data.error||('HTTP '+r.status));return data};
 const post=(u,b)=>J(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
 const L=s=>((s||'?')[0]).toUpperCase();
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
@@ -615,7 +661,10 @@ function renderList(arr){
     l.appendChild(d);
   });
 }
+let chatsLoading=false,chatsReloadQueued=false;
 async function loadChats(){
+  if(chatsLoading){chatsReloadQueued=true;return}
+  chatsLoading=true;
   try{
     const r=await J('/api/chats');
     if(!Array.isArray(r))throw new Error('bad chats response');
@@ -624,6 +673,7 @@ async function loadChats(){
     if($('#search').value.trim())return;
     renderList(r.map(c=>({key:c.key,type:c.type,name:c.name,sub:c.text,unread:c.unread,av:c.av,ts:c.ts})));
   }catch(e){console.warn('Ramplez chats:',e);}
+  finally{chatsLoading=false;if(chatsReloadQueued){chatsReloadQueued=false;queueMicrotask(loadChats)}}
 }
 $('#search').addEventListener('input',()=>{
   clearTimeout(st);
@@ -698,7 +748,7 @@ function messageMenu(m){const b=openModal('Сообщение');const action=(t,
 function refreshMessage(m){const old=$('#msgs [data-mid="'+m.id+'"]');if(!old)return;const top=$('#msgs').scrollTop;renderedMsgIds.delete(m.id);const priorDay=lastDay;lastDay=dayKey(m.ts);const frag=document.createDocumentFragment();addMsg(m,{container:frag,scroll:false,animate:false});lastDay=priorDay;old.replaceWith(frag);$('#msgs').scrollTop=top}
 async function reloadCurrentChat(){if(!cur)return;const key=cur;const ms=await J('/api/messages/'+encodeURIComponent(key));if(cur!==key||!Array.isArray(ms))return;lastDay=null;renderedMsgIds.clear();const f=document.createDocumentFragment();ms.forEach(x=>addMsg(x,{container:f,scroll:false,animate:false}));$('#msgs').replaceChildren(f)}
 async function jumpToMessage(id){let x=$('#msgs [data-mid="'+id+'"]');if(!x){await reloadCurrentChat();x=$('#msgs [data-mid="'+id+'"]')}if(x){x.scrollIntoView({behavior:'smooth',block:'center'});x.style.outline='2px solid var(--c)';setTimeout(()=>x.style.outline='',1300)}}
-async function loadPins(){if(!cur)return;const p=await J('/api/pins/'+encodeURIComponent(cur));const strip=$('#pinStrip');strip.classList.toggle('show',Array.isArray(p)&&p.length>0);strip.textContent=p&&p.length?'📌 '+p[0].text+' · Закреплённых: '+p.length:'';strip.onclick=()=>{if(p&&p[0])jumpToMessage(p[0].id)}}
+async function loadPins(){if(!cur)return;const key=cur;const p=await J('/api/pins/'+encodeURIComponent(key));if(cur!==key)return;const strip=$('#pinStrip');strip.classList.toggle('show',Array.isArray(p)&&p.length>0);strip.textContent=p&&p.length?'📌 '+p[0].text+' · Закреплённых: '+p.length:'';strip.onclick=()=>{if(p&&p[0])jumpToMessage(p[0].id)}}
 
 function renderBar(){
   const b=$('#bar');b.innerHTML='';
@@ -734,7 +784,7 @@ async function delChat(){
   await post('/api/clear/'+cur);closeChat();loadChats();
 }
 function closeChat(){
-  cur=null;curType=null;peer=null;lastDay=null;renderedMsgIds.clear();
+  cur=null;curType=null;peer=null;lastDay=null;replyingTo=null;renderedMsgIds.clear();
   $('#main').classList.remove('has','open','locked','loading','history-loading');
   $('#msgs').innerHTML='';$('#bar').innerHTML='';$('#pinStrip').classList.remove('show');
 }
@@ -773,6 +823,10 @@ async function openChat(key,type,name,av){
     const fragment=document.createDocumentFragment();
     ms.forEach(m=>addMsg(m,{container:fragment,scroll:false,animate:false}));
     $('#msgs').replaceChildren(fragment);
+    // A live socket message can arrive while history is loading. Merge it after
+    // the history fragment so it is neither lost nor rendered twice.
+    const pending=pendingChatMessages.get(key)||[];pendingChatMessages.delete(key);
+    pending.forEach(item=>addMsg(item,{scroll:false,animate:false}));
     $('#msgs').scrollTop=$('#msgs').scrollHeight;
     main.classList.remove('loading','history-loading');
     // Opening the animation must not wait for the read-receipt request.
@@ -791,10 +845,20 @@ async function openChat(key,type,name,av){
 }
 $('#back').onclick=()=>{closeChat();loadChats()};
 
+let sending=false;
 function send(){
-  const text=$('#txt').value.trim();if(!text||!cur)return;
-  socket.emit('send',{to:cur,text,reply_to:replyingTo?.id||null});
-  replyingTo=null;$('#replyPreview').classList.remove('show');$('#txt').value='';$('#send').classList.remove('show');$('#comp').classList.remove('has-text');
+  const text=$('#txt').value.trim();if(!text||!cur||sending)return;
+  if(!socket.connected){toast('Нет соединения. Сообщение осталось в поле ввода.');return}
+  const target=cur,replyId=replyingTo?.id||null;
+  sending=true;$('#send').disabled=true;
+  socket.timeout(10000).emit('send',{to:target,text,reply_to:replyId},(err,result)=>{
+    sending=false;$('#send').disabled=false;
+    if(err||!result||!result.ok){toast(result?.error||'Не удалось отправить. Попробуйте ещё раз.');return}
+    if(cur===target&&$('#txt').value.trim()===text){
+      $('#txt').value='';$('#send').classList.remove('show');$('#comp').classList.remove('has-text');
+      if(replyingTo?.id===replyId){replyingTo=null;$('#replyPreview').classList.remove('show')}
+    }
+  });
 }
 $('#txt').addEventListener('input',()=>{
   const h=!!$('#txt').value.trim();
@@ -805,7 +869,12 @@ $('#send').onclick=send;
 
 socket.on('message',async m=>{
   const key=m.receiver.startsWith('g:')?m.receiver:(m.sender===me?m.receiver:m.sender);
-  if(key===cur){addMsg(m);if(m.sender!==me)await post('/api/read/'+key)}
+  if(key===cur){
+    if($('#main').classList.contains('loading')){
+      const queue=pendingChatMessages.get(key)||[];queue.push(m);pendingChatMessages.set(key,queue);
+    }else addMsg(m);
+    if(m.sender!==me)post('/api/read/'+encodeURIComponent(key)).catch(()=>{});
+  }
   loadChats();
 });
 socket.on('message_update',m=>{if(cur&&(m.receiver===cur||m.sender===cur)){refreshMessage(m);loadPins()}loadChats()});
