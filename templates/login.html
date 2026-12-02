@@ -8,7 +8,8 @@
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#e6eff1,#f7fafb)}
 .card{width:min(380px,92vw);background:#fff;border-radius:20px;padding:28px;box-shadow:0 20px 60px #2f556025;animation:up .5s ease}
 @keyframes up{from{opacity:0;transform:translateY(20px)}}
-.card img{display:block;height:46px;margin:0 auto 22px}
+.logo{width:200px;height:56px;overflow:hidden;position:relative;margin:0 auto 22px}
+.logo img{position:absolute;width:282px;left:-40px;top:-48px;mix-blend-mode:multiply}
 .tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;background:#eef3f4;border-radius:12px;padding:4px;margin-bottom:20px}
 .tabs button{position:relative;z-index:1;border:0;background:none;padding:10px;font-size:15px;font-weight:600;color:#2f5560;cursor:pointer}
 .tabs i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);background:#fff;border-radius:9px;box-shadow:0 2px 8px #0002;transition:transform .3s cubic-bezier(.4,0,.2,1)}
