@@ -149,12 +149,32 @@ main.locked #comp{display:none}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:14px;opacity:0;transition:opacity .3s;z-index:50;pointer-events:none;font-size:14px;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
 @media(max-width:760px){
-  aside{width:100%}
-  main{position:fixed;inset:0;z-index:10;transform:translateX(100%);transition:transform .3s}
-  main.open{transform:none}
+  aside{width:100%;min-width:100%;}
+  main{
+    position:fixed;inset:0;z-index:10;width:100%;height:100%;height:100dvh;
+    transform:translate3d(100%,0,0);visibility:hidden;
+    transition:transform .28s cubic-bezier(.22,.75,.25,1),visibility 0s linear .28s;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    will-change:transform;contain:layout paint;
+  }
+  main.open{transform:translate3d(0,0,0);visibility:visible;transition:transform .28s cubic-bezier(.22,.75,.25,1),visibility 0s;}
   #back{display:inline-flex}
-  #comp{margin:6px 10px 10px}
+  #head{padding-top:max(10px,env(safe-area-inset-top));}
+  #comp{margin:6px 10px max(10px,env(safe-area-inset-bottom));}
+  #msgs{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 }
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}
+}
+#main.loading::after{
+  content:"";position:absolute;z-index:8;left:50%;top:50%;width:28px;height:28px;
+  margin:-14px 0 0 -14px;border:3px solid var(--ln);border-top-color:var(--c);
+  border-radius:50%;animation:spin .7s linear infinite;pointer-events:none;
+}
+#main.loading #msgs{opacity:.22;}
+#main.loading #comp{pointer-events:none;opacity:.55;}
+#msgs{overscroll-behavior:contain;}
+
 </style></head>
 <body data-me="{{ username }}" data-name="{{ name }}" data-av="{{ av }}">
 <aside>
@@ -231,6 +251,7 @@ const me=document.body.dataset.me;
 let myName=document.body.dataset.name, myAv=+document.body.dataset.av||0;
 const socket=io();
 let cur=null,curType=null,peer=null,st,lastDay=null;
+const renderedMsgIds=new Set();
 const J=(u,o)=>fetch(u,o).then(r=>r.json());
 const post=(u,b)=>J(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
 const L=s=>((s||'?')[0]).toUpperCase();
@@ -511,19 +532,25 @@ function renderList(arr){
   });
 }
 async function loadChats(){
-  const r=await J('/api/chats');
-  const n=r.reduce((a,c)=>a+c.unread,0);
-  document.title=(n?'('+n+') ':'')+'Ramplez';
-  if($('#search').value.trim())return;
-  renderList(r.map(c=>({key:c.key,type:c.type,name:c.name,sub:c.text,unread:c.unread,av:c.av,ts:c.ts})));
+  try{
+    const r=await J('/api/chats');
+    if(!Array.isArray(r))throw new Error('bad chats response');
+    const n=r.reduce((a,c)=>a+(Number(c.unread)||0),0);
+    document.title=(n?'('+n+') ':'')+'Ramplez';
+    if($('#search').value.trim())return;
+    renderList(r.map(c=>({key:c.key,type:c.type,name:c.name,sub:c.text,unread:c.unread,av:c.av,ts:c.ts})));
+  }catch(e){console.warn('Ramplez chats:',e);}
 }
 $('#search').addEventListener('input',()=>{
   clearTimeout(st);
   st=setTimeout(async()=>{
     const q=$('#search').value.trim();
     if(!q)return loadChats();
-    const r=await J('/api/search?q='+encodeURIComponent(q));
-    renderList(r.map(c=>({key:c.username,type:'dm',name:c.name,sub:'@'+c.username,unread:0,av:c.av})));
+    try{
+      const r=await J('/api/search?q='+encodeURIComponent(q));
+      if(!Array.isArray(r))throw new Error('bad search response');
+      renderList(r.map(c=>({key:c.username,type:'dm',name:c.name,sub:'@'+c.username,unread:0,av:c.av})));
+    }catch(e){toast('Не удалось выполнить поиск');}
   },250);
 });
 
@@ -545,6 +572,8 @@ function dayLabel(ts){
   return d.toLocaleDateString('ru-RU',o);
 }
 function addMsg(m){
+  if(m.id&&renderedMsgIds.has(m.id))return;
+  if(m.id)renderedMsgIds.add(m.id);
   const box=$('#msgs');
   const dk=dayKey(m.ts);
   if(dk!==lastDay){lastDay=dk;box.appendChild(el('div','day',dayLabel(m.ts)))}
@@ -556,7 +585,7 @@ function addMsg(m){
     const a=document.createElement('audio');a.controls=true;a.preload='metadata';a.src='/f/'+m.file_id;d.append(a);
   }else if(k==='file'){
     if(mime.startsWith('image/')&&!mime.includes('svg')){
-      const i=document.createElement('img');i.className='pic';i.src='/f/'+m.file_id;i.onclick=()=>window.open(i.src);
+      const i=document.createElement('img');i.className='pic';i.loading='lazy';i.decoding='async';i.src='/f/'+m.file_id;i.onclick=()=>window.open(i.src,'_blank','noopener');
       i.onload=()=>{box.scrollTop=box.scrollHeight};d.append(i);
     }else{
       const a=el('a','file',m.text);a.href='/f/'+m.file_id;a.target='_blank';a.rel='noopener';d.append(a);
@@ -598,30 +627,59 @@ async function delChat(){
   if(!confirm('Удалить чат? Переписка исчезнет только у вас.'))return;
   await post('/api/clear/'+cur);closeChat();loadChats();
 }
-function closeChat(){cur=null;curType=null;peer=null;$('#main').classList.remove('has','open','locked')}
+function closeChat(){
+  cur=null;curType=null;peer=null;lastDay=null;renderedMsgIds.clear();
+  $('#main').classList.remove('has','open','locked','loading');
+  $('#msgs').innerHTML='';$('#bar').innerHTML='';
+}
 async function openChat(key,type,name,av){
-  cur=key;curType=type;peer=null;lastDay=null;
+  const main=$('#main');
+  cur=key;curType=type;peer=null;lastDay=null;renderedMsgIds.clear();
   $('#search').value='';
-  $('#main').classList.add('has','open');$('#main').classList.remove('locked');
+  main.classList.remove('locked','open');
+  main.classList.add('has','loading');
   $('#msgs').innerHTML='';$('#bar').innerHTML='';
   setHead(name||'',' ',key,type==='group'?0:av);updateHeadBtns();
-  if(type==='group'){
-    const g=await J('/api/group/'+key.slice(2));
+  try{
+    let details=null,ms=[];
+    if(type==='group'){
+      [details,ms]=await Promise.all([
+        J('/api/group/'+key.slice(2)),
+        J('/api/messages/'+encodeURIComponent(key))
+      ]);
+      if(cur!==key)return;
+      if(!details||details.ok===false)throw new Error(details?.error||'Не удалось открыть группу');
+      setHead(details.name,'Участников: '+details.count,key,0);
+    }else{
+      [details,ms]=await Promise.all([
+        J('/api/peer/'+encodeURIComponent(key)),
+        J('/api/messages/'+encodeURIComponent(key))
+      ]);
+      if(cur!==key)return;
+      if(!details||details.ok===false)throw new Error(details?.error||'Пользователь не найден');
+      peer=details;
+      setHead(peer.name,'@'+key,key,peer.av);renderBar();
+    }
     if(cur!==key)return;
-    setHead(g.name,'Участников: '+g.count,key,0);
-  }else{
-    peer=await J('/api/peer/'+key);
+    if(!Array.isArray(ms))throw new Error('Сервер вернул некорректный список сообщений');
+    ms.forEach(addMsg);
+    $('#msgs').scrollTop=$('#msgs').scrollHeight;
+    main.classList.remove('loading');
+    await post('/api/read/'+encodeURIComponent(key));
+    loadChats();
+    // Let the browser paint the fully prepared chat before starting the slide transition.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(cur===key)main.classList.add('open');
+    }));
+    if(!matchMedia('(max-width:760px)').matches)$('#txt').focus();
+  }catch(err){
     if(cur!==key)return;
-    setHead(peer.name,'@'+key,key,peer.av);renderBar();
+    main.classList.remove('loading');
+    toast(err.message||'Не удалось открыть чат');
+    closeChat();
   }
-  const ms=await J('/api/messages/'+key);
-  if(cur!==key)return;
-  ms.forEach(addMsg);
-  await post('/api/read/'+key);
-  loadChats();
-  $('#txt').focus();
 }
-$('#back').onclick=()=>{$('#main').classList.remove('open');cur=null;loadChats()};
+$('#back').onclick=()=>{closeChat();loadChats()};
 
 function send(){
   const text=$('#txt').value.trim();if(!text||!cur)return;
