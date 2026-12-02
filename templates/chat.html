@@ -195,11 +195,67 @@ main.locked #comp{display:none}
 #call:after{content:'RAMPLEZ';position:absolute;top:24px;left:0;right:0;text-align:center;letter-spacing:5px;font-size:11px;font-weight:700;opacity:.35;z-index:1}
 @media(max-width:760px){.msgtools{opacity:1}#replyPreview{margin-left:8px;margin-right:8px}#chatFind{padding-top:6px}}
 
+
+/* Ramplez responsive refresh: larger touch targets and lighter rendering */
+.logo{width:46px;height:46px;display:grid;place-items:center;overflow:visible}
+.logo .brand-r{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#2f6672,#48a0ad);color:#fff;font-size:27px;font-weight:800;letter-spacing:-2px;box-shadow:0 5px 14px rgba(47,102,114,.22)}
+.ic{width:46px;height:46px;min-width:46px;min-height:46px}
+.ic svg{width:24px;height:24px}
+.msgtools{opacity:1;gap:7px;margin-top:8px;flex-wrap:wrap}
+.msgtools button,.reacts button{min-width:40px;min-height:38px;padding:7px 10px;font-size:15px;border-radius:12px;touch-action:manipulation}
+.b{font-size:16px;line-height:1.48;padding:10px 13px}
+.b small{font-size:12px}
+#head{gap:8px}
+#hinfo .av{width:48px;height:48px}
+#comp{gap:7px;padding:7px}
+#txt{font-size:16px;min-height:46px;padding:12px 9px}
+#send.show,#rsend{width:46px;height:46px;min-width:46px}
+#bar button{min-height:42px;padding:11px 12px}
+#chatFind input{min-height:44px;font-size:16px}
+#chatFind .ic{width:44px;height:44px}
+/* Avoid expensive blur and per-message entrance animations on long chats */
+#head,.day{backdrop-filter:none;-webkit-backdrop-filter:none}
+.b{animation:none;contain:layout style}
+.item{transition:none}
+@media(max-width:760px){
+  body{overscroll-behavior:none}
+  aside{width:100%;min-width:0}
+  .top{padding: max(9px,env(safe-area-inset-top)) 10px 8px;gap:8px}
+  .logo{width:44px;height:44px}
+  .logo .brand-r{width:40px;height:40px;font-size:26px}
+  .sbox input{min-height:44px;font-size:16px;padding-top:12px;padding-bottom:12px}
+  .ic{width:46px;height:46px;min-width:46px;min-height:46px}
+  #head{padding:8px 9px;gap:3px}
+  #head .ic{width:42px;height:42px;min-width:42px;min-height:42px}
+  #hinfo{gap:8px}
+  #hinfo .av{width:42px;height:42px}
+  #hinfo .nm{font-size:15px}
+  #hinfo .sub{font-size:12px}
+  #msgs{padding:10px 10px 8px;gap:7px;background-size:28px 28px}
+  .b{max-width:88%;font-size:16px;padding:10px 12px}
+  .msgtools button,.reacts button{min-width:42px;min-height:42px;font-size:16px;padding:8px 11px}
+  #comp{margin:5px 8px max(8px,env(safe-area-inset-bottom));padding:6px;gap:4px}
+  #comp .ic{width:44px;height:44px;min-width:44px;min-height:44px}
+  #txt{min-height:46px;font-size:16px}
+  #send.show,#rsend{width:44px;height:44px;min-width:44px}
+  #replyPreview{min-height:42px;padding:9px 11px}
+  #pinStrip{font-size:13px;padding:10px 12px}
+  .item{padding:11px 10px;margin:2px 6px}
+  .av{width:50px;height:50px}
+  .nm{font-size:16px}
+  .sub{font-size:13px}
+  .box{width:min(440px,94vw);max-height:88dvh;padding:18px;border-radius:20px}
+}
+@media(min-width:761px){
+  .msgtools button,.reacts button{min-width:42px;min-height:40px}
+  #head .ic{width:46px;height:46px}
+}
+
 </style></head>
 <body data-me="{{ username }}" data-name="{{ name }}" data-av="{{ av }}">
 <aside>
   <div class="top">
-    <div class="logo"><img src="/static/icon.png" alt="Ramplez"></div>
+    <div class="logo" aria-label="Ramplez"><span class="brand-r">R</span></div>
     <div class="sbox"><i data-i="search"></i><input id="search" placeholder="Поиск" autocomplete="off"></div>
     <button class="ic" id="menu"><i data-i="menu"></i></button>
   </div>
