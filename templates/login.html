@@ -6,253 +6,148 @@
   <meta name="theme-color" content="#234d55" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="/static/icon.png" />
-  <title>ramplez — Вход и регистрация</title>
+  <title>ramplez — Вход</title>
   <style>
-    :root {
-      --bg: #f6f9fa;
-      --card: #ffffff;
-      --soft: #eef4f5;
-      --ink: #234d55;
-      --muted: #5c7c82;
-      --line: #dce7e9;
-      --btn: #234d55;
-      --btn-hover: #19383e;
-    }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, -apple-system, sans-serif; }
     body {
       min-height: 100vh;
-      background: radial-gradient(circle at top, #ffffff 0%, var(--bg) 100%);
-      color: var(--ink);
+      background: #f5f8f9;
+      color: #234d55;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
     }
-    .box {
+    .card {
       width: 100%;
-      max-width: 410px;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 24px;
-      padding: 28px;
-      box-shadow: 0 18px 40px rgba(35, 77, 85, 0.08);
+      max-width: 380px;
+      background: #ffffff;
+      border: 1px solid #dce7e9;
+      border-radius: 22px;
+      padding: 26px;
+      box-shadow: 0 14px 34px rgba(35, 77, 85, 0.08);
     }
-    .brand {
+    .head {
       text-align: center;
       margin-bottom: 20px;
     }
-    .brand img {
-      width: 54px;
-      height: 54px;
-      border-radius: 16px;
+    .head img {
+      width: 52px;
+      height: 52px;
+      border-radius: 15px;
       object-fit: cover;
-      border: 1px solid var(--line);
       margin-bottom: 8px;
     }
-    .brand-name {
-      font-size: 36px;
+    .brand {
+      font-size: 34px;
       font-weight: 600;
       letter-spacing: -0.02em;
-      color: var(--ink);
       line-height: 1.05;
     }
-    .brand-desc {
-      margin-top: 6px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .server-pill {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--soft);
-      border-radius: 12px;
-      padding: 9px 12px;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 18px;
-    }
-    .server-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #d97706;
-      display: inline-block;
-      margin-right: 6px;
-    }
-    .server-dot.ready { background: #16a34a; }
-    .mode-switch {
+    .tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 1fr 1fr;
       gap: 6px;
-      background: var(--soft);
+      background: #eef4f5;
       padding: 4px;
-      border-radius: 14px;
+      border-radius: 12px;
       margin-bottom: 18px;
     }
-    .mode-btn {
+    .tab {
       border: none;
       background: transparent;
-      color: var(--muted);
-      padding: 9px 6px;
-      border-radius: 10px;
+      color: #5a7a80;
+      padding: 9px;
+      border-radius: 9px;
+      font-weight: 600;
       font-size: 13px;
-      font-weight: 600;
       cursor: pointer;
-      transition: 0.2s ease;
     }
-    .mode-btn.active {
-      background: var(--card);
-      color: var(--ink);
-      box-shadow: 0 2px 8px rgba(35, 77, 85, 0.08);
+    .tab.active {
+      background: #ffffff;
+      color: #234d55;
+      box-shadow: 0 2px 6px rgba(35, 77, 85, 0.08);
     }
-    .panel { display: none; }
-    .panel.active { display: block; }
-    .group { margin-bottom: 14px; }
-    label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
+    form { display: none; }
+    form.active { display: block; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; }
     input {
       width: 100%;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 11px 13px;
+      border: 1px solid #dce7e9;
+      border-radius: 11px;
+      padding: 11px 12px;
       font-size: 14px;
-      color: var(--ink);
-      background: #fff;
-      transition: border-color 0.2s ease;
+      color: #172a2e;
     }
-    input:focus {
-      outline: none;
-      border-color: var(--ink);
-    }
-    .primary-btn {
+    input:focus { outline: none; border-color: #234d55; }
+    .btn {
       width: 100%;
       border: none;
-      border-radius: 12px;
-      padding: 12px 14px;
+      border-radius: 11px;
+      padding: 11px;
       font-size: 14px;
       font-weight: 600;
-      color: #fff;
-      background: var(--btn);
       cursor: pointer;
-      transition: background 0.2s ease;
       margin-top: 4px;
     }
-    .primary-btn:hover { background: var(--btn-hover); }
-    .ghost-btn {
-      width: 100%;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ink);
-      background: var(--soft);
-      cursor: pointer;
-      margin-top: 8px;
-    }
-    .qr-card {
-      background: var(--soft);
-      border-radius: 16px;
-      padding: 18px;
-      text-align: center;
-      margin-bottom: 10px;
-    }
-    .qr-code {
-      margin: 10px 0;
-      padding: 10px 14px;
-      display: inline-block;
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      font-family: ui-monospace, monospace;
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-    }
-    .alert {
+    .btn.primary { background: #234d55; color: #fff; }
+    .btn.primary:hover { background: #1a393f; }
+    .btn.soft { background: #eef4f5; color: #234d55; margin-top: 8px; }
+    .err {
       margin-top: 12px;
-      padding: 10px 12px;
+      padding: 10px;
       border-radius: 10px;
-      font-size: 13px;
-      display: none;
       background: #fef2f2;
       color: #991b1b;
-      border: 1px solid #fecaca;
+      font-size: 13px;
+      display: none;
     }
-    .alert.show { display: block; }
+    .err.show { display: block; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <div id="auth-brand-logo" class="brand">
+  <div class="card">
+    <div class="head">
       <img src="/static/icon.png" alt="ramplez" />
-      <div class="brand-name">ramplez</div>
-      <div class="brand-desc">Простой и функциональный мессенджер</div>
+      <div class="brand">ramplez</div>
     </div>
 
-    <div id="screen-wakeup" class="server-pill">
-      <div>
-        <span id="server-dot" class="server-dot"></span>
-        <span id="wakeup-status-text">Подключаемся к серверу...</span>
-      </div>
-      <button type="button" id="btn-wakeup-retry" data-action="wakeup-retry" style="border:none;background:none;color:#234d55;font-weight:600;cursor:pointer;font-size:12px;">Проверить</button>
+    <div class="tabs">
+      <button type="button" class="tab active" data-tab="login">Вход</button>
+      <button type="button" class="tab" data-tab="register">Регистрация</button>
     </div>
 
-    <div id="screen-auth">
-      <div class="mode-switch">
-        <button type="button" id="tab-auth-login" class="mode-btn active" data-action="switch-auth-tab" data-tab="login">Вход</button>
-        <button type="button" id="tab-auth-register" class="mode-btn" data-action="switch-auth-tab" data-tab="register">Регистрация</button>
-        <button type="button" id="tab-auth-qr" class="mode-btn" data-action="switch-auth-tab" data-tab="qr">По коду</button>
+    <form id="login-form" class="active">
+      <div class="field">
+        <label for="login-user">Никнейм</label>
+        <input id="login-user" type="text" placeholder="например: alex" required />
       </div>
-
-      <!-- Простой вход -->
-      <form id="form-auth-login" class="panel active">
-        <div class="group">
-          <label for="login-username">@Никнейм</label>
-          <input id="login-username" type="text" placeholder="Введите ваш никнейм" required />
-        </div>
-        <div class="group">
-          <label for="login-password">Пароль</label>
-          <input id="login-password" type="password" placeholder="Введите пароль" required />
-        </div>
-        <button type="submit" class="primary-btn">Войти</button>
-        <button type="button" class="ghost-btn" data-action="demo-login">Быстрый демо-вход</button>
-      </form>
-
-      <!-- Простая регистрация -->
-      <form id="form-auth-register" class="panel">
-        <div class="group">
-          <label for="reg-display-name">Ваше имя</label>
-          <input id="reg-display-name" type="text" placeholder="Например: Илья" required />
-        </div>
-        <div class="group">
-          <label for="reg-username">Придумайте @никнейм</label>
-          <input id="reg-username" type="text" placeholder="Например: ilya_pro" required />
-        </div>
-        <div class="group">
-          <label for="reg-password">Придумайте пароль</label>
-          <input id="reg-password" type="password" placeholder="Минимум 4 символа" required />
-        </div>
-        <button type="submit" class="primary-btn">Создать аккаунт и войти</button>
-      </form>
-
-      <!-- Вход по коду с другого устройства -->
-      <div id="panel-auth-qr" class="panel">
-        <div class="qr-card">
-          <div style="font-size:12px;color:#5c7c82;">Код для быстрого входа</div>
-          <div id="qr-session-code" class="qr-code">QR-WAIT</div>
-          <div id="qr-poll-status" style="font-size:12px;color:#5c7c82;">Введите этот код в настройках вашего профиля</div>
-        </div>
-        <button type="button" class="ghost-btn" data-action="qr-refresh">Обновить код</button>
+      <div class="field">
+        <label for="login-pass">Пароль</label>
+        <input id="login-pass" type="password" placeholder="Ваш пароль" required />
       </div>
+      <button type="submit" class="btn primary">Войти</button>
+      <button type="button" id="demo-btn" class="btn soft">Войти в демо-аккаунт</button>
+    </form>
 
-      <div id="auth-alert" class="alert"></div>
-    </div>
+    <form id="reg-form">
+      <div class="field">
+        <label for="reg-name">Имя</label>
+        <input id="reg-name" type="text" placeholder="Как вас зовут" required />
+      </div>
+      <div class="field">
+        <label for="reg-user">Никнейм</label>
+        <input id="reg-user" type="text" placeholder="например: alex" required />
+      </div>
+      <div class="field">
+        <label for="reg-pass">Пароль</label>
+        <input id="reg-pass" type="password" placeholder="Придумайте пароль" required />
+      </div>
+      <button type="submit" class="btn primary">Создать аккаунт</button>
+    </form>
+
+    <div id="err" class="err"></div>
   </div>
 
   <script>
@@ -260,129 +155,60 @@
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
 
+    const errBox = document.getElementById("err");
     function showErr(msg) {
-      const el = document.getElementById("auth-alert");
-      el.textContent = msg;
-      el.classList.add("show");
+      errBox.textContent = msg;
+      errBox.classList.add("show");
+    }
+    function clearErr() {
+      errBox.classList.remove("show");
     }
 
-    function hideErr() {
-      document.getElementById("auth-alert").classList.remove("show");
-    }
-
-    let qrId = null;
-    let qrTimer = null;
-
-    async function startQr() {
-      clearInterval(qrTimer);
-      const codeEl = document.getElementById("qr-session-code");
-      const statusEl = document.getElementById("qr-poll-status");
-      codeEl.textContent = "QR-...";
-      try {
-        const res = await fetch("/api/auth/qr/init", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ deviceHint: navigator.platform || "Web" })
-        });
-        const data = await res.json();
-        if (data.ok) {
-          qrId = data.qrSessionId;
-          codeEl.textContent = qrId;
-          statusEl.textContent = "Ожидаем подтверждение...";
-          qrTimer = setInterval(async () => {
-            const r = await fetch("/api/auth/qr/poll", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ qrSessionId: qrId })
-            });
-            const d = await r.json();
-            if (d.ok && d.status === "approved") {
-              clearInterval(qrTimer);
-              window.location.href = "/chat";
-            }
-          }, 2000);
-        }
-      } catch (_) {
-        statusEl.textContent = "Не удалось получить код";
-      }
-    }
-
-    function setTab(tab) {
-      hideErr();
-      document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-      if (tab === "login") document.getElementById("form-auth-login").classList.add("active");
-      if (tab === "register") document.getElementById("form-auth-register").classList.add("active");
-      if (tab === "qr") {
-        document.getElementById("panel-auth-qr").classList.add("active");
-        startQr();
-      }
-    }
-
-    async function pingServer() {
-      const dot = document.getElementById("server-dot");
-      const txt = document.getElementById("wakeup-status-text");
-      txt.textContent = "Проверяем сервер...";
-      try {
-        const res = await fetch("/health", { cache: "no-store" });
-        if (res.ok) {
-          dot.classList.add("ready");
-          txt.textContent = "Сервер ramplez онлайн";
-          return;
-        }
-      } catch (_) {}
-      dot.classList.remove("ready");
-      txt.textContent = "Сервер просыпается — нажмите «Проверить»";
-    }
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        clearErr();
+        document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll("form").forEach((f) => f.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab === "login" ? "login-form" : "reg-form").classList.add("active");
+      });
+    });
 
     async function doLogin(username, password) {
-      hideErr();
-      const res = await fetch("/api/auth/login", {
+      clearErr();
+      const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password })
+        body: JSON.stringify({ username, password }),
       });
       const data = await res.json();
       if (data.ok) window.location.href = "/chat";
-      else showErr(data.error || "Не удалось войти");
+      else showErr(data.error || "Ошибка входа");
     }
 
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-action]");
-      if (!btn) return;
-      const act = btn.dataset.action;
-      if (act === "switch-auth-tab") setTab(btn.dataset.tab);
-      if (act === "qr-refresh") startQr();
-      if (act === "wakeup-retry") pingServer();
-      if (act === "demo-login") doLogin("ramplez", "123456");
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await doLogin(document.getElementById("login-user").value, document.getElementById("login-pass").value);
     });
 
-    document.getElementById("form-auth-login").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      await doLogin(
-        document.getElementById("login-username").value,
-        document.getElementById("login-password").value
-      );
-    });
+    document.getElementById("demo-btn").addEventListener("click", () => doLogin("ramplez", "123456"));
 
-    document.getElementById("form-auth-register").addEventListener("submit", async (e) => {
+    document.getElementById("reg-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      hideErr();
-      const res = await fetch("/api/auth/register", {
+      clearErr();
+      const res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          displayName: document.getElementById("reg-display-name").value,
-          username: document.getElementById("reg-username").value,
-          password: document.getElementById("reg-password").value
-        })
+          displayName: document.getElementById("reg-name").value,
+          username: document.getElementById("reg-user").value,
+          password: document.getElementById("reg-pass").value,
+        }),
       });
       const data = await res.json();
       if (data.ok) window.location.href = "/chat";
-      else showErr(data.error || "Не удалось зарегистрироваться");
+      else showErr(data.error || "Ошибка регистрации");
     });
-
-    pingServer();
   </script>
 </body>
 </html>
