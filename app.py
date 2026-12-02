@@ -9,30 +9,27 @@ from datetime import datetime, timezone
 from flask import (
     Flask,
     jsonify,
-    make_response,
     redirect,
     render_template,
     request,
+    send_from_directory,
     session,
     url_for,
 )
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "ramplez-prod-secret-change-in-render")
-
-# Настройки для Render / прокси
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
-# --- In-memory хранилище (для мгновенного старта на Render; при подключении DB легко выносится) ---
-USERS = {}          # username -> user_dict
-USERS_BY_ID = {}    # user_id -> user_dict
-CHATS = {}          # chat_id -> chat_dict
-MESSAGES = defaultdict(list)   # chat_id -> list[msg_dict]
-FOLDERS = defaultdict(dict)    # user_id -> {folder_id: folder_dict}
-NOTES = defaultdict(list)      # chat_id -> list[note_dict]
-QR_SESSIONS = {}    # qr_id -> qr_dict
-RATE_BUCKETS = defaultdict(deque)  # (user_id, chat_id) -> timestamps
+USERS = {}
+USERS_BY_ID = {}
+CHATS = {}
+MESSAGES = defaultdict(list)
+FOLDERS = defaultdict(dict)
+NOTES = defaultdict(list)
+QR_SESSIONS = {}
+RATE_BUCKETS = defaultdict(deque)
 
 DEFAULT_THEMES = [
     "light",
@@ -123,32 +120,33 @@ def ensure_demo_seed():
         "updatedAt": now_iso(),
     }
 
-    welcome_msg = {
-        "messageId": "msg_welcome_1",
-        "chatId": welcome_chat_id,
-        "senderId": hq_id,
-        "senderUsername": "ramplez_hq",
-        "senderDisplayName": "Ramplez Core",
-        "parentMessageId": None,
-        "threadCount": 0,
-        "content": (
-            "Добро пожаловать в **Ramplez**!\n"
-            "Попробуй ||скрытый спойлер||, `inline code` или блок:\n"
-            "```js\nconsole.log('Ramplez ready on Render');\n```"
-        ),
-        "type": "text",
-        "voiceDurationSec": 0,
-        "tags": ["welcome", "ramplez"],
-        "reactions": {"🚀": [hq_id], "💎": [hq_id]},
-        "editHistory": [],
-        "scheduledFor": None,
-        "expiresAt": None,
-        "deletedFor": [],
-        "isDeletedGlobal": False,
-        "createdAt": now_iso(),
-        "updatedAt": now_iso(),
-    }
-    MESSAGES[welcome_chat_id].append(welcome_msg)
+    MESSAGES[welcome_chat_id].append(
+        {
+            "messageId": "msg_welcome_1",
+            "chatId": welcome_chat_id,
+            "senderId": hq_id,
+            "senderUsername": "ramplez_hq",
+            "senderDisplayName": "Ramplez Core",
+            "parentMessageId": None,
+            "threadCount": 0,
+            "content": (
+                "Добро пожаловать в **ramplez**!\n"
+                "Попробуй ||скрытый спойлер||, `inline code` или блок:\n"
+                "```js\nconsole.log('ramplez ready on Render');\n```"
+            ),
+            "type": "text",
+            "voiceDurationSec": 0,
+            "tags": ["welcome", "ramplez"],
+            "reactions": {"🚀": [hq_id], "💎": [hq_id]},
+            "editHistory": [],
+            "scheduledFor": None,
+            "expiresAt": None,
+            "deletedFor": [],
+            "isDeletedGlobal": False,
+            "createdAt": now_iso(),
+            "updatedAt": now_iso(),
+        }
+    )
 
     NOTES[welcome_chat_id].append(
         {
@@ -157,7 +155,7 @@ def ensure_demo_seed():
             "authorId": hq_id,
             "kind": "todo",
             "title": "Проверить вход по сид-фразе, QR и 8 тем",
-            "body": "Переключи тему в настройках на Ramplez Light / OLED / Cyberpunk",
+            "body": "Переключи тему в настройках на Светлая / OLED / Киберпанк",
             "completed": False,
             "priority": "high",
             "updatedAt": now_iso(),
@@ -245,7 +243,18 @@ def simple_translate(text: str, target_lang: str) -> str:
     return f"[RU] {' '.join(words)}"
 
 
-# --- Маршруты страниц ---
+@app.route("/sw.js")
+def service_worker():
+    resp = send_from_directory("static", "sw.js", mimetype="application/javascript")
+    resp.headers["Service-Worker-Allowed"] = "/"
+    return resp
+
+
+@app.route("/manifest.json")
+def web_manifest():
+    return send_from_directory("static", "manifest.json", mimetype="application/manifest+json")
+
+
 @app.route("/health")
 def health():
     return jsonify({"ok": True, "service": "ramplez", "status": "awake", "ts": now_iso()})
@@ -271,7 +280,6 @@ def chat_page():
     return render_template("chat.html", current_user=user)
 
 
-# --- REST API Авторизации ---
 @app.post("/api/auth/register")
 def api_register():
     data = request.get_json(silent=True) or {}
@@ -309,7 +317,6 @@ def api_register():
     USERS[username] = user
     USERS_BY_ID[user_id] = user
 
-    # Добавляем нового пользователя в общий хаб
     lobby = CHATS.get("chat_ramplez_lobby")
     if lobby:
         ensure_user_in_chat(lobby, user, role="member")
@@ -403,7 +410,6 @@ def _public_user(u: dict) -> dict:
     }
 
 
-# --- Единый шлюз событий (совместим с Socket.io / event-bus клиентом) ---
 @app.post("/api/event")
 def api_event():
     user = get_current_user()
@@ -430,13 +436,16 @@ def _dispatch_event(user: dict, event: str, data: dict):
     uid = user["userId"]
 
     if event == "system:ping":
-        return {"serverTs": now_iso(), "clientTs": data.get("clientTs"), "brand": "Ramplez"}
+        return {"serverTs": now_iso(), "clientTs": data.get("clientTs"), "brand": "ramplez"}
 
     if event == "user:syncState":
         user_chats = []
         for c in CHATS.values():
             if any(m["userId"] == uid for m in c["members"]) or c["type"] == "channel":
-                msgs = [m for m in MESSAGES[c["chatId"]] if uid not in m.get("deletedFor", []) and not m.get("isDeletedGlobal")]
+                msgs = [
+                    m for m in MESSAGES[c["chatId"]]
+                    if uid not in m.get("deletedFor", []) and not m.get("isDeletedGlobal")
+                ]
                 last_msg = msgs[-1] if msgs else None
                 user_chats.append({
                     **c,
@@ -465,7 +474,7 @@ def _dispatch_event(user: dict, event: str, data: dict):
             ctype = "group"
         title = (data.get("title") or "").strip()
         if not title:
-            title = "Секретный диалог" if ctype == "secret" else "Новый чат Ramplez"
+            title = "Секретный диалог" if ctype == "secret" else "Новый чат ramplez"
 
         chat_id = f"chat_{uuid.uuid4().hex[:10]}"
         ttl = int(data.get("selfDestructSec") or (30 if ctype == "secret" else 0))
