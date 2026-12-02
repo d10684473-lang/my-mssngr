@@ -6,228 +6,239 @@
   <meta name="theme-color" content="#234d55" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="/static/icon.png" />
-  <title>ramplez — Мессенджер</title>
+  <title>ramplez — Чаты</title>
   <style>
     :root {
-      --bg-app: #ffffff;
-      --bg-sidebar: #f4f7f8;
-      --bg-panel: #f9fbfc;
-      --bg-bubble-in: #eef3f4;
-      --bg-bubble-out: #234d55;
-      --text-primary: #1b2f33;
-      --text-muted: #5b797f;
-      --text-on-accent: #ffffff;
+      --bg: #f6f9fa;
+      --card: #ffffff;
+      --soft: #eef4f5;
+      --ink: #234d55;
+      --text: #182c30;
+      --muted: #607f85;
+      --on-accent: #ffffff;
       --accent: #234d55;
-      --accent-hover: #18363c;
-      --border: #dce6e8;
-      --font-scale: 15px;
+      --accent-hover: #19383e;
+      --bubble-in: #eef4f5;
+      --bubble-out: #234d55;
+      --line: #dce7e9;
+      --font-size: 15px;
     }
     [data-theme="dark"] {
-      --bg-app: #11181a;
-      --bg-sidebar: #162023;
-      --bg-panel: #1a2629;
-      --bg-bubble-in: #213034;
-      --bg-bubble-out: #2b636e;
-      --text-primary: #ecf3f4;
-      --text-muted: #8ea8ad;
-      --text-on-accent: #ffffff;
-      --accent: #388290;
-      --accent-hover: #2c6b77;
-      --border: #26373b;
+      --bg: #0f1719;
+      --card: #152023;
+      --soft: #1c2a2e;
+      --ink: #59a5b3;
+      --text: #eef5f6;
+      --muted: #8eaab0;
+      --on-accent: #ffffff;
+      --accent: #2e7380;
+      --accent-hover: #245c67;
+      --bubble-in: #1e2d31;
+      --bubble-out: #2b6773;
+      --line: #243539;
     }
     [data-theme="oled"] {
-      --bg-app: #000000;
-      --bg-sidebar: #07090a;
-      --bg-panel: #0c0f10;
-      --bg-bubble-in: #14191b;
-      --bg-bubble-out: #1f4b53;
-      --text-primary: #f5f8f9;
-      --text-muted: #7c9297;
-      --text-on-accent: #ffffff;
-      --accent: #2d6f7b;
-      --accent-hover: #225660;
-      --border: #1b2224;
+      --bg: #000000;
+      --card: #080b0c;
+      --soft: #111618;
+      --ink: #5aa6b4;
+      --text: #f4f8f9;
+      --muted: #7c969b;
+      --on-accent: #ffffff;
+      --accent: #25636f;
+      --accent-hover: #1c4e58;
+      --bubble-in: #12181a;
+      --bubble-out: #1d4d57;
+      --line: #192124;
     }
     [data-theme="cyberpunk"] {
-      --bg-app: #0d0b1e;
-      --bg-sidebar: #15122e;
-      --bg-panel: #1b173a;
-      --bg-bubble-in: #25204d;
-      --bg-bubble-out: #b5179e;
-      --text-primary: #f7f4ff;
-      --text-muted: #a69fd4;
-      --text-on-accent: #ffffff;
-      --accent: #00f5d4;
-      --accent-hover: #00cbb0;
-      --border: #2f2861;
+      --bg: #0d0b1e;
+      --card: #161231;
+      --soft: #211b47;
+      --ink: #00f5d4;
+      --text: #f8f5ff;
+      --muted: #a69fd4;
+      --on-accent: #09121a;
+      --accent: #00e5c7;
+      --accent-hover: #00c4ab;
+      --bubble-in: #231d4c;
+      --bubble-out: #9b1fe8;
+      --line: #2d255e;
     }
     [data-theme="ocean"] {
-      --bg-app: #f0f9ff;
-      --bg-sidebar: #e0f2fe;
-      --bg-panel: #f8fcff;
-      --bg-bubble-in: #e0f2fe;
-      --bg-bubble-out: #0369a1;
-      --text-primary: #0c4a6e;
-      --text-muted: #4b7c97;
-      --text-on-accent: #ffffff;
+      --bg: #eef8ff;
+      --card: #ffffff;
+      --soft: #e0f2fe;
+      --ink: #0369a1;
+      --text: #0c4a6e;
+      --muted: #4b7c97;
+      --on-accent: #ffffff;
       --accent: #0284c7;
       --accent-hover: #0369a1;
-      --border: #bae6fd;
+      --bubble-in: #e0f2fe;
+      --bubble-out: #0284c7;
+      --line: #bae6fd;
     }
     [data-theme="emerald"] {
-      --bg-app: #f2fbf7;
-      --bg-sidebar: #e3f5ec;
-      --bg-panel: #f7fdf9;
-      --bg-bubble-in: #dcf2e7;
-      --bg-bubble-out: #047857;
-      --text-primary: #064e3b;
-      --text-muted: #467868;
-      --text-on-accent: #ffffff;
+      --bg: #effaf4;
+      --card: #ffffff;
+      --soft: #dcfce7;
+      --ink: #047857;
+      --text: #064e3b;
+      --muted: #497868;
+      --on-accent: #ffffff;
       --accent: #059669;
       --accent-hover: #047857;
-      --border: #b7e4cf;
+      --bubble-in: #dcfce7;
+      --bubble-out: #059669;
+      --line: #bbf7d0;
     }
     [data-theme="neon"] {
-      --bg-app: #120c1d;
-      --bg-sidebar: #1a1129;
-      --bg-panel: #221636;
-      --bg-bubble-in: #2d1e47;
-      --bg-bubble-out: #7209b7;
-      --text-primary: #faf5ff;
-      --text-muted: #b59fd9;
-      --text-on-accent: #ffffff;
-      --accent: #f72585;
-      --accent-hover: #d1176c;
-      --border: #3b275c;
+      --bg: #120b1d;
+      --card: #1b112b;
+      --soft: #281940;
+      --ink: #ff4da6;
+      --text: #fdf4ff;
+      --muted: #b89fd9;
+      --on-accent: #ffffff;
+      --accent: #e11d74;
+      --accent-hover: #be125e;
+      --bubble-in: #2a1b42;
+      --bubble-out: #7e22ce;
+      --line: #3b265c;
     }
     [data-theme="retro"] {
-      --bg-app: #fbf5e6;
-      --bg-sidebar: #f3e8cf;
-      --bg-panel: #fdf8ee;
-      --bg-bubble-in: #eadbc0;
-      --bg-bubble-out: #8c4a27;
-      --text-primary: #3d2414;
-      --text-muted: #7a5c46;
-      --text-on-accent: #ffffff;
+      --bg: #faf4e6;
+      --card: #fffdf8;
+      --soft: #f2e6cc;
+      --ink: #8c4a27;
+      --text: #3d2414;
+      --muted: #7a5c46;
+      --on-accent: #ffffff;
       --accent: #9c522b;
       --accent-hover: #7d4020;
-      --border: #decba8;
+      --bubble-in: #f2e6cc;
+      --bubble-out: #8c4a27;
+      --line: #e2d1b0;
     }
 
-    [data-font-size="sm"] { --font-scale: 13px; }
-    [data-font-size="md"] { --font-scale: 15px; }
-    [data-font-size="lg"] { --font-scale: 17px; }
-    [data-font-size="xl"] { --font-scale: 19px; }
+    [data-font-size="sm"] { --font-size: 13px; }
+    [data-font-size="md"] { --font-size: 15px; }
+    [data-font-size="lg"] { --font-size: 17px; }
+    [data-font-size="xl"] { --font-size: 19px; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, -apple-system, sans-serif; }
     html, body, #screen-app, #app-shell { height: 100%; width: 100%; overflow: hidden; }
-    body {
-      background: var(--bg-app);
-      color: var(--text-primary);
-      font-size: var(--font-scale);
-    }
+    body { background: var(--bg); color: var(--text); font-size: var(--font-size); }
 
     #app-shell {
       display: grid;
-      grid-template-columns: 330px 1fr auto auto;
+      grid-template-columns: 320px 1fr auto auto;
+      gap: 0;
     }
 
     #left-sidebar {
-      background: var(--bg-sidebar);
-      border-right: 1px solid var(--border);
+      background: var(--card);
+      border-right: 1px solid var(--line);
       display: flex;
       flex-direction: column;
       height: 100%;
       min-height: 0;
     }
-    .sidebar-top {
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
+    .top-bar {
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
-    .brand-row {
+    .brand-inline {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
-    .brand-logo-sm {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
+    .brand-inline img {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
       object-fit: cover;
-      border: 1px solid var(--border);
+      border: 1px solid var(--line);
     }
-    .brand-mini {
-      font-size: 21px;
+    .brand-title {
+      font-size: 22px;
       font-weight: 700;
-      color: var(--accent);
+      color: var(--ink);
       letter-spacing: -0.02em;
-      line-height: 1.05;
+      line-height: 1;
     }
-    .icon-btn {
-      border: 1px solid var(--border);
-      background: var(--bg-app);
-      color: var(--text-primary);
-      border-radius: 9px;
-      padding: 6px 9px;
+    .user-handle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 10px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      transition: 0.15s ease;
     }
-    .icon-btn:hover { border-color: var(--accent); }
-    .icon-btn.primary {
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary {
       background: var(--accent);
-      color: var(--text-on-accent);
+      color: var(--on-accent);
       border-color: var(--accent);
     }
+    .btn.primary:hover { background: var(--accent-hover); }
 
     #folder-tabs-bar {
       display: flex;
-      align-items: center;
       gap: 6px;
-      padding: 8px 12px;
+      padding: 10px 12px;
       overflow-x: auto;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--line);
     }
-    .folder-pill {
-      border: 1px solid var(--border);
-      background: var(--bg-app);
-      color: var(--text-primary);
+    .folder-chip {
+      border: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--text);
       border-radius: 999px;
-      padding: 4px 10px;
+      padding: 5px 11px;
       font-size: 12px;
       white-space: nowrap;
       cursor: pointer;
     }
-    .folder-pill.active {
+    .folder-chip.active {
       background: var(--accent);
-      color: var(--text-on-accent);
+      color: var(--on-accent);
       border-color: var(--accent);
     }
 
     #chat-filter-pills {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       padding: 8px 12px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--line);
       flex-wrap: wrap;
     }
-    .filter-chip {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 7px;
-      background: var(--bg-app);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
+    .type-pill {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .filter-chip.active {
-      color: var(--text-on-accent);
-      background: var(--accent);
-      border-color: var(--accent);
+    .type-pill.active {
+      background: var(--soft);
+      color: var(--ink);
     }
 
     #chat-list-container {
@@ -235,30 +246,29 @@
       overflow-y: auto;
       padding: 8px;
     }
-    .chat-item {
-      padding: 10px 12px;
-      border-radius: 12px;
+    .chat-card {
+      padding: 11px 12px;
+      border-radius: 14px;
       cursor: pointer;
       margin-bottom: 4px;
-      border: 1px solid transparent;
+      transition: background 0.15s ease;
     }
-    .chat-item:hover { background: var(--bg-app); }
-    .chat-item.active {
-      background: var(--bg-app);
-      border-color: var(--accent);
+    .chat-card:hover { background: var(--soft); }
+    .chat-card.active {
+      background: var(--soft);
+      box-shadow: inset 3px 0 0 var(--accent);
     }
-    .chat-item-top {
+    .chat-card-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
       font-weight: 600;
       font-size: 14px;
     }
-    .chat-item-sub {
+    .chat-card-preview {
+      margin-top: 4px;
       font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 3px;
+      color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -269,93 +279,95 @@
       flex-direction: column;
       height: 100%;
       min-height: 0;
-      background: var(--bg-app);
+      background: var(--bg);
     }
     #chat-header {
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
       padding: 12px 18px;
-      border-bottom: 1px solid var(--border);
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       gap: 12px;
-      background: var(--bg-panel);
     }
-    #chat-header-title { font-weight: 700; font-size: 16px; }
-    #chat-header-meta { font-size: 12px; color: var(--text-muted); }
-    .header-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    #chat-header-title { font-size: 16px; font-weight: 700; }
+    #chat-header-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .header-tools { display: flex; gap: 6px; flex-wrap: wrap; }
 
     #pinned-messages-bar {
       display: none;
-      padding: 7px 18px;
-      background: var(--bg-sidebar);
-      border-bottom: 1px solid var(--border);
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 8px 18px;
       font-size: 12px;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
     }
 
     #messages-scroll-container {
       flex: 1;
       overflow-y: auto;
-      padding: 16px 20px;
+      padding: 18px 20px;
       position: relative;
     }
     #messages-virtual-spacer { display: none; }
     #messages-list-container {
+      max-width: 860px;
+      margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
-    .msg-row {
+    .bubble {
       max-width: 72%;
-      padding: 10px 14px;
-      border-radius: 14px;
-      background: var(--bg-bubble-in);
-      color: var(--text-primary);
-      position: relative;
+      padding: 11px 14px;
+      border-radius: 16px;
+      background: var(--bubble-in);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
     }
-    .msg-row.own {
+    .bubble.own {
       align-self: flex-end;
-      background: var(--bg-bubble-out);
-      color: var(--text-on-accent);
+      background: var(--bubble-out);
+      color: var(--on-accent);
     }
-    .msg-meta {
+    .bubble-author {
       font-size: 11px;
-      opacity: 0.78;
+      opacity: 0.75;
       margin-bottom: 4px;
       display: flex;
       justify-content: space-between;
       gap: 10px;
     }
-    .msg-body { line-height: 1.45; word-break: break-word; }
-    .msg-body pre {
-      background: rgba(0, 0, 0, 0.14);
-      padding: 8px 10px;
-      border-radius: 8px;
-      overflow-x: auto;
+    .bubble-text { line-height: 1.5; word-break: break-word; }
+    .bubble-text pre {
       margin: 6px 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.14);
+      overflow-x: auto;
+      font-family: ui-monospace, monospace;
       font-size: 13px;
     }
-    .msg-body code {
-      background: rgba(0, 0, 0, 0.1);
+    .bubble-text code {
       padding: 1px 5px;
-      border-radius: 5px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.12);
+      font-family: ui-monospace, monospace;
     }
     .spoiler {
       background: currentColor;
       color: transparent;
-      border-radius: 4px;
+      border-radius: 5px;
       padding: 0 4px;
       cursor: pointer;
     }
     .spoiler.revealed {
-      background: rgba(128, 128, 128, 0.25);
+      background: rgba(128, 128, 128, 0.22);
       color: inherit;
     }
-    .msg-footer {
+    .bubble-meta {
       margin-top: 6px;
       display: flex;
       flex-wrap: wrap;
@@ -363,17 +375,17 @@
       align-items: center;
       font-size: 11px;
     }
-    .tag-chip {
-      background: rgba(128, 128, 128, 0.18);
-      padding: 1px 6px;
+    .mini-tag {
+      padding: 2px 7px;
       border-radius: 999px;
+      background: rgba(128, 128, 128, 0.16);
     }
-    .reaction-btn {
-      border: 1px solid rgba(128, 128, 128, 0.35);
-      background: rgba(255, 255, 255, 0.14);
+    .react-pill {
+      border: 1px solid rgba(128, 128, 128, 0.3);
+      background: rgba(255, 255, 255, 0.16);
       color: inherit;
       border-radius: 999px;
-      padding: 1px 7px;
+      padding: 2px 8px;
       font-size: 11px;
       cursor: pointer;
     }
@@ -382,25 +394,25 @@
       min-height: 20px;
       padding: 0 20px;
       font-size: 12px;
-      color: var(--text-muted);
+      color: var(--muted);
     }
 
     #composer-context-banner {
       display: none;
+      background: var(--soft);
+      border-top: 1px solid var(--line);
       padding: 8px 18px;
-      background: var(--bg-sidebar);
-      border-top: 1px solid var(--border);
       font-size: 12px;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
     }
 
-    .composer-wrap {
-      padding: 10px 16px 14px;
-      border-top: 1px solid var(--border);
-      background: var(--bg-panel);
+    .composer-box {
+      background: var(--card);
+      border-top: 1px solid var(--line);
+      padding: 12px 16px 14px;
     }
-    .md-toolbar {
+    .format-row {
       display: flex;
       gap: 6px;
       margin-bottom: 8px;
@@ -413,50 +425,52 @@
     }
     #composer-textarea {
       flex: 1;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      background: var(--bg-app);
-      color: var(--text-primary);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 13px;
+      background: var(--bg);
+      color: var(--text);
       resize: none;
       min-height: 44px;
-      max-height: 140px;
+      max-height: 130px;
       font-size: inherit;
     }
-    .composer-extra {
+    #composer-textarea:focus { outline: none; border-color: var(--accent); }
+
+    .options-row {
       display: flex;
       gap: 8px;
       margin-top: 8px;
       flex-wrap: wrap;
     }
-    .composer-extra input, .composer-extra select {
-      border: 1px solid var(--border);
-      background: var(--bg-app);
-      color: var(--text-primary);
-      border-radius: 8px;
-      padding: 5px 8px;
+    .options-row input, .options-row select {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 5px 9px;
       font-size: 12px;
     }
 
-    .side-drawer {
-      width: 340px;
-      background: var(--bg-panel);
-      border-left: 1px solid var(--border);
+    .drawer {
+      width: 330px;
+      background: var(--card);
+      border-left: 1px solid var(--line);
       display: none;
       flex-direction: column;
       height: 100%;
       min-height: 0;
     }
-    .side-drawer.open { display: flex; }
-    .drawer-head {
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
+    .drawer.open { display: flex; }
+    .drawer-top {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--line);
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-weight: 700;
     }
-    .drawer-body {
+    .drawer-scroll {
       flex: 1;
       overflow-y: auto;
       padding: 12px;
@@ -464,41 +478,37 @@
       flex-direction: column;
       gap: 8px;
     }
-    .note-card {
-      background: var(--bg-app);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
+    .info-card {
+      background: var(--soft);
+      border-radius: 12px;
+      padding: 10px 12px;
       font-size: 13px;
     }
-    .note-card.done .note-title { text-decoration: line-through; opacity: 0.65; }
+    .info-card.done .card-title { text-decoration: line-through; opacity: 0.6; }
 
     #context-menu-message {
       position: fixed;
       display: none;
       z-index: 90;
-      background: var(--bg-app);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
       padding: 6px;
-      box-shadow: 0 10px 28px rgba(0,0,0,0.18);
-      min-width: 190px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+      min-width: 195px;
     }
-    .ctx-item {
-      padding: 7px 10px;
-      border-radius: 8px;
+    .menu-opt {
+      padding: 8px 10px;
+      border-radius: 9px;
       font-size: 13px;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
-    .ctx-item:hover { background: var(--bg-sidebar); }
+    .menu-opt:hover { background: var(--soft); }
 
     #modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.48);
+      background: rgba(15, 23, 25, 0.45);
       display: none;
       align-items: center;
       justify-content: center;
@@ -506,20 +516,20 @@
       padding: 16px;
     }
     #modal-backdrop.open { display: flex; }
-    .modal-box {
+    .modal-card {
       display: none;
       width: 100%;
-      max-width: 540px;
+      max-width: 500px;
       max-height: 88vh;
       overflow-y: auto;
-      background: var(--bg-app);
-      color: var(--text-primary);
-      border: 1px solid var(--border);
-      border-radius: 18px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 20px;
       padding: 20px;
     }
-    .modal-box.open { display: block; }
-    .modal-head {
+    .modal-card.open { display: block; }
+    .modal-title-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -527,36 +537,36 @@
       font-weight: 700;
       font-size: 16px;
     }
-    .m-field { margin-bottom: 12px; }
-    .m-field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; }
-    .m-field input, .m-field select, .m-field textarea {
+    .field-box { margin-bottom: 12px; }
+    .field-box label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; }
+    .field-box input, .field-box select {
       width: 100%;
-      border: 1px solid var(--border);
-      background: var(--bg-panel);
-      color: var(--text-primary);
-      border-radius: 9px;
-      padding: 8px 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 11px;
       font-size: 13px;
     }
-    .theme-grid {
+    .themes-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 7px;
     }
-    .theme-choice {
-      border: 1px solid var(--border);
-      background: var(--bg-panel);
-      color: var(--text-primary);
-      border-radius: 9px;
+    .theme-item {
+      border: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--text);
+      border-radius: 10px;
       padding: 8px 6px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
-    .theme-choice.active {
+    .theme-item.active {
+      background: var(--accent);
+      color: var(--on-accent);
       border-color: var(--accent);
-      box-shadow: 0 0 0 2px var(--accent);
     }
 
     @media (max-width: 900px) {
@@ -564,7 +574,7 @@
       #chat-workspace { display: none; }
       #app-shell.mobile-chat-open #left-sidebar { display: none; }
       #app-shell.mobile-chat-open #chat-workspace { display: flex; }
-      .side-drawer { position: fixed; inset: 0; width: 100%; z-index: 60; }
+      .drawer { position: fixed; inset: 0; width: 100%; z-index: 60; }
     }
   </style>
 </head>
@@ -572,34 +582,32 @@
   <div id="screen-app">
     <div id="app-shell" data-theme="{{ current_user.settings.theme or 'light' }}" data-font-size="{{ current_user.settings.fontSize or 'md' }}">
       <aside id="left-sidebar">
-        <div class="sidebar-top">
-          <div class="brand-row">
-            <img src="/static/icon.png" alt="ramplez" class="brand-logo-sm" />
+        <div class="top-bar">
+          <div class="brand-inline">
+            <img src="/static/icon.png" alt="ramplez" />
             <div>
-              <div class="brand-mini">ramplez</div>
-              <div id="current-user-badge" style="font-size:12px;color:var(--text-muted);">
-                @{{ current_user.username }}
-              </div>
+              <div class="brand-title">ramplez</div>
+              <div id="current-user-badge" class="user-handle">@{{ current_user.username }}</div>
             </div>
           </div>
           <div style="display:flex;gap:6px;">
-            <button type="button" id="btn-open-global-search" class="icon-btn" data-action="open-global-search" title="Поиск (Ctrl+K)">🔍</button>
-            <button type="button" id="btn-open-settings" class="icon-btn" data-action="open-settings-modal" title="Настройки">⚙️</button>
-            <button type="button" class="icon-btn primary" data-action="open-create-chat-modal">+ Чат</button>
+            <button type="button" id="btn-open-global-search" class="btn" data-action="open-global-search" title="Поиск (Ctrl+K)">Поиск</button>
+            <button type="button" id="btn-open-settings" class="btn" data-action="open-settings-modal" title="Настройки">Настройки</button>
+            <button type="button" class="btn primary" data-action="open-create-chat-modal">+ Чат</button>
           </div>
         </div>
 
         <div id="folder-tabs-bar">
-          <button type="button" class="folder-pill active" data-action="select-folder" data-folder-id="all">Все</button>
-          <button type="button" id="btn-create-folder" class="folder-pill" data-action="open-folder-modal">+ Папка</button>
+          <button type="button" class="folder-chip active" data-action="select-folder" data-folder-id="all">Все чаты</button>
+          <button type="button" id="btn-create-folder" class="folder-chip" data-action="open-folder-modal">+ Папка</button>
         </div>
 
         <div id="chat-filter-pills">
-          <button type="button" class="filter-chip active" data-action="filter-chats" data-filter="all">Все</button>
-          <button type="button" class="filter-chip" data-action="filter-chats" data-filter="private">Личные</button>
-          <button type="button" class="filter-chip" data-action="filter-chats" data-filter="group">Группы</button>
-          <button type="button" class="filter-chip" data-action="filter-chats" data-filter="channel">Каналы</button>
-          <button type="button" class="filter-chip" data-action="filter-chats" data-filter="secret">Секрет</button>
+          <button type="button" class="type-pill active" data-action="filter-chats" data-filter="all">Все</button>
+          <button type="button" class="type-pill" data-action="filter-chats" data-filter="private">Личные</button>
+          <button type="button" class="type-pill" data-action="filter-chats" data-filter="group">Группы</button>
+          <button type="button" class="type-pill" data-action="filter-chats" data-filter="channel">Каналы</button>
+          <button type="button" class="type-pill" data-action="filter-chats" data-filter="secret">Секрет</button>
         </div>
 
         <div id="chat-list-container"></div>
@@ -609,25 +617,25 @@
         <header id="chat-header">
           <div>
             <div id="chat-header-title">Выберите чат</div>
-            <div id="chat-header-meta">ramplez готов к работе</div>
+            <div id="chat-header-meta">ramplez — спокойный и быстрый мессенджер</div>
           </div>
-          <div id="chat-header-badges" style="font-size:12px;color:var(--accent);font-weight:600;"></div>
-          <div class="header-actions">
-            <button type="button" id="btn-toggle-notes-drawer" class="icon-btn" data-action="toggle-notes-drawer">📝 Заметки & To-Do</button>
-            <button type="button" id="btn-open-chat-settings" class="icon-btn" data-action="open-chat-settings-modal">🛡️ Чат и роли</button>
-            <button type="button" id="btn-export-chat" class="icon-btn" data-action="export-chat">⬇ Экспорт</button>
+          <div id="chat-header-badges" style="font-size:12px;color:var(--ink);font-weight:600;"></div>
+          <div class="header-tools">
+            <button type="button" id="btn-toggle-notes-drawer" class="btn" data-action="toggle-notes-drawer">Заметки и задачи</button>
+            <button type="button" id="btn-open-chat-settings" class="btn" data-action="open-chat-settings-modal">Параметры чата</button>
+            <button type="button" id="btn-export-chat" class="btn" data-action="export-chat">Сохранить JSON</button>
           </div>
         </header>
 
         <div id="pinned-messages-bar">
           <span id="pinned-message-preview">Закреплённое сообщение</span>
-          <button type="button" id="btn-cycle-pinned" class="icon-btn" data-action="cycle-pinned">Следующее</button>
+          <button type="button" id="btn-cycle-pinned" class="btn" data-action="cycle-pinned">Дальше</button>
         </div>
 
         <div id="messages-scroll-container">
           <div id="messages-virtual-spacer"></div>
           <div id="messages-list-container"></div>
-          <button type="button" id="btn-scroll-bottom" class="icon-btn primary" data-action="scroll-to-bottom" style="display:none;position:sticky;bottom:10px;float:right;">↓ Вниз</button>
+          <button type="button" id="btn-scroll-bottom" class="btn primary" data-action="scroll-to-bottom" style="display:none;position:sticky;bottom:10px;float:right;">Вниз</button>
         </div>
 
         <div id="typing-indicator-bar">
@@ -636,247 +644,257 @@
 
         <div id="composer-context-banner">
           <span id="composer-context-label"></span>
-          <button type="button" id="btn-cancel-context" class="icon-btn" data-action="cancel-composer-context">Отмена</button>
+          <button type="button" id="btn-cancel-context" class="btn" data-action="cancel-composer-context">Отмена</button>
         </div>
 
-        <div class="composer-wrap">
-          <div class="md-toolbar">
-            <button type="button" class="icon-btn" data-action="insert-markdown" data-md="**текст**"><b>B</b></button>
-            <button type="button" class="icon-btn" data-action="insert-markdown" data-md="*текст*"><i>I</i></button>
-            <button type="button" class="icon-btn" data-action="insert-markdown" data-md="`код`">Code</button>
-            <button type="button" class="icon-btn" data-action="insert-markdown" data-md="||спойлер||">Спойлер</button>
+        <div class="composer-box">
+          <div class="format-row">
+            <button type="button" class="btn" data-action="insert-markdown" data-md="**текст**">Жирный</button>
+            <button type="button" class="btn" data-action="insert-markdown" data-md="*текст*">Курсив</button>
+            <button type="button" class="btn" data-action="insert-markdown" data-md="`код`">Код</button>
+            <button type="button" class="btn" data-action="insert-markdown" data-md="||спойлер||">Спойлер</button>
           </div>
 
           <form id="composer-form">
-            <textarea id="composer-textarea" placeholder="Напишите сообщение... (Enter — отправить, Shift+Enter — перенос)"></textarea>
-            <button type="button" id="btn-voice-record" class="icon-btn" data-action="toggle-voice-record" title="Голосовая заметка">🎙️</button>
-            <button type="submit" id="btn-composer-send" class="icon-btn primary">Отправить</button>
+            <textarea id="composer-textarea" placeholder="Напишите сообщение... (Enter — отправить, Shift+Enter — новая строка)"></textarea>
+            <button type="button" id="btn-voice-record" class="btn" data-action="toggle-voice-record">Голос</button>
+            <button type="submit" id="btn-composer-send" class="btn primary">Отправить</button>
           </form>
 
-          <div class="composer-extra">
-            <input id="composer-tags-input" type="text" placeholder="Теги через запятую (#важно, #api)" />
-            <input id="composer-schedule-input" type="datetime-local" title="Отложенная отправка" />
-            <select id="composer-ttl-select" title="Таймер самоуничтожения сообщения">
-              <option value="0">TTL: выкл</option>
-              <option value="15">TTL: 15 сек</option>
-              <option value="60">TTL: 60 сек</option>
-              <option value="300">TTL: 5 мин</option>
+          <div class="options-row">
+            <input id="composer-tags-input" type="text" placeholder="Теги: #важно, #идея" />
+            <input id="composer-schedule-input" type="datetime-local" title="Отложенное время" />
+            <select id="composer-ttl-select" title="Автоудаление">
+              <option value="0">Без автоудаления</option>
+              <option value="15">Удалить через 15 сек</option>
+              <option value="60">Удалить через 60 сек</option>
+              <option value="300">Удалить через 5 мин</option>
             </select>
           </div>
         </div>
       </main>
 
-      <section id="right-thread-drawer" class="side-drawer">
-        <div id="thread-drawer-header" class="drawer-head">
-          <span>Тред обсуждения</span>
-          <button type="button" class="icon-btn" data-action="close-thread">✕</button>
+      <section id="right-thread-drawer" class="drawer">
+        <div id="thread-drawer-header" class="drawer-top">
+          <span>Ветка обсуждения</span>
+          <button type="button" class="btn" data-action="close-thread">Закрыть</button>
         </div>
-        <div class="drawer-body">
-          <div id="thread-root-message" class="note-card"></div>
+        <div class="drawer-scroll">
+          <div id="thread-root-message" class="info-card"></div>
           <div id="thread-replies-list" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
-        <form id="thread-reply-form" style="padding:10px;border-top:1px solid var(--border);display:flex;gap:6px;">
-          <input id="thread-reply-input" type="text" placeholder="Ответить в тред..." style="flex:1;border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--bg-app);color:var(--text-primary);" />
-          <button type="submit" class="icon-btn primary">➤</button>
+        <form id="thread-reply-form" style="padding:10px;border-top:1px solid var(--line);display:flex;gap:6px;">
+          <input id="thread-reply-input" type="text" placeholder="Ответ в ветку..." style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--text);" />
+          <button type="submit" class="btn primary">➤</button>
         </form>
       </section>
 
-      <section id="right-notes-drawer" class="side-drawer">
-        <div class="drawer-head">
-          <span>Заметки и To-Do</span>
-          <button type="button" class="icon-btn" data-action="toggle-notes-drawer">✕</button>
+      <section id="right-notes-drawer" class="drawer">
+        <div class="drawer-top">
+          <span>Заметки и задачи</span>
+          <button type="button" class="btn" data-action="toggle-notes-drawer">Закрыть</button>
         </div>
-        <div style="display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--border);">
-          <button type="button" id="notes-tab-all" class="filter-chip active" data-action="switch-notes-tab" data-kind="all">Все</button>
-          <button type="button" id="notes-tab-note" class="filter-chip" data-action="switch-notes-tab" data-kind="note">Заметки</button>
-          <button type="button" id="notes-tab-todo" class="filter-chip" data-action="switch-notes-tab" data-kind="todo">To-Do</button>
+        <div style="display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);">
+          <button type="button" id="notes-tab-all" class="folder-chip active" data-action="switch-notes-tab" data-kind="all">Всё</button>
+          <button type="button" id="notes-tab-note" class="folder-chip" data-action="switch-notes-tab" data-kind="note">Заметки</button>
+          <button type="button" id="notes-tab-todo" class="folder-chip" data-action="switch-notes-tab" data-kind="todo">Задачи</button>
         </div>
-        <form id="note-form" style="padding:10px 12px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
-          <select id="note-kind-select" style="border:1px solid var(--border);border-radius:8px;padding:6px;background:var(--bg-app);color:var(--text-primary);">
-            <option value="todo">Задача (To-Do)</option>
+        <form id="note-form" style="padding:10px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px;">
+          <select id="note-kind-select" style="border:1px solid var(--line);border-radius:9px;padding:7px;background:var(--bg);color:var(--text);">
+            <option value="todo">Задача</option>
             <option value="note">Заметка</option>
           </select>
-          <input id="note-title-input" type="text" placeholder="Заголовок..." style="border:1px solid var(--border);border-radius:8px;padding:7px;background:var(--bg-app);color:var(--text-primary);" />
-          <input id="note-body-input" type="text" placeholder="Детали..." style="border:1px solid var(--border);border-radius:8px;padding:7px;background:var(--bg-app);color:var(--text-primary);" />
-          <button type="submit" class="icon-btn primary">Добавить</button>
+          <input id="note-title-input" type="text" placeholder="Заголовок..." style="border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--bg);color:var(--text);" />
+          <input id="note-body-input" type="text" placeholder="Короткое описание..." style="border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--bg);color:var(--text);" />
+          <button type="submit" class="btn primary">Добавить</button>
         </form>
-        <div id="notes-list-container" class="drawer-body"></div>
+        <div id="notes-list-container" class="drawer-scroll"></div>
       </section>
     </div>
   </div>
 
   <div id="context-menu-message">
-    <div class="ctx-item" data-action="open-thread">🧵 Ответить в тред</div>
-    <div class="ctx-item" data-action="start-edit-message">✏️ Редактировать</div>
-    <div class="ctx-item" data-action="toggle-pin-message">📌 Закрепить / открепить</div>
-    <div class="ctx-item" data-action="translate-message" data-lang="en">🌐 Перевести (RU → EN)</div>
-    <div class="ctx-item" data-action="translate-message" data-lang="ru">🌐 Перевести (EN → RU)</div>
-    <div class="ctx-item" data-action="copy-message">📋 Копировать</div>
-    <div class="ctx-item" data-action="delete-message-self">🗑️ Удалить у меня</div>
-    <div class="ctx-item" data-action="delete-message-global">🔥 Удалить у всех</div>
-    <div style="display:flex;gap:6px;padding:6px 10px;border-top:1px solid var(--border);margin-top:4px;">
-      <button type="button" class="reaction-btn" data-action="toggle-reaction" data-emoji="👍">👍</button>
-      <button type="button" class="reaction-btn" data-action="toggle-reaction" data-emoji="❤️">❤️</button>
-      <button type="button" class="reaction-btn" data-action="toggle-reaction" data-emoji="🔥">🔥</button>
-      <button type="button" class="reaction-btn" data-action="toggle-reaction" data-emoji="🚀">🚀</button>
+    <div class="menu-opt" data-action="open-thread">Ответить в ветке</div>
+    <div class="menu-opt" data-action="start-edit-message">Редактировать</div>
+    <div class="menu-opt" data-action="toggle-pin-message">Закрепить / открепить</div>
+    <div class="menu-opt" data-action="translate-message" data-lang="en">Перевести на английский</div>
+    <div class="menu-opt" data-action="translate-message" data-lang="ru">Перевести на русский</div>
+    <div class="menu-opt" data-action="copy-message">Копировать текст</div>
+    <div class="menu-opt" data-action="delete-message-self">Удалить у меня</div>
+    <div class="menu-opt" data-action="delete-message-global">Удалить у всех</div>
+    <div style="display:flex;gap:6px;padding:8px 10px 4px;border-top:1px solid var(--line);margin-top:4px;">
+      <button type="button" class="react-pill" data-action="toggle-reaction" data-emoji="👍">👍</button>
+      <button type="button" class="react-pill" data-action="toggle-reaction" data-emoji="❤️">❤️</button>
+      <button type="button" class="react-pill" data-action="toggle-reaction" data-emoji="🔥">🔥</button>
+      <button type="button" class="react-pill" data-action="toggle-reaction" data-emoji="🚀">🚀</button>
     </div>
   </div>
 
   <div id="modal-backdrop">
-    <div id="modal-settings" class="modal-box">
-      <div class="modal-head">
+    <div id="modal-settings" class="modal-card">
+      <div class="modal-title-row">
         <span>Настройки ramplez</span>
-        <button type="button" class="icon-btn" data-action="close-modal">✕</button>
+        <button type="button" class="btn" data-action="close-modal">Закрыть</button>
       </div>
-      <div class="m-field">
-        <label>8 тем оформления</label>
-        <div class="theme-grid">
-          <button type="button" class="theme-choice" data-action="select-theme" data-theme-choice="light">Светлая</button>
-          <button type="button" class="theme-choice" data-action="select-theme" data-theme-choice="dark">Тёмная</button>
-          <button type="button" class="theme-choice" data-action="select-theme" data-theme-choice="oled">OLED</button>
-          <button type="button" class="theme-choice" data-action="select-theme" data-theme-choice="cyberpunk">Киберпанк</button>
-          <button type="button" class="theme-choice" data-action="select-theme" data-theme-choice="ocean">Океан</button>
-          <button type="button" class="theme-choice" data-action="select-theme" data-theme-choice="emerald">Изумруд</button>
-          <button type="button" class="theme-choice" data-action="select-theme" data-theme-choice="neon">Неон</button>
-          <button type="button" class="theme-choice" data-action="select-theme" data-theme-choice="retro">Ретро</button>
+      <div class="field-box">
+        <label>Тема оформления</label>
+        <div class="themes-grid">
+          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="light">Светлая</button>
+          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="dark">Тёмная</button>
+          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="oled">OLED</button>
+          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="cyberpunk">Киберпанк</button>
+          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="ocean">Океан</button>
+          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="emerald">Изумруд</button>
+          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="neon">Неон</button>
+          <button type="button" class="theme-item" data-action="select-theme" data-theme-choice="retro">Ретро</button>
         </div>
       </div>
-      <div class="m-field">
+      <div class="field-box">
         <label for="settings-font-size">Размер шрифта</label>
         <select id="settings-font-size">
           <option value="sm">Малый</option>
-          <option value="md">Средний</option>
+          <option value="md">Обычный</option>
           <option value="lg">Крупный</option>
           <option value="xl">Очень крупный</option>
         </select>
       </div>
-      <div class="m-field">
-        <label><input type="checkbox" id="settings-stealth-mode" /> Режим невидимки (скрыть онлайн-статус)</label>
+      <div class="field-box">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="settings-stealth-mode" /> Скрывать статус «в сети» (невидимка)
+        </label>
       </div>
-      <div class="m-field">
-        <label for="settings-block-user-id">Заблокировать пользователя (userId)</label>
+      <div class="field-box">
+        <label for="settings-block-user-id">Чёрный список (ID пользователя)</label>
         <div style="display:flex;gap:6px;">
           <input id="settings-block-user-id" type="text" placeholder="usr_..." />
-          <button type="button" class="icon-btn" data-action="block-user">Блок</button>
+          <button type="button" class="btn" data-action="block-user">Блок</button>
         </div>
       </div>
-      <div class="m-field">
-        <label for="qr-approve-session-input">Подтвердить QR-вход с другого устройства</label>
+      <div class="field-box">
+        <label for="qr-approve-session-input">Подтвердить вход по коду с другого устройства</label>
         <div style="display:flex;gap:6px;">
           <input id="qr-approve-session-input" type="text" placeholder="QR-XXXXXXXX" />
-          <button type="button" id="btn-qr-approve" class="icon-btn primary" data-action="qr-approve">Подтвердить</button>
+          <button type="button" id="btn-qr-approve" class="btn primary" data-action="qr-approve">Подтвердить</button>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;margin-top:16px;">
-        <button type="button" class="icon-btn" data-action="logout">Выйти</button>
-        <button type="button" class="icon-btn primary" data-action="save-appearance-settings">Сохранить</button>
+        <button type="button" class="btn" data-action="logout">Выйти</button>
+        <button type="button" class="btn primary" data-action="save-appearance-settings">Сохранить</button>
       </div>
     </div>
 
-    <div id="modal-create-chat" class="modal-box">
-      <div class="modal-head">
-        <span>Создать чат в ramplez</span>
-        <button type="button" class="icon-btn" data-action="close-modal">✕</button>
+    <div id="modal-create-chat" class="modal-card">
+      <div class="modal-title-row">
+        <span>Новый чат</span>
+        <button type="button" class="btn" data-action="close-modal">Закрыть</button>
       </div>
-      <div class="m-field">
-        <label for="new-chat-type">Тип чата</label>
+      <div class="field-box">
+        <label for="new-chat-type">Формат</label>
         <select id="new-chat-type">
-          <option value="group">Супергруппа</option>
-          <option value="private">Личный диалог</option>
+          <option value="group">Группа</option>
+          <option value="private">Личный чат</option>
           <option value="channel">Канал</option>
-          <option value="secret">Секретная самоуничтожающаяся комната</option>
+          <option value="secret">Секретный чат с автоудалением</option>
         </select>
       </div>
-      <div class="m-field">
+      <div class="field-box">
         <label for="new-chat-title">Название</label>
-        <input id="new-chat-title" type="text" placeholder="Название чата" />
+        <input id="new-chat-title" type="text" placeholder="Например: Команда запуска" />
       </div>
-      <div class="m-field">
+      <div class="field-box">
         <label for="new-chat-desc">Описание</label>
-        <input id="new-chat-desc" type="text" placeholder="Краткое описание" />
+        <input id="new-chat-desc" type="text" placeholder="О чём этот чат" />
       </div>
-      <div class="m-field">
-        <label for="new-chat-members">Участники (@ники через запятую)</label>
+      <div class="field-box">
+        <label for="new-chat-members">Участники (@никнеймы через запятую)</label>
         <input id="new-chat-members" type="text" placeholder="ramplez_hq" />
       </div>
-      <div class="m-field">
-        <label for="new-chat-ttl">Таймер самоуничтожения по умолчанию (сек, 0 = выкл)</label>
+      <div class="field-box">
+        <label for="new-chat-ttl">Автоудаление сообщений (сек, 0 — выкл)</label>
         <input id="new-chat-ttl" type="number" min="0" value="0" />
       </div>
-      <div class="m-field">
-        <label><input type="checkbox" id="new-chat-prevent-forward" /> Запретить копирование / пересылку</label>
+      <div class="field-box">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="new-chat-prevent-forward" /> Запретить копирование текста
+        </label>
       </div>
-      <div class="m-field">
-        <label><input type="checkbox" id="new-chat-antispam" checked /> Включить антиспам-фильтр</label>
+      <div class="field-box">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="new-chat-antispam" checked /> Защита от флуда (антиспам)
+        </label>
       </div>
-      <button type="button" class="icon-btn primary" style="width:100%;padding:10px;" data-action="create-chat">Создать</button>
+      <button type="button" class="btn primary" style="width:100%;padding:11px;" data-action="create-chat">Создать чат</button>
     </div>
 
-    <div id="modal-chat-settings" class="modal-box">
-      <div class="modal-head">
-        <span>Настройки чата и права</span>
-        <button type="button" class="icon-btn" data-action="close-modal">✕</button>
+    <div id="modal-chat-settings" class="modal-card">
+      <div class="modal-title-row">
+        <span>Параметры чата</span>
+        <button type="button" class="btn" data-action="close-modal">Закрыть</button>
       </div>
-      <div class="m-field">
-        <label for="edit-chat-title">Название чата</label>
+      <div class="field-box">
+        <label for="edit-chat-title">Название</label>
         <input id="edit-chat-title" type="text" />
       </div>
-      <div class="m-field">
-        <label for="edit-chat-ttl">TTL сообщений (сек)</label>
+      <div class="field-box">
+        <label for="edit-chat-ttl">Автоудаление (сек)</label>
         <input id="edit-chat-ttl" type="number" min="0" />
       </div>
-      <div class="m-field">
-        <label><input type="checkbox" id="edit-chat-prevent-forward" /> Запрет копирования/пересылки</label>
+      <div class="field-box">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="edit-chat-prevent-forward" /> Запретить копирование
+        </label>
       </div>
-      <div class="m-field">
-        <label><input type="checkbox" id="edit-chat-antispam" /> Антиспам-фильтр</label>
+      <div class="field-box">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="edit-chat-antispam" /> Антиспам-фильтр
+        </label>
       </div>
-      <button type="button" class="icon-btn primary" style="margin-bottom:14px;" data-action="save-chat-settings">Сохранить настройки чата</button>
-      <div class="m-field">
-        <label>Участники и роли</label>
+      <button type="button" class="btn primary" style="margin-bottom:14px;" data-action="save-chat-settings">Сохранить</button>
+      <div class="field-box">
+        <label>Участники</label>
         <div id="chat-members-moderation-list"></div>
       </div>
     </div>
 
-    <div id="modal-folder-editor" class="modal-box">
-      <div class="modal-head">
-        <span>Новая папка чатов</span>
-        <button type="button" class="icon-btn" data-action="close-modal">✕</button>
+    <div id="modal-folder-editor" class="modal-card">
+      <div class="modal-title-row">
+        <span>Новая папка</span>
+        <button type="button" class="btn" data-action="close-modal">Закрыть</button>
       </div>
-      <div class="m-field">
+      <div class="field-box">
         <label for="folder-name-input">Название папки</label>
-        <input id="folder-name-input" type="text" placeholder="Работа / Секреты / Каналы" />
+        <input id="folder-name-input" type="text" placeholder="Работа, Личное, Каналы" />
       </div>
-      <div class="m-field">
-        <label for="folder-icon-select">Иконка</label>
+      <div class="field-box">
+        <label for="folder-icon-select">Значок</label>
         <select id="folder-icon-select">
           <option value="📁">📁 Папка</option>
           <option value="💼">💼 Работа</option>
-          <option value="🕵️">🕵️ Секреты</option>
+          <option value="🕵️">🕵️ Секрет</option>
           <option value="📢">📢 Каналы</option>
         </select>
       </div>
-      <div class="m-field">
-        <label for="folder-filter-types">Фильтр по типу чата</label>
+      <div class="field-box">
+        <label for="folder-filter-types">Показывать только тип</label>
         <select id="folder-filter-types">
-          <option value="">Любой тип</option>
+          <option value="">Все типы</option>
           <option value="private">Личные</option>
-          <option value="group">Супергруппы</option>
+          <option value="group">Группы</option>
           <option value="channel">Каналы</option>
           <option value="secret">Секретные</option>
         </select>
       </div>
-      <button type="button" class="icon-btn primary" style="width:100%;padding:10px;" data-action="save-folder">Сохранить папку</button>
+      <button type="button" class="btn primary" style="width:100%;padding:11px;" data-action="save-folder">Создать папку</button>
     </div>
 
-    <div id="modal-global-search" class="modal-box">
-      <div class="modal-head">
-        <span>Глобальный поиск (Ctrl+K)</span>
-        <button type="button" class="icon-btn" data-action="close-modal">✕</button>
+    <div id="modal-global-search" class="modal-card">
+      <div class="modal-title-row">
+        <span>Поиск по ramplez (Ctrl+K)</span>
+        <button type="button" class="btn" data-action="close-modal">Закрыть</button>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <input id="global-search-input" type="text" placeholder="Поиск по сообщениям, #тегам, чатам и заметкам..." style="flex:1;border:1px solid var(--border);border-radius:9px;padding:8px 10px;background:var(--bg-panel);color:var(--text-primary);" />
-        <select id="global-search-scope" style="border:1px solid var(--border);border-radius:9px;padding:8px;background:var(--bg-panel);color:var(--text-primary);">
+        <input id="global-search-input" type="text" placeholder="Что ищем..." style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:var(--bg);color:var(--text);" />
+        <select id="global-search-scope" style="border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--text);">
           <option value="all">Везде</option>
           <option value="messages">Сообщения</option>
           <option value="tags">Теги</option>
@@ -923,13 +941,11 @@
           body: JSON.stringify({ event, data }),
         });
         const json = await res.json();
-        if (!json.ok) {
-          throw new Error(json.error || "Ошибка события");
-        }
+        if (!json.ok) throw new Error(json.error || "Ошибка");
         return json.data;
       }
 
-      function escapeHtml(str) {
+      function esc(str) {
         return String(str || "")
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
@@ -937,55 +953,49 @@
           .replace(/"/g, "&quot;");
       }
 
-      function renderRichText(raw) {
-        let html = escapeHtml(raw);
-        html = html.replace(/```([\s\S]*?)```/g, (_, code) => `<pre><code>${code.trim()}</code></pre>`);
-        html = html.replace(/`([^`\n]+)`/g, (_, code) => `<code>${code}</code>`);
+      function formatText(raw) {
+        let html = esc(raw);
+        html = html.replace(/```([\s\S]*?)```/g, (_, c) => `<pre><code>${c.trim()}</code></pre>`);
+        html = html.replace(/`([^`\n]+)`/g, (_, c) => `<code>${c}</code>`);
         html = html.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
         html = html.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
-        html = html.replace(
-          /\|\|([^|\n]+)\|\|/g,
-          (_, sec) => `<span class="spoiler" data-action="toggle-spoiler">${sec}</span>`
-        );
+        html = html.replace(/\|\|([^|\n]+)\|\|/g, (_, s) => `<span class="spoiler" data-action="toggle-spoiler">${s}</span>`);
         html = html.replace(/\n/g, "<br>");
         return html;
       }
 
-      function playNotificationTone() {
+      function playPing() {
         if (!state.user?.settings?.soundEnabled) return;
         try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          const ctx = new AudioCtx();
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
           const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(640, ctx.currentTime);
-          gain.gain.setValueAtTime(0.04, ctx.currentTime);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
+          const g = ctx.createGain();
+          osc.frequency.value = 620;
+          g.gain.value = 0.03;
+          osc.connect(g);
+          g.connect(ctx.destination);
           osc.start();
-          osc.stop(ctx.currentTime + 0.08);
+          osc.stop(ctx.currentTime + 0.07);
         } catch (_) {}
       }
 
-      function applyAppearance() {
+      function applyTheme() {
         const shell = document.getElementById("app-shell");
         const s = state.user?.settings || {};
         shell.setAttribute("data-theme", s.theme || "light");
         shell.setAttribute("data-font-size", s.fontSize || "md");
-        document.querySelectorAll(".theme-choice").forEach((btn) => {
-          btn.classList.toggle("active", btn.dataset.themeChoice === (s.theme || "light"));
+        document.querySelectorAll(".theme-item").forEach((b) => {
+          b.classList.toggle("active", b.dataset.themeChoice === (s.theme || "light"));
         });
       }
 
-      function getFilteredChats() {
+      function filteredChats() {
         let list = [...state.chats];
         if (state.activeFolderId !== "all") {
-          const folder = state.folders.find((f) => f.folderId === state.activeFolderId);
-          if (folder?.filters?.chatTypes) {
-            list = list.filter((c) => c.type === folder.filters.chatTypes);
-          }
+          const f = state.folders.find((x) => x.folderId === state.activeFolderId);
+          if (f?.filters?.chatTypes) list = list.filter((c) => c.type === f.filters.chatTypes);
         }
         if (state.activeFilter !== "all") {
           list = list.filter((c) => c.type === state.activeFilter);
@@ -995,77 +1005,75 @@
 
       function renderFolders() {
         const bar = document.getElementById("folder-tabs-bar");
-        const createBtn = document.getElementById("btn-create-folder");
+        const addBtn = document.getElementById("btn-create-folder");
         bar.innerHTML = "";
 
-        const allBtn = document.createElement("button");
-        allBtn.type = "button";
-        allBtn.className = "folder-pill" + (state.activeFolderId === "all" ? " active" : "");
-        allBtn.dataset.action = "select-folder";
-        allBtn.dataset.folderId = "all";
-        allBtn.textContent = "Все";
-        bar.appendChild(allBtn);
+        const all = document.createElement("button");
+        all.type = "button";
+        all.className = "folder-chip" + (state.activeFolderId === "all" ? " active" : "");
+        all.dataset.action = "select-folder";
+        all.dataset.folderId = "all";
+        all.textContent = "Все чаты";
+        bar.appendChild(all);
 
         state.folders.forEach((f) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "folder-pill" + (state.activeFolderId === f.folderId ? " active" : "");
-          btn.dataset.action = "select-folder";
-          btn.dataset.folderId = f.folderId;
-          btn.textContent = `${f.icon || "📁"} ${f.name}`;
-          bar.appendChild(btn);
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "folder-chip" + (state.activeFolderId === f.folderId ? " active" : "");
+          b.dataset.action = "select-folder";
+          b.dataset.folderId = f.folderId;
+          b.textContent = `${f.icon || "📁"} ${f.name}`;
+          bar.appendChild(b);
         });
 
-        bar.appendChild(createBtn);
+        bar.appendChild(addBtn);
       }
 
-      function renderChatList() {
-        const container = document.getElementById("chat-list-container");
-        const chats = getFilteredChats();
-        if (!chats.length) {
-          container.innerHTML = `<div style="padding:16px;font-size:13px;color:var(--text-muted);">Нет чатов по выбранному фильтру</div>`;
+      function renderChats() {
+        const box = document.getElementById("chat-list-container");
+        const list = filteredChats();
+        if (!list.length) {
+          box.innerHTML = `<div style="padding:18px;font-size:13px;color:var(--muted);">Пока нет чатов в этом разделе</div>`;
           return;
         }
-        container.innerHTML = chats
+        box.innerHTML = list
           .map((c) => {
             const active = c.chatId === state.activeChatId ? " active" : "";
-            const lastPreview = c.lastMessage
-              ? `${c.lastMessage.senderUsername}: ${c.lastMessage.content}`
-              : c.description || "Нет сообщений";
+            const preview = c.lastMessage ? `${c.lastMessage.senderUsername}: ${c.lastMessage.content}` : (c.description || "Сообщений пока нет");
             return `
-              <div class="chat-item${active}" data-action="select-chat" data-chat-id="${escapeHtml(c.chatId)}">
-                <div class="chat-item-top">
-                  <span>${escapeHtml(c.title)}</span>
-                  <span style="font-size:11px;color:var(--text-muted);">${escapeHtml(c.type)}</span>
+              <div class="chat-card${active}" data-action="select-chat" data-chat-id="${esc(c.chatId)}">
+                <div class="chat-card-head">
+                  <span>${esc(c.title)}</span>
+                  <span style="font-size:11px;color:var(--muted);">${esc(c.type)}</span>
                 </div>
-                <div class="chat-item-sub">${escapeHtml(lastPreview)}</div>
+                <div class="chat-card-preview">${esc(preview)}</div>
               </div>
             `;
           })
           .join("");
       }
 
-      function renderChatHeaderAndPins() {
+      function renderHeader() {
         const c = state.activeChat;
         if (!c) return;
         document.getElementById("chat-header-title").textContent = c.title;
         document.getElementById("chat-header-meta").textContent =
-          `Тип: ${c.type} • Участников: ${(c.members || []).length} • TTL: ${c.selfDestructSec || 0}с`;
+          `Участников: ${(c.members || []).length} • Автоудаление: ${c.selfDestructSec || 0} сек`;
 
-        const badges = [];
-        if (c.preventForward) badges.push("🔒 Без пересылки");
-        if (c.antiSpamEnabled) badges.push("🛡️ Антиспам");
-        if (c.type === "secret") badges.push("🕵️ Секрет");
-        document.getElementById("chat-header-badges").textContent = badges.join(" • ");
+        const flags = [];
+        if (c.preventForward) flags.push("Запрет копирования");
+        if (c.antiSpamEnabled) flags.push("Антиспам");
+        if (c.type === "secret") flags.push("Секретный");
+        document.getElementById("chat-header-badges").textContent = flags.join(" · ");
 
-        const pinBar = document.getElementById("pinned-messages-bar");
         const pins = c.pinnedMessageIds || [];
+        const pinBar = document.getElementById("pinned-messages-bar");
         if (pins.length) {
           pinBar.style.display = "flex";
           const pid = pins[state.pinnedIndex % pins.length];
-          const pMsg = state.messages.find((m) => m.messageId === pid);
+          const found = state.messages.find((m) => m.messageId === pid);
           document.getElementById("pinned-message-preview").textContent =
-            `📌 Закреплено (${(state.pinnedIndex % pins.length) + 1}/${pins.length}): ${pMsg ? pMsg.content : pid}`;
+            `Закреплено (${(state.pinnedIndex % pins.length) + 1}/${pins.length}): ${found ? found.content : pid}`;
         } else {
           pinBar.style.display = "none";
         }
@@ -1073,88 +1081,59 @@
 
       function renderMessages() {
         const list = document.getElementById("messages-list-container");
-        const preventCopy = Boolean(state.activeChat?.preventForward);
-        list.style.userSelect = preventCopy ? "none" : "text";
-
+        list.style.userSelect = state.activeChat?.preventForward ? "none" : "text";
         list.innerHTML = state.messages
           .map((m) => {
-            const isOwn = m.senderId === state.user?.userId;
-            const tagsHtml = (m.tags || [])
-              .map((t) => `<span class="tag-chip">#${escapeHtml(t)}</span>`)
+            const own = m.senderId === state.user?.userId;
+            const tags = (m.tags || []).map((t) => `<span class="mini-tag">#${esc(t)}</span>`).join("");
+            const reacts = Object.entries(m.reactions || {})
+              .map(([em, u]) => `<button type="button" class="react-pill" data-action="toggle-reaction" data-message-id="${esc(m.messageId)}" data-emoji="${esc(em)}">${esc(em)} ${u.length}</button>`)
               .join("");
-            const reactionsHtml = Object.entries(m.reactions || {})
-              .map(
-                ([emoji, uids]) =>
-                  `<button type="button" class="reaction-btn" data-action="toggle-reaction" data-message-id="${escapeHtml(m.messageId)}" data-emoji="${escapeHtml(emoji)}">${escapeHtml(emoji)} ${uids.length}</button>`
-              )
-              .join("");
-            const threadBadge = m.threadCount
-              ? `<button type="button" class="reaction-btn" data-action="open-thread" data-message-id="${escapeHtml(m.messageId)}">🧵 Тред (${m.threadCount})</button>`
+            const threadBtn = m.threadCount
+              ? `<button type="button" class="react-pill" data-action="open-thread" data-message-id="${esc(m.messageId)}">Ветка (${m.threadCount})</button>`
               : "";
-            const editedLabel = (m.editHistory || []).length ? " • ред." : "";
-            const ttlLabel = m.expiresAt ? " • ⏳ TTL" : "";
-
+            const ed = (m.editHistory || []).length ? " · ред." : "";
+            const ttl = m.expiresAt ? " · таймер" : "";
             return `
-              <div class="msg-row${isOwn ? " own" : ""}" data-message-id="${escapeHtml(m.messageId)}">
-                <div class="msg-meta">
-                  <span>@${escapeHtml(m.senderUsername || "user")}</span>
-                  <span>${editedLabel}${ttlLabel}</span>
+              <div class="bubble${own ? " own" : ""}" data-message-id="${esc(m.messageId)}">
+                <div class="bubble-author">
+                  <span>@${esc(m.senderUsername || "user")}</span>
+                  <span>${ed}${ttl}</span>
                 </div>
-                <div class="msg-body">${renderRichText(m.content)}</div>
-                <div class="msg-footer">
-                  ${tagsHtml}
-                  ${reactionsHtml}
-                  ${threadBadge}
-                </div>
+                <div class="bubble-text">${formatText(m.content)}</div>
+                <div class="bubble-meta">${tags}${reacts}${threadBtn}</div>
               </div>
             `;
           })
           .join("");
 
-        const scrollEl = document.getElementById("messages-scroll-container");
-        scrollEl.scrollTop = scrollEl.scrollHeight;
+        const sc = document.getElementById("messages-scroll-container");
+        sc.scrollTop = sc.scrollHeight;
       }
 
       function renderNotes() {
-        const container = document.getElementById("notes-list-container");
+        const box = document.getElementById("notes-list-container");
         const items = state.notes.filter((n) => (state.notesTab === "all" ? true : n.kind === state.notesTab));
         if (!items.length) {
-          container.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">Пока пусто</div>`;
+          box.innerHTML = `<div style="font-size:12px;color:var(--muted);">Здесь пока пусто</div>`;
           return;
         }
-        container.innerHTML = items
+        box.innerHTML = items
           .map(
             (n) => `
-              <div class="note-card${n.completed ? " done" : ""}">
+              <div class="info-card${n.completed ? " done" : ""}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <strong class="note-title">${n.kind === "todo" ? "☑️ " : "📝 "}${escapeHtml(n.title)}</strong>
+                  <strong class="card-title">${n.kind === "todo" ? "☐ " : ""}${esc(n.title)}</strong>
                   <div style="display:flex;gap:4px;">
-                    ${
-                      n.kind === "todo"
-                        ? `<button type="button" class="icon-btn" data-action="toggle-todo-item" data-note-id="${escapeHtml(n.noteId)}">✓</button>`
-                        : ""
-                    }
-                    <button type="button" class="icon-btn" data-action="delete-note" data-note-id="${escapeHtml(n.noteId)}">🗑</button>
+                    ${n.kind === "todo" ? `<button type="button" class="btn" data-action="toggle-todo-item" data-note-id="${esc(n.noteId)}">Готово</button>` : ""}
+                    <button type="button" class="btn" data-action="delete-note" data-note-id="${esc(n.noteId)}">✕</button>
                   </div>
                 </div>
-                <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${escapeHtml(n.body || "")}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">${esc(n.body || "")}</div>
               </div>
             `
           )
           .join("");
-      }
-
-      async function syncInitial() {
-        const data = await emitEvent("user:syncState");
-        state.user = data.user;
-        state.chats = data.chats || [];
-        state.folders = data.folders || [];
-        applyAppearance();
-        renderFolders();
-        renderChatList();
-        if (state.chats.length) {
-          await openChat(state.chats[0].chatId);
-        }
       }
 
       async function openChat(chatId) {
@@ -1165,28 +1144,38 @@
         state.notes = data.notes || [];
         state.pinnedIndex = 0;
         document.getElementById("app-shell").classList.add("mobile-chat-open");
-        renderChatList();
-        renderChatHeaderAndPins();
+        renderChats();
+        renderHeader();
         renderMessages();
         renderNotes();
       }
 
-      function openModal(modalId) {
+      async function init() {
+        const data = await emitEvent("user:syncState");
+        state.user = data.user;
+        state.chats = data.chats || [];
+        state.folders = data.folders || [];
+        applyTheme();
+        renderFolders();
+        renderChats();
+        if (state.chats.length) await openChat(state.chats[0].chatId);
+      }
+
+      function openModal(id) {
         document.getElementById("modal-backdrop").classList.add("open");
-        document.querySelectorAll(".modal-box").forEach((m) => m.classList.remove("open"));
-        const target = document.getElementById(modalId);
-        if (target) target.classList.add("open");
+        document.querySelectorAll(".modal-card").forEach((m) => m.classList.remove("open"));
+        document.getElementById(id)?.classList.add("open");
       }
 
       function closeModals() {
         document.getElementById("modal-backdrop").classList.remove("open");
-        document.querySelectorAll(".modal-box").forEach((m) => m.classList.remove("open"));
+        document.querySelectorAll(".modal-card").forEach((m) => m.classList.remove("open"));
       }
 
-      async function handleSendMessage(contentOverride = null, extra = {}) {
+      async function sendMsg(overrideText = null, extra = {}) {
         if (!state.activeChatId) return;
-        const textarea = document.getElementById("composer-textarea");
-        const content = (contentOverride !== null ? contentOverride : textarea.value).trim();
+        const ta = document.getElementById("composer-textarea");
+        const content = (overrideText !== null ? overrideText : ta.value).trim();
         if (!content) return;
 
         if (state.editingMessageId) {
@@ -1197,13 +1186,15 @@
           });
           state.editingMessageId = null;
           document.getElementById("composer-context-banner").style.display = "none";
-          textarea.value = "";
+          ta.value = "";
           await openChat(state.activeChatId);
           return;
         }
 
-        const tagsRaw = document.getElementById("composer-tags-input").value || "";
-        const tags = tagsRaw.split(",").map((t) => t.trim()).filter(Boolean);
+        const tags = (document.getElementById("composer-tags-input").value || "")
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean);
         const ttl = Number(document.getElementById("composer-ttl-select").value || 0);
         const scheduledFor = document.getElementById("composer-schedule-input").value || null;
 
@@ -1217,20 +1208,20 @@
           ...extra,
         });
 
-        if (contentOverride === null) textarea.value = "";
-        playNotificationTone();
+        if (overrideText === null) ta.value = "";
+        playPing();
         await openChat(state.activeChatId);
       }
 
-      async function toggleVoiceRecording() {
+      async function toggleVoice() {
         const btn = document.getElementById("btn-voice-record");
         if (state.mediaRecorder && state.mediaRecorder.state === "recording") {
           state.mediaRecorder.stop();
-          btn.textContent = "🎙️";
+          btn.textContent = "Голос";
           return;
         }
         if (!navigator.mediaDevices?.getUserMedia) {
-          await handleSendMessage("🎤 [Голосовая заметка 0:04]", { type: "voice", voiceDurationSec: 4 });
+          await sendMsg("Голосовое сообщение (0:03)", { type: "voice", voiceDurationSec: 3 });
           return;
         }
         try {
@@ -1242,25 +1233,24 @@
           state.mediaRecorder.onstop = async () => {
             stream.getTracks().forEach((t) => t.stop());
             const sec = Math.max(1, Math.round((Date.now() - state.recordStartTs) / 1000));
-            await handleSendMessage(`🎤 Голосовая заметка (${sec} сек)`, { type: "voice", voiceDurationSec: sec });
+            await sendMsg(`Голосовое сообщение (${sec} сек)`, { type: "voice", voiceDurationSec: sec });
           };
           state.mediaRecorder.start();
-          btn.textContent = "⏹️";
+          btn.textContent = "Стоп";
         } catch (_) {
-          await handleSendMessage("🎤 [Голосовая заметка]", { type: "voice", voiceDurationSec: 3 });
+          await sendMsg("Голосовое сообщение", { type: "voice", voiceDurationSec: 3 });
         }
       }
 
       document.addEventListener("contextmenu", (e) => {
-        const row = e.target.closest(".msg-row");
+        const row = e.target.closest(".bubble");
         if (!row) return;
         if (state.activeChat?.preventForward) {
           e.preventDefault();
           return;
         }
         e.preventDefault();
-        const mid = row.dataset.messageId;
-        state.contextMessage = state.messages.find((m) => m.messageId === mid) || null;
+        state.contextMessage = state.messages.find((m) => m.messageId === row.dataset.messageId) || null;
         const menu = document.getElementById("context-menu-message");
         menu.style.display = "block";
         menu.style.left = `${Math.min(e.clientX, window.innerWidth - 210)}px`;
@@ -1268,38 +1258,28 @@
       });
 
       document.addEventListener("click", async (e) => {
-        const ctxMenu = document.getElementById("context-menu-message");
         if (!e.target.closest("#context-menu-message")) {
-          ctxMenu.style.display = "none";
+          document.getElementById("context-menu-message").style.display = "none";
         }
-
-        const actionEl = e.target.closest("[data-action]");
-        if (!actionEl) return;
-        const act = actionEl.dataset.action;
+        const el = e.target.closest("[data-action]");
+        if (!el) return;
+        const act = el.dataset.action;
 
         try {
-          if (act === "toggle-spoiler") {
-            actionEl.classList.toggle("revealed");
-            return;
-          }
+          if (act === "toggle-spoiler") return el.classList.toggle("revealed");
           if (act === "select-folder") {
-            state.activeFolderId = actionEl.dataset.folderId;
+            state.activeFolderId = el.dataset.folderId;
             renderFolders();
-            renderChatList();
+            renderChats();
             return;
           }
           if (act === "filter-chats") {
-            state.activeFilter = actionEl.dataset.filter;
-            document.querySelectorAll(".filter-chip").forEach((c) => {
-              c.classList.toggle("active", c.dataset.filter === state.activeFilter);
-            });
-            renderChatList();
+            state.activeFilter = el.dataset.filter;
+            document.querySelectorAll(".type-pill").forEach((p) => p.classList.toggle("active", p.dataset.filter === state.activeFilter));
+            renderChats();
             return;
           }
-          if (act === "select-chat") {
-            await openChat(actionEl.dataset.chatId);
-            return;
-          }
+          if (act === "select-chat") return await openChat(el.dataset.chatId);
           if (act === "open-create-chat-modal") return openModal("modal-create-chat");
           if (act === "open-folder-modal") return openModal("modal-folder-editor");
           if (act === "open-global-search") {
@@ -1312,15 +1292,15 @@
           if (act === "open-settings-modal") {
             document.getElementById("settings-font-size").value = state.user?.settings?.fontSize || "md";
             document.getElementById("settings-stealth-mode").checked = Boolean(state.user?.stealthMode);
-            applyAppearance();
+            applyTheme();
             openModal("modal-settings");
             return;
           }
           if (act === "select-theme") {
-            const chosen = actionEl.dataset.themeChoice;
-            await emitEvent("settings:updateTheme", { theme: chosen });
-            state.user.settings.theme = chosen;
-            applyAppearance();
+            const t = el.dataset.themeChoice;
+            await emitEvent("settings:updateTheme", { theme: t });
+            state.user.settings.theme = t;
+            applyTheme();
             return;
           }
           if (act === "save-appearance-settings") {
@@ -1330,24 +1310,24 @@
             await emitEvent("presence:update", { stealthMode });
             state.user.settings.fontSize = fontSize;
             state.user.stealthMode = stealthMode;
-            applyAppearance();
+            applyTheme();
             closeModals();
             return;
           }
           if (act === "block-user") {
-            const targetId = document.getElementById("settings-block-user-id").value.trim();
-            if (targetId) await emitEvent("privacy:blockUser", { targetUserId: targetId, block: true });
+            const targetUserId = document.getElementById("settings-block-user-id").value.trim();
+            if (targetUserId) await emitEvent("privacy:blockUser", { targetUserId, block: true });
             return;
           }
           if (act === "qr-approve") {
-            const qrCode = document.getElementById("qr-approve-session-input").value.trim();
+            const qrSessionId = document.getElementById("qr-approve-session-input").value.trim();
             const r = await fetch("/api/auth/qr/approve", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ qrSessionId: qrCode }),
+              body: JSON.stringify({ qrSessionId }),
             });
             const d = await r.json();
-            alert(d.ok ? "QR-сессия подтверждена!" : d.error || "Ошибка");
+            alert(d.ok ? "Вход подтверждён" : (d.error || "Ошибка"));
             return;
           }
           if (act === "logout") {
@@ -1368,7 +1348,7 @@
             });
             state.chats.unshift(created.chat);
             closeModals();
-            renderChatList();
+            renderChats();
             await openChat(created.chat.chatId);
             return;
           }
@@ -1392,15 +1372,14 @@
             document.getElementById("edit-chat-ttl").value = c.selfDestructSec || 0;
             document.getElementById("edit-chat-prevent-forward").checked = Boolean(c.preventForward);
             document.getElementById("edit-chat-antispam").checked = Boolean(c.antiSpamEnabled);
-            const modBox = document.getElementById("chat-members-moderation-list");
-            modBox.innerHTML = (c.members || [])
+            document.getElementById("chat-members-moderation-list").innerHTML = (c.members || [])
               .map(
                 (m) => `
-                  <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;">
-                    <span>@${escapeHtml(m.username)} (${escapeHtml(m.role)})</span>
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px;">
+                    <span>@${esc(m.username)} · ${esc(m.role)}</span>
                     <div style="display:flex;gap:4px;">
-                      <button type="button" class="icon-btn" data-action="moderate-member" data-target-id="${escapeHtml(m.userId)}" data-mod-action="mute">Mute</button>
-                      <button type="button" class="icon-btn" data-action="moderate-member" data-target-id="${escapeHtml(m.userId)}" data-mod-action="kick">Kick</button>
+                      <button type="button" class="btn" data-action="moderate-member" data-target-id="${esc(m.userId)}" data-mod-action="mute">Мут</button>
+                      <button type="button" class="btn" data-action="moderate-member" data-target-id="${esc(m.userId)}" data-mod-action="kick">Удалить</button>
                     </div>
                   </div>
                 `
@@ -1426,8 +1405,8 @@
           if (act === "moderate-member") {
             await emitEvent("member:moderate", {
               chatId: state.activeChatId,
-              targetUserId: actionEl.dataset.targetId,
-              action: actionEl.dataset.modAction,
+              targetUserId: el.dataset.targetId,
+              action: el.dataset.modAction,
               durationSec: 300,
             });
             await openChat(state.activeChatId);
@@ -1448,62 +1427,51 @@
 
           if (act === "insert-markdown") {
             const ta = document.getElementById("composer-textarea");
-            ta.value = `${ta.value}${ta.value ? " " : ""}${actionEl.dataset.md}`;
+            ta.value = `${ta.value}${ta.value ? " " : ""}${el.dataset.md}`;
             ta.focus();
             return;
           }
 
-          if (act === "toggle-voice-record") return toggleVoiceRecording();
-
-          if (act === "toggle-notes-drawer") {
-            document.getElementById("right-notes-drawer").classList.toggle("open");
-            return;
-          }
+          if (act === "toggle-voice-record") return toggleVoice();
+          if (act === "toggle-notes-drawer") return document.getElementById("right-notes-drawer").classList.toggle("open");
 
           if (act === "switch-notes-tab") {
-            state.notesTab = actionEl.dataset.kind;
-            document.querySelectorAll("#right-notes-drawer .filter-chip").forEach((b) => {
-              b.classList.toggle("active", b.dataset.kind === state.notesTab);
-            });
+            state.notesTab = el.dataset.kind;
+            document.querySelectorAll("#right-notes-drawer .folder-chip").forEach((b) => b.classList.toggle("active", b.dataset.kind === state.notesTab));
             renderNotes();
             return;
           }
 
           if (act === "toggle-todo-item") {
-            const note = state.notes.find((n) => n.noteId === actionEl.dataset.noteId);
-            if (note) {
-              await emitEvent("note:upsert", {
-                chatId: state.activeChatId,
-                noteId: note.noteId,
-                kind: note.kind,
-                completed: !note.completed,
-              });
+            const n = state.notes.find((x) => x.noteId === el.dataset.noteId);
+            if (n) {
+              await emitEvent("note:upsert", { chatId: state.activeChatId, noteId: n.noteId, kind: n.kind, completed: !n.completed });
               await openChat(state.activeChatId);
             }
             return;
           }
 
           if (act === "delete-note") {
-            await emitEvent("note:delete", { chatId: state.activeChatId, noteId: actionEl.dataset.noteId });
+            await emitEvent("note:delete", { chatId: state.activeChatId, noteId: el.dataset.noteId });
             await openChat(state.activeChatId);
             return;
           }
 
           if (act === "cycle-pinned") {
             state.pinnedIndex += 1;
-            renderChatHeaderAndPins();
+            renderHeader();
             return;
           }
 
           if (act === "scroll-to-bottom") {
-            const el = document.getElementById("messages-scroll-container");
-            el.scrollTop = el.scrollHeight;
+            const sc = document.getElementById("messages-scroll-container");
+            sc.scrollTop = sc.scrollHeight;
             return;
           }
 
           if (act === "toggle-reaction") {
-            const mid = actionEl.dataset.messageId || state.contextMessage?.messageId;
-            const emoji = actionEl.dataset.emoji;
+            const mid = el.dataset.messageId || state.contextMessage?.messageId;
+            const emoji = el.dataset.emoji;
             if (mid && emoji) {
               await emitEvent("message:reactionToggle", { chatId: state.activeChatId, messageId: mid, emoji });
               await openChat(state.activeChatId);
@@ -1514,7 +1482,7 @@
           if (act === "start-edit-message" && state.contextMessage) {
             state.editingMessageId = state.contextMessage.messageId;
             document.getElementById("composer-textarea").value = state.contextMessage.content;
-            document.getElementById("composer-context-label").textContent = "Редактирование сообщения";
+            document.getElementById("composer-context-label").textContent = "Редактируем сообщение";
             document.getElementById("composer-context-banner").style.display = "flex";
             return;
           }
@@ -1526,32 +1494,23 @@
           }
 
           if (act === "delete-message-self" && state.contextMessage) {
-            await emitEvent("message:delete", {
-              chatId: state.activeChatId,
-              messageId: state.contextMessage.messageId,
-              scope: "self",
-            });
+            await emitEvent("message:delete", { chatId: state.activeChatId, messageId: state.contextMessage.messageId, scope: "self" });
             await openChat(state.activeChatId);
             return;
           }
 
           if (act === "delete-message-global" && state.contextMessage) {
-            await emitEvent("message:delete", {
-              chatId: state.activeChatId,
-              messageId: state.contextMessage.messageId,
-              scope: "global",
-            });
+            await emitEvent("message:delete", { chatId: state.activeChatId, messageId: state.contextMessage.messageId, scope: "global" });
             await openChat(state.activeChatId);
             return;
           }
 
           if (act === "toggle-pin-message" && state.contextMessage) {
             const pins = state.activeChat?.pinnedMessageIds || [];
-            const isPinned = pins.includes(state.contextMessage.messageId);
             await emitEvent("chat:pinMessage", {
               chatId: state.activeChatId,
               messageId: state.contextMessage.messageId,
-              unpin: isPinned,
+              unpin: pins.includes(state.contextMessage.messageId),
             });
             await openChat(state.activeChatId);
             return;
@@ -1561,15 +1520,15 @@
             const tr = await emitEvent("message:translate", {
               chatId: state.activeChatId,
               messageId: state.contextMessage.messageId,
-              targetLang: actionEl.dataset.lang || "en",
+              targetLang: el.dataset.lang || "en",
             });
-            alert(`Перевод:\n${tr.translated}`);
+            alert(tr.translated);
             return;
           }
 
           if (act === "copy-message" && state.contextMessage) {
             if (state.activeChat?.preventForward) {
-              alert("Копирование запрещено настройками чата");
+              alert("В этом чате копирование отключено");
               return;
             }
             await navigator.clipboard?.writeText(state.contextMessage.content || "");
@@ -1577,17 +1536,14 @@
           }
 
           if (act === "open-thread") {
-            const rootId = actionEl.dataset.messageId || state.contextMessage?.messageId;
+            const rootId = el.dataset.messageId || state.contextMessage?.messageId;
             if (!rootId) return;
-            const data = await emitEvent("thread:open", { chatId: state.activeChatId, rootMessageId: rootId });
+            const d = await emitEvent("thread:open", { chatId: state.activeChatId, rootMessageId: rootId });
             state.activeThreadRootId = rootId;
             document.getElementById("thread-root-message").innerHTML =
-              `<strong>@${escapeHtml(data.rootMessage.senderUsername)}</strong><div>${renderRichText(data.rootMessage.content)}</div>`;
-            document.getElementById("thread-replies-list").innerHTML = (data.replies || [])
-              .map(
-                (r) =>
-                  `<div class="note-card"><strong>@${escapeHtml(r.senderUsername)}</strong><div>${renderRichText(r.content)}</div></div>`
-              )
+              `<strong>@${esc(d.rootMessage.senderUsername)}</strong><div style="margin-top:4px;">${formatText(d.rootMessage.content)}</div>`;
+            document.getElementById("thread-replies-list").innerHTML = (d.replies || [])
+              .map((r) => `<div class="info-card"><strong>@${esc(r.senderUsername)}</strong><div style="margin-top:4px;">${formatText(r.content)}</div></div>`)
               .join("");
             document.getElementById("right-thread-drawer").classList.add("open");
             return;
@@ -1598,27 +1554,19 @@
             document.getElementById("right-thread-drawer").classList.remove("open");
           }
         } catch (err) {
-          alert(err.message || "Ошибка действия");
+          alert(err.message || "Ошибка");
         }
       });
 
       document.getElementById("composer-form").addEventListener("submit", async (e) => {
         e.preventDefault();
-        try {
-          await handleSendMessage();
-        } catch (err) {
-          alert(err.message);
-        }
+        try { await sendMsg(); } catch (err) { alert(err.message); }
       });
 
       document.getElementById("composer-textarea").addEventListener("keydown", async (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
-          try {
-            await handleSendMessage();
-          } catch (err) {
-            alert(err.message);
-          }
+          try { await sendMsg(); } catch (err) { alert(err.message); }
         }
       });
 
@@ -1629,13 +1577,10 @@
         const txt = inp.value.trim();
         if (!txt) return;
         inp.value = "";
-        await handleSendMessage(txt, { parentMessageId: state.activeThreadRootId });
-        const data = await emitEvent("thread:open", { chatId: state.activeChatId, rootMessageId: state.activeThreadRootId });
-        document.getElementById("thread-replies-list").innerHTML = (data.replies || [])
-          .map(
-            (r) =>
-              `<div class="note-card"><strong>@${escapeHtml(r.senderUsername)}</strong><div>${renderRichText(r.content)}</div></div>`
-          )
+        await sendMsg(txt, { parentMessageId: state.activeThreadRootId });
+        const d = await emitEvent("thread:open", { chatId: state.activeChatId, rootMessageId: state.activeThreadRootId });
+        document.getElementById("thread-replies-list").innerHTML = (d.replies || [])
+          .map((r) => `<div class="info-card"><strong>@${esc(r.senderUsername)}</strong><div style="margin-top:4px;">${formatText(r.content)}</div></div>`)
           .join("");
       });
 
@@ -1653,26 +1598,20 @@
         await openChat(state.activeChatId);
       });
 
-      async function runGlobalSearch() {
+      async function runSearch() {
         const query = document.getElementById("global-search-input").value;
         const scope = document.getElementById("global-search-scope").value;
         const res = await emitEvent("search:global", { query, scope });
         const out = document.getElementById("global-search-results");
         const rows = [];
-        (res.chats || []).forEach((c) =>
-          rows.push(`<div class="note-card" data-action="select-chat" data-chat-id="${escapeHtml(c.chatId)}">💬 Чат: <strong>${escapeHtml(c.title)}</strong></div>`)
-        );
-        (res.messages || []).forEach((m) =>
-          rows.push(`<div class="note-card" data-action="select-chat" data-chat-id="${escapeHtml(m.chatId)}">✉️ <strong>${escapeHtml(m.chatTitle)}</strong>: ${escapeHtml(m.content)}</div>`)
-        );
-        (res.notes || []).forEach((n) =>
-          rows.push(`<div class="note-card">📝 <strong>${escapeHtml(n.title)}</strong>: ${escapeHtml(n.body)}</div>`)
-        );
-        out.innerHTML = rows.join("") || `<div style="font-size:12px;color:var(--text-muted);">Ничего не найдено</div>`;
+        (res.chats || []).forEach((c) => rows.push(`<div class="info-card" style="cursor:pointer;" data-action="select-chat" data-chat-id="${esc(c.chatId)}">Чат: <strong>${esc(c.title)}</strong></div>`));
+        (res.messages || []).forEach((m) => rows.push(`<div class="info-card" style="cursor:pointer;" data-action="select-chat" data-chat-id="${esc(m.chatId)}"><strong>${esc(m.chatTitle)}</strong>: ${esc(m.content)}</div>`));
+        (res.notes || []).forEach((n) => rows.push(`<div class="info-card"><strong>${esc(n.title)}</strong>: ${esc(n.body)}</div>`));
+        out.innerHTML = rows.join("") || `<div style="font-size:12px;color:var(--muted);">Ничего не найдено</div>`;
       }
 
-      document.getElementById("global-search-input").addEventListener("input", runGlobalSearch);
-      document.getElementById("global-search-scope").addEventListener("change", runGlobalSearch);
+      document.getElementById("global-search-input").addEventListener("input", runSearch);
+      document.getElementById("global-search-scope").addEventListener("change", runSearch);
 
       document.addEventListener("keydown", (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -1685,7 +1624,7 @@
         }
       });
 
-      syncInitial().catch((err) => console.error("Init error:", err));
+      init().catch((err) => console.error(err));
     })();
   </script>
 </body>
