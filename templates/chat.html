@@ -335,7 +335,19 @@ main.loading #msgs:empty:after{content:"";align-self:center;margin-top:40px;widt
  #cbtns .cb svg{width:22px;height:22px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-</style></head>
+</style>
+<style>
+#rBanCurtain{position:fixed;inset:0;z-index:1000000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(4,10,16,.88);backdrop-filter:blur(12px)}
+#rBanCurtain.show{display:flex}
+#rBanCard{width:min(480px,100%);border:1px solid #344956;border-radius:26px;background:#111d27;color:#f2f7fa;padding:28px;box-shadow:0 28px 100px #0009;text-align:center}
+#rBanIcon{width:64px;height:64px;margin:0 auto 18px;border-radius:21px;background:linear-gradient(145deg,#d94c59,#9e2638);display:grid;place-items:center;font-size:30px;color:#fff;font-weight:800}
+#rBanCard h2{font-size:23px;margin:0 0 10px}#rBanCard p{color:#b6c5ce;line-height:1.55;margin:8px 0}
+#rBanReason{margin:16px 0;padding:13px;border-radius:13px;background:#1b2b37;color:#dbe8ef;text-align:left;overflow-wrap:anywhere}
+#rBanUntil{font-weight:700;color:#ffb8bd}
+#rBanLogout{margin-top:18px;width:100%;border:0;border-radius:13px;padding:14px 18px;background:#e34e5b;color:white;font-weight:800;cursor:pointer}
+#rBanLogout:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
 <body data-me="{{ username }}" data-name="{{ name }}" data-av="{{ av }}">
 <div id="app">
   <nav id="nav">
@@ -423,6 +435,19 @@ main.loading #msgs:empty:after{content:"";align-self:center;margin-top:40px;widt
 </div>
 <div id="photoViewer"><button id="photoClose"><i data-i="x"></i></button><img id="photoFull" alt=""></div>
 <div id="toast"></div>
+<div id="rBanCurtain" role="dialog" aria-modal="true" aria-labelledby="rBanTitle" aria-describedby="rBanDescription">
+  <section id="rBanCard">
+    <div id="rBanIcon">!</div>
+    <div style="font-size:11px;letter-spacing:3px;font-weight:800;color:#8db4c7;margin-bottom:12px">RAMPLEZ · SYSTEM</div>
+    <h2 id="rBanTitle">Доступ к аккаунту ограничен</h2>
+    <p id="rBanDescription">Система безопасности Ramplez ограничила доступ к этому аккаунту. Переписки и функции мессенджера временно недоступны.</p>
+    <div id="rBanReason"><b>Причина:</b> <span id="rBanReasonText">Причина не указана</span></div>
+    <p id="rBanUntil"></p>
+    <p style="font-size:12px">Если вы считаете блокировку ошибочной, обратитесь в службу поддержки Ramplez.</p>
+    <button id="rBanLogout" type="button">Выйти из аккаунта</button>
+  </section>
+</div>
+
 
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 <script>
@@ -431,13 +456,30 @@ const $$=s=>[...document.querySelectorAll(s)];
 const me=document.body.dataset.me;
 let myName=document.body.dataset.name,myAv=+document.body.dataset.av||0;
 const socket=io();
-socket.on('force_logout',async d=>{try{await post('/api/logout')}catch(e){};toast((d&&d.reason)||'Доступ к аккаунту ограничен');setTimeout(()=>location.href='/login',350)});
+function showBanNotice(info){
+  const data=info||{};const curtain=$('#rBanCurtain');if(!curtain)return;
+  $('#rBanReasonText').textContent=data.reason||'Причина не указана';
+  const until=$('#rBanUntil');
+  if(data.expires_at===null||data.expires_at===undefined){until.textContent='Срок блокировки: навсегда';}
+  else{const dt=new Date(data.expires_at*1000);until.textContent='Блокировка действует до: '+dt.toLocaleString('ru-RU');}
+  curtain.classList.add('show');document.body.style.overflow='hidden';
+  const app=$('#app');if(app)app.setAttribute('aria-hidden','true');
+  $('#rBanLogout').onclick=async()=>{try{await fetch('/api/logout',{method:'POST',credentials:'same-origin'})}finally{location.href='/login'}};
+}
+socket.on('account_banned',d=>showBanNotice(d));
+socket.on('force_logout',d=>showBanNotice({reason:(d&&d.reason)||'Доступ к аккаунту ограничен',expires_at:null}));
+
 const isMobile=()=>matchMedia('(max-width:760px)').matches;
 const isTouch=()=>!matchMedia('(hover:hover) and (pointer:fine)').matches;
 const J=(u,o)=>fetch(u,o).then(r=>r.json());
 const post=(u,b)=>J(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
 const L=s=>((s||'?')[0]).toUpperCase();
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+
+const INITIAL_BAN={{ ban_info|tojson }};
+if(INITIAL_BAN)showBanNotice(INITIAL_BAN);
+document.addEventListener('keydown',e=>{if($('#rBanCurtain')?.classList.contains('show')&&e.key==='Escape'){e.preventDefault();e.stopPropagation();}} ,true);
+
 const CREATOR_USERNAME='ramplez';
 function isCreatorAccount(username){return String(username||'').replace(/^@/,'').toLowerCase()===CREATOR_USERNAME}
 function addCreatorBadge(target,username){
