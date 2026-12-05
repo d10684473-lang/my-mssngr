@@ -1,4 +1,4 @@
-import base64, io, json, os, re, sqlite3, threading, time
+яimport base64, io, json, os, re, sqlite3, threading, time
 from flask import (Flask, request, session, jsonify, render_template, redirect,
                    send_file, send_from_directory)
 from flask_socketio import SocketIO, join_room, emit
@@ -635,19 +635,13 @@ def contacts():
     return jsonify(out)
 
 
-@app.route("/api/block", methods=["POST"])
-def block():
+@app.route("/api/contacts/<u>", methods=["DELETE"])
+def delete_contact(u):
     m = me()
     if not m:
         return jsonify(ok=False), 401
-    d = request.get_json(force=True)
-    u = (d.get("username") or "").lower()
     with db() as c:
-        if d.get("block"):
-            c.execute("INSERT OR REPLACE INTO blocks VALUES(?,?)", (m, u))
-        else:
-            c.execute("DELETE FROM blocks WHERE owner=? AND username=?", (m, u))
-    socketio.emit("peer", {"u": m}, room=u)
+        c.execute("DELETE FROM contacts WHERE owner=? AND username=?", (m, u.lower()))
     return jsonify(ok=True)
 
 
