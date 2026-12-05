@@ -1,4 +1,5 @@
-import base64, io, json, os, re, sqlite3, threading, time
+import base64, hashlib, io, json, os, re, secrets, sqlite3, threading, time
+from flask import g
 from flask import (Flask, request, session, jsonify, render_template, redirect,
                    send_file, send_from_directory, render_template_string)
 from flask_socketio import SocketIO, join_room, emit
@@ -60,6 +61,26 @@ with db() as c:
     c.execute("""CREATE TABLE IF NOT EXISTS admin_audit(
         id INTEGER PRIMARY KEY AUTOINCREMENT, admin TEXT NOT NULL, action TEXT NOT NULL,
         target TEXT NOT NULL, details TEXT DEFAULT '', ts INTEGER NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS auth_attempts(
+        bucket TEXT NOT NULL, username TEXT NOT NULL, action TEXT NOT NULL, ts INTEGER NOT NULL)""")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_auth_attempts_lookup ON auth_attempts(bucket,username,action,ts)")
+    c.execute("""CREATE TABLE IF NOT EXISTS device_registry(
+        device_hash TEXT NOT NULL, username TEXT NOT NULL, first_seen INTEGER NOT NULL,
+        last_seen INTEGER NOT NULL, PRIMARY KEY(device_hash,username))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS device_bans(
+        device_hash TEXT PRIMARY KEY, blocked_until INTEGER NOT NULL, banned_username TEXT NOT NULL,
+        created_at INTEGER NOT NULL, reason TEXT DEFAULT '')""")
+    c.execute("""CREATE TABLE IF NOT EXISTS chat_settings(
+        owner TEXT NOT NULL, chat TEXT NOT NULL, pinned INTEGER DEFAULT 0,
+        archived INTEGER DEFAULT 0, updated_at INTEGER NOT NULL,
+        PRIMARY KEY(owner,chat))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS reports(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, reporter TEXT NOT NULL, target TEXT NOT NULL,
+        reason TEXT NOT NULL, created_at INTEGER NOT NULL, status TEXT DEFAULT 'new')""")
+    try:
+        c.execute("ALTER TABLE users ADD COLUMN recovery_hash TEXT")
+    except sqlite3.OperationalError:
+        pass
     for col in ("reply_to INTEGER", "edited INTEGER DEFAULT 0", "deleted INTEGER DEFAULT 0"):
         try: c.execute("ALTER TABLE messages ADD COLUMN " + col)
         except sqlite3.OperationalError: pass
@@ -71,6 +92,39 @@ with db() as c:
     c.execute("CREATE INDEX IF NOT EXISTS idx_messages_receiver_sender_id ON messages(receiver, sender, id)")
 
 MSG_COLS = "id, sender, receiver, text, ts, kind, file_id, mime, reply_to, edited, deleted"
+
+_BACKUP_LOCK = threading.Lock()
+def backup_database_to_disk():
+    folder = os.environ.get("DB_BACKUP_DIR", "").strip()
+    if not folder:
+        return
+    os.makedirs(folder, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    target_path = os.path.join(folder, f"ramplez-{stamp}.db")
+    with _BACKUP_LOCK:
+        source = sqlite3.connect(DB)
+        target = sqlite3.connect(target_path)
+        try:
+            source.backup(target)
+        finally:
+            target.close(); source.close()
+    backups = sorted((os.path.join(folder, x) for x in os.listdir(folder) if x.endswith(".db")), key=os.path.getmtime)
+    for old in backups[:-10]:
+        try: os.remove(old)
+        except OSError: pass
+
+
+def _backup_loop():
+    # Make one snapshot at startup, then every six hours; keep the most recent ten.
+    try: backup_database_to_disk()
+    except Exception: pass
+    while True:
+        time.sleep(6 * 3600)
+        try: backup_database_to_disk()
+        except Exception: pass
+
+if os.environ.get("DB_BACKUP_DIR", "").strip():
+    threading.Thread(target=_backup_loop, daemon=True, name="ramplez-db-backups").start()
 
 
 # ---------------------------------------------------------------- helpers
@@ -97,10 +151,135 @@ def active_ban(c, u):
     return row
 
 
+def device_token():
+    token = getattr(g, "ramplez_device_token", None) or request.cookies.get("ramplez_device", "")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        g.ramplez_device_token = token
+    return token
+
+
+def device_hash():
+    token = device_token()
+    secret = app.secret_key if isinstance(app.secret_key, bytes) else str(app.secret_key).encode("utf-8")
+    return hashlib.sha256(secret + b"|device|" + token.encode("utf-8")).hexdigest()
+
+
+@app.before_request
+def prepare_device_cookie():
+    token = request.cookies.get("ramplez_device", "")
+    if not token or not re.fullmatch(r"[A-Za-z0-9_-]{32,100}", token):
+        token = secrets.token_urlsafe(32)
+        g.ramplez_device_token = token
+
+
+@app.after_request
+def persist_device_cookie(response):
+    token = getattr(g, "ramplez_device_token", None)
+    if token:
+        secure = request.is_secure or request.headers.get("X-Forwarded-Proto", "").lower() == "https"
+        response.set_cookie("ramplez_device", token, max_age=365*86400, httponly=True,
+                            secure=secure, samesite="Lax", path="/")
+    return response
+
+
+def auth_bucket():
+    ip = request.remote_addr or "unknown"
+    secret = app.secret_key if isinstance(app.secret_key, bytes) else str(app.secret_key).encode("utf-8")
+    # Pair IP with the persistent browser token to avoid rate-limiting every person on shared Wi-Fi.
+    return hashlib.sha256(secret + b"|ip-device|" + ip.encode("utf-8") + b"|" + device_hash().encode("ascii")).hexdigest()
+
+
+def auth_blocked(action, username, limit, window):
+    now = int(time.time())
+    bucket = auth_bucket()
+    with db() as c:
+        c.execute("DELETE FROM auth_attempts WHERE ts<?", (now-86400,))
+        count = c.execute("SELECT COUNT(*) FROM auth_attempts WHERE bucket=? AND username=? AND action=? AND ts>=?",
+                          (bucket, username[:64], action, now-window)).fetchone()[0]
+        if count >= limit:
+            return True
+        if username != "*":
+            global_count = c.execute("SELECT COUNT(*) FROM auth_attempts WHERE bucket=? AND username='*' AND action=? AND ts>=?",
+                                     (bucket, action, now-window)).fetchone()[0]
+            if global_count >= (30 if action == "login" else limit):
+                return True
+    return False
+
+
+def note_auth_attempt(action, username):
+    with db() as c:
+        now = int(time.time()); bucket = auth_bucket()
+        c.execute("INSERT INTO auth_attempts(bucket,username,action,ts) VALUES(?,?,?,?)",
+                  (bucket, username[:64], action, now))
+        if action == "login" and username != "*":
+            c.execute("INSERT INTO auth_attempts(bucket,username,action,ts) VALUES(?,?,?,?)",
+                      (bucket, "*", action, now))
+
+
+def link_device(c, username):
+    now = int(time.time())
+    dh = device_hash()
+    c.execute("INSERT INTO device_registry(device_hash,username,first_seen,last_seen) VALUES(?,?,?,?) "
+              "ON CONFLICT(device_hash,username) DO UPDATE SET last_seen=excluded.last_seen",
+              (dh, username, now, now))
+    return dh
+
+
+def device_registration_lock(c):
+    now = int(time.time())
+    dh = device_hash()
+    row = c.execute("SELECT blocked_until,banned_username,reason FROM device_bans WHERE device_hash=?", (dh,)).fetchone()
+    if not row:
+        return None
+    if row["blocked_until"] <= now:
+        c.execute("DELETE FROM device_bans WHERE device_hash=?", (dh,))
+        return None
+    return dict(row)
+
+
+def lock_devices_for_banned_user(c, username, reason):
+    now = int(time.time())
+    until = now + 40 * 86400
+    devices = c.execute("SELECT device_hash FROM device_registry WHERE username=?", (username,)).fetchall()
+    for row in devices:
+        dh = row["device_hash"]
+        existing = c.execute("SELECT blocked_until FROM device_bans WHERE device_hash=?", (dh,)).fetchone()
+        final_until = max(until, int(existing["blocked_until"]) if existing else 0)
+        c.execute("INSERT OR REPLACE INTO device_bans(device_hash,blocked_until,banned_username,created_at,reason) VALUES(?,?,?,?,?)",
+                  (dh, final_until, username, now, (reason or "Нарушение правил Ramplez")[:300]))
+
+
+def create_recovery_code():
+    return secrets.token_hex(8).upper()
+
+
+def store_recovery_code(c, username):
+    code = create_recovery_code()
+    c.execute("UPDATE users SET recovery_hash=? WHERE username=?", (generate_password_hash(code), username))
+    return code
+
+
+def ice_server_config():
+    servers = [
+        {"urls": "stun:stun.l.google.com:19302"},
+        {"urls": "stun:stun1.l.google.com:19302"},
+    ]
+    urls = [x.strip() for x in (os.environ.get("TURN_URL", "").split(",")) if x.strip()]
+    if urls:
+        item = {"urls": urls}
+        user = os.environ.get("TURN_USERNAME", "")
+        credential = os.environ.get("TURN_CREDENTIAL", "")
+        if user and credential:
+            item.update({"username": user, "credential": credential})
+        servers.append(item)
+    return servers
+
+
 @app.before_request
 def enforce_account_ban():
     u = me()
-    if not u or request.endpoint in ("login_page", "login", "register", "logout", "static", "sw", "index", "ban_status"):
+    if not u or request.endpoint in ("login_page", "login", "register", "recover_account", "logout", "static", "sw", "index", "ban_status"):
         return None
     with db() as c:
         ban = active_ban(c, u)
@@ -310,9 +489,10 @@ def index():
         session.clear()
         return redirect("/login")
     with db() as c:
+        link_device(c, me())
         ban = active_ban(c, me())
         ban_info = ({"reason": ban["reason"] or "Причина не указана", "expires_at": ban["expires_at"]} if ban else None)
-    return render_template("chat.html", username=me(), name=r["name"], av=r["av"] or 0, ban_info=ban_info)
+    return render_template("chat.html", username=me(), name=r["name"], av=r["av"] or 0, ban_info=ban_info, ice_servers=ice_server_config())
 
 
 @app.route("/api/ban_status")
@@ -346,41 +526,85 @@ def sw():
 def check():
     u = request.args.get("u", "").strip().lower()
     valid = bool(USER_RE.match(u))
-    return jsonify(valid=valid, free=valid and not exists(u), same=(u == me()))
+    free = valid and u != ADMIN_USERNAME and not exists(u)
+    return jsonify(valid=valid, free=free, same=(u == me()))
 
 
 @app.route("/api/register", methods=["POST"])
 def register():
-    d = request.get_json(force=True)
+    d = request.get_json(silent=True) or {}
     u = (d.get("username") or "").strip().lower()
     name = (d.get("name") or "").strip()[:40] or u
     pw = d.get("password") or ""
-    if not USER_RE.match(u):
-        return jsonify(ok=False, error="Юзернейм: 3–20 символов, a-z, 0-9, _")
-    if len(pw) < 6:
-        return jsonify(ok=False, error="Пароль минимум 6 символов")
-    if exists(u):
-        return jsonify(ok=False, error="Юзернейм занят")
+    if not USER_RE.fullmatch(u):
+        return jsonify(ok=False, error="Юзернейм: 3–20 символов, a-z, 0-9, _"), 400
+    if u == ADMIN_USERNAME and not exists(u):
+        return jsonify(ok=False, error="Этот юзернейм зарезервирован для аккаунта создателя Ramplez."), 403
+    if len(pw) < 8:
+        return jsonify(ok=False, error="Пароль должен содержать минимум 8 символов"), 400
+    if auth_blocked("register", "*", 5, 3600):
+        return jsonify(ok=False, error="Слишком много попыток регистрации. Попробуйте позже."), 429
+    note_auth_attempt("register", "*")
     with db() as c:
+        device_lock = device_registration_lock(c)
+        if device_lock:
+            unlock_date = time.strftime("%d.%m.%Y %H:%M", time.localtime(device_lock["blocked_until"]))
+            return jsonify(ok=False, device_blocked=True, retry_at=device_lock["blocked_until"],
+                           error=f"Регистрация с этого устройства временно запрещена после блокировки аккаунта. Повторная попытка доступна после {unlock_date} (минимум 40 дней)."), 403
+        if c.execute("SELECT 1 FROM users WHERE username=?", (u,)).fetchone():
+            return jsonify(ok=False, error="Юзернейм занят"), 409
         c.execute("INSERT INTO users(username, name, pw) VALUES(?,?,?)", (u, name, generate_password_hash(pw)))
+        link_device(c, u)
+        recovery_code = store_recovery_code(c, u)
     session["u"] = u
-    return jsonify(ok=True)
+    return jsonify(ok=True, recovery_code=recovery_code)
 
 
 @app.route("/api/login", methods=["POST"])
 def login():
-    d = request.get_json(force=True)
+    d = request.get_json(silent=True) or {}
     u = (d.get("username") or "").strip().lower()
+    if auth_blocked("login", u or "*", 8, 900):
+        return jsonify(ok=False, error="Слишком много неудачных попыток входа. Подождите 15 минут."), 429
     with db() as c:
         row = c.execute("SELECT * FROM users WHERE username=?", (u,)).fetchone()
     if not row or not check_password_hash(row["pw"], d.get("password") or ""):
-        return jsonify(ok=False, error="Неверный юзернейм или пароль")
-    session["u"] = u
+        note_auth_attempt("login", u or "*")
+        return jsonify(ok=False, error="Неверный юзернейм или пароль"), 401
     with db() as c:
+        c.execute("DELETE FROM auth_attempts WHERE bucket=? AND username IN (?, '*') AND action='login'", (auth_bucket(), u))
+        link_device(c, u)
         ban = active_ban(c, u)
+        recovery_code = None
+        if not row["recovery_hash"]:
+            recovery_code = store_recovery_code(c, u)
+        if ban:
+            lock_devices_for_banned_user(c, u, ban["reason"])
+    session["u"] = u
     if ban:
-        return jsonify(ok=True, banned=True, reason=ban["reason"] or "Причина не указана", expires_at=ban["expires_at"])
-    return jsonify(ok=True)
+        return jsonify(ok=True, banned=True, reason=ban["reason"] or "Причина не указана", expires_at=ban["expires_at"], recovery_code=recovery_code)
+    return jsonify(ok=True, recovery_code=recovery_code)
+
+
+@app.route("/api/recover", methods=["POST"])
+def recover_account():
+    d = request.get_json(silent=True) or {}
+    u = (d.get("username") or "").strip().lower()
+    code = re.sub(r"[^A-Fa-f0-9]", "", str(d.get("recovery_code") or "")).upper()
+    new_password = d.get("new_password") or ""
+    if not USER_RE.fullmatch(u) or len(code) != 16 or len(new_password) < 8:
+        return jsonify(ok=False, error="Проверьте юзернейм, код восстановления и новый пароль (от 8 символов)."), 400
+    if auth_blocked("recover", u, 5, 3600):
+        return jsonify(ok=False, error="Слишком много попыток восстановления. Попробуйте позже."), 429
+    with db() as c:
+        row = c.execute("SELECT recovery_hash FROM users WHERE username=?", (u,)).fetchone()
+        if not row or not row["recovery_hash"] or not check_password_hash(row["recovery_hash"], code):
+            note_auth_attempt("recover", u)
+            return jsonify(ok=False, error="Неверный юзернейм или код восстановления."), 403
+        c.execute("UPDATE users SET pw=? WHERE username=?", (generate_password_hash(new_password), u))
+        new_code = store_recovery_code(c, u)
+        c.execute("DELETE FROM auth_attempts WHERE bucket=? AND username=? AND action='recover'", (auth_bucket(), u))
+    return jsonify(ok=True, recovery_code=new_code)
 
 
 @app.route("/api/logout", methods=["POST"])
@@ -464,6 +688,8 @@ def change_username():
     new = (request.get_json(force=True).get("username") or "").strip().lower()
     if is_admin(m) and new != ADMIN_USERNAME:
         return jsonify(ok=False, error="Юзернейм главного аккаунта создателя нельзя менять")
+    if new == ADMIN_USERNAME and not is_admin(m):
+        return jsonify(ok=False, error="Юзернейм зарезервирован за создателем Ramplez"), 403
     if not USER_RE.match(new):
         return jsonify(ok=False, error="Юзернейм: 3–20 символов, a-z, 0-9, _")
     if new == m:
@@ -592,8 +818,37 @@ def chats():
             out.append({"key": k, "type": "group", "name": g["name"], "av": 0,
                         "text": last["text"] if last else "", "ts": last["ts"] if last else 0,
                         "unread": unread(c, m, k, True), "mid": last["id"] if last else 0})
-    out.sort(key=lambda x: -x["mid"])
+        settings = {r["chat"]: {"pinned": bool(r["pinned"]), "archived": bool(r["archived"])}
+                    for r in c.execute("SELECT chat,pinned,archived FROM chat_settings WHERE owner=?", (m,))}
+        for item in out:
+            item.update(settings.get(item["key"], {"pinned": False, "archived": False}))
+    out.sort(key=lambda x: (not x.get("pinned", False), -x["mid"]))
     return jsonify(out)
+
+
+@app.route("/api/chat-settings/<path:chat>", methods=["GET", "POST"])
+def chat_settings(chat):
+    m = me()
+    if not m:
+        return jsonify(ok=False, error="Требуется вход"), 401
+    chat = chat.lower()
+    with db() as c:
+        gid = parse_gid(chat)
+        allowed = is_member(c, gid, m) if gid is not None else bool(c.execute("SELECT 1 FROM users WHERE username=?", (chat,)).fetchone())
+        if not allowed or chat == m:
+            return jsonify(ok=False, error="Чат не найден"), 404
+        if request.method == "GET":
+            row = c.execute("SELECT pinned,archived FROM chat_settings WHERE owner=? AND chat=?", (m, chat)).fetchone()
+            return jsonify(ok=True, pinned=bool(row["pinned"]) if row else False,
+                           archived=bool(row["archived"]) if row else False)
+        d = request.get_json(silent=True) or {}
+        old = c.execute("SELECT pinned,archived FROM chat_settings WHERE owner=? AND chat=?", (m, chat)).fetchone()
+        pinned = int(bool(d.get("pinned", old["pinned"] if old else 0)))
+        archived = int(bool(d.get("archived", old["archived"] if old else 0)))
+        c.execute("INSERT INTO chat_settings(owner,chat,pinned,archived,updated_at) VALUES(?,?,?,?,?) "
+                  "ON CONFLICT(owner,chat) DO UPDATE SET pinned=excluded.pinned,archived=excluded.archived,updated_at=excluded.updated_at",
+                  (m, chat, pinned, archived, int(time.time())))
+    return jsonify(ok=True, pinned=bool(pinned), archived=bool(archived))
 
 
 @app.route("/api/messages/<path:k>")
@@ -865,6 +1120,27 @@ def search_chat(chat):
             rows=c.execute("SELECT * FROM messages WHERE ((sender=? AND receiver=?) OR (sender=? AND receiver=?)) AND text LIKE ? AND deleted=0 ORDER BY id DESC LIMIT 50",(m,chat,chat,m,"%"+q+"%")).fetchall()
         return jsonify(decorate_messages(c,rows,chat,m))
 
+@app.route("/api/report", methods=["POST"])
+def submit_report():
+    m = me()
+    if not m:
+        return jsonify(ok=False, error="Требуется вход"), 401
+    d = request.get_json(silent=True) or {}
+    target = (d.get("username") or "").strip().lower()
+    reason = str(d.get("reason") or "").strip()[:500]
+    if not USER_RE.fullmatch(target) or target == m or len(reason) < 5:
+        return jsonify(ok=False, error="Укажите пользователя и причину жалобы (минимум 5 символов)."), 400
+    now = int(time.time())
+    with db() as c:
+        if not c.execute("SELECT 1 FROM users WHERE username=?", (target,)).fetchone():
+            return jsonify(ok=False, error="Пользователь не найден"), 404
+        recent = c.execute("SELECT COUNT(*) FROM reports WHERE reporter=? AND created_at>?", (m, now-3600)).fetchone()[0]
+        if recent >= 5:
+            return jsonify(ok=False, error="Слишком много жалоб. Попробуйте позже."), 429
+        c.execute("INSERT INTO reports(reporter,target,reason,created_at) VALUES(?,?,?,?)", (m,target,reason,now))
+    return jsonify(ok=True)
+
+
 @app.route("/api/upload", methods=["POST"])
 def upload():
     m = me()
@@ -917,16 +1193,29 @@ ADMIN_PAGE = r"""<!doctype html><html lang="ru"><meta charset="utf-8"><meta name
 :root{color-scheme:dark;font-family:Inter,system-ui,Arial;background:#0b1117;color:#edf3f7}*{box-sizing:border-box}body{margin:0;padding:28px;background:radial-gradient(circle at 10% 0,#173b43 0,transparent 35%),#0b1117}.wrap{max-width:1050px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:24px}.brand{font-size:24px;font-weight:800}.tag{color:#6db7ff;font-size:13px}.panel{background:#111c25;border:1px solid #263946;border-radius:20px;padding:22px;margin:16px 0;box-shadow:0 12px 40px #0003}h1{font-size:27px;margin:0 0 5px}h2{font-size:18px;margin:0 0 16px}.muted{color:#91a5b3;font-size:13px}label{display:block;font-size:13px;color:#b6c7d1;margin:12px 0 6px}input,select,button{font:inherit;border-radius:11px;border:1px solid #344b59;padding:12px;background:#0c151c;color:#f3f7fa}input,select{width:100%}.grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px}.btn{cursor:pointer;background:#1769aa;border:0;font-weight:700}.btn.red{background:#b93845}.btn.gray{background:#263946}.row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #263946}.row:last-child{border:0}.who{font-weight:700}.reason{font-size:13px;color:#9eb1bd;margin-top:4px}.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{padding:8px 10px;font-size:12px;cursor:pointer}.empty{color:#91a5b3;padding:18px 0}.notice{padding:12px;border-radius:12px;background:#102c3b;color:#a9dcff;margin-top:12px}#status{min-height:20px;color:#91c8ee;font-size:13px;margin-top:10px}@media(max-width:680px){body{padding:14px}.panel{padding:16px}.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}.top{align-items:flex-start}}
 </style><div class="wrap"><div class="top"><div><div class="brand">Ramplez <span class="tag">CREATOR CONSOLE</span></div><div class="muted">Панель управления аккаунтами</div></div><button class="btn gray" onclick="location.href='/'">Вернуться в мессенджер</button></div>
 <div class="panel"><h1>Админ-панель</h1><div class="muted">Вы вошли как @{{ admin }}. Управление доступно только главному аккаунту создателя.</div></div>
+<div class="panel"><h2>Статистика проекта</h2><div id="stats" class="grid"><div class="notice">Загрузка…</div></div></div>
+<div class="panel"><h2>Поиск пользователей</h2><input id="userSearch" placeholder="Юзернейм или имя пользователя"><div id="userResults" class="empty">Введите не менее двух символов.</div></div>
+<div class="panel"><h2>Резервная копия</h2><div class="muted">Скачать актуальный снимок SQLite-базы. Храните копию отдельно от Render.</div><div style="margin-top:12px"><button class="btn" onclick="backupDb()">Скачать резервную копию</button></div></div>
 <div class="panel"><h2>Заблокировать аккаунт</h2><div class="grid"><div><label>Юзернейм</label><input id="user" placeholder="например, username" maxlength="20"></div><div><label>Срок блокировки</label><select id="duration"><option value="1">1 день</option><option value="30">1 месяц (30 дней)</option><option value="custom">Указать дни</option><option value="permanent">Навсегда</option></select></div><div><label>Количество дней</label><input id="days" type="number" min="1" max="36500" placeholder="Например, 14" disabled></div></div><label>Причина блокировки</label><input id="reason" maxlength="300" placeholder="Причина (необязательно)"><div style="margin-top:14px"><button class="btn red" onclick="banUser()">Подтвердить блокировку</button></div><div id="status"></div></div>
-<div class="panel"><h2>Активные блокировки</h2><div id="bans" class="empty">Загрузка…</div></div><div class="panel"><h2>Последние действия</h2><div id="audit" class="empty">Загрузка…</div></div></div>
+<div class="panel"><h2>Активные блокировки</h2><div id="bans" class="empty">Загрузка…</div></div>
+<div class="panel"><h2>Жалобы пользователей</h2><div id="reports" class="empty">Жалоб пока нет</div></div>
+<div class="panel"><h2>История банов и действий</h2><div id="audit" class="empty">Загрузка…</div></div></div>
 <script>
 const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('#duration').onchange=()=>{$('#days').disabled=$('#duration').value!=='custom'};
 async function api(url,body){const r=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw Error(d.error||'Ошибка запроса');return d}
 function fmt(t){return t?new Date(t*1000).toLocaleString('ru-RU'):'Навсегда'}
-async function load(){try{const d=await api('/api/admin/data');$('#bans').innerHTML=d.bans.length?d.bans.map(x=>`<div class="row"><div><div class="who">@${esc(x.username)}</div><div class="reason">До: ${fmt(x.expires_at)} · Причина: ${esc(x.reason||'не указана')}</div></div><div class="actions"><button class="btn gray" onclick="unban('${esc(x.username)}')">Снять бан</button></div></div>`).join(''):'<div class="empty">Активных блокировок нет</div>';
-$('#audit').innerHTML=d.audit.length?d.audit.map(x=>`<div class="row"><div><div class="who">${esc(x.action)} · @${esc(x.target)}</div><div class="reason">${esc(x.details)} · ${fmt(x.ts)} · @${esc(x.admin)}</div></div></div>`).join(''):'<div class="empty">История пока пуста</div>';}catch(e){$('#status').textContent=e.message}}
-async function banUser(){const username=$('#user').value.trim().toLowerCase(),v=$('#duration').value;let days=v==='custom'?Number($('#days').value):v==='permanent'?null:Number(v);if(!username){$('#status').textContent='Укажи юзернейм';return}if(v==='custom'&&(!Number.isInteger(days)||days<1||days>36500)){$('#status').textContent='Укажи от 1 до 36500 дней';return}try{await api('/api/admin/ban',{username,days,reason:$('#reason').value.trim()});$('#status').textContent='Блокировка применена';$('#user').value='';$('#reason').value='';await load()}catch(e){$('#status').textContent=e.message}}
+async function load(){try{const d=await api('/api/admin/data');
+$('#stats').innerHTML=[['Пользователи',d.stats.users],['Сообщения',d.stats.messages],['Новые жалобы',d.stats.reports],['Активные баны',d.stats.banned]].map(x=>`<div class="notice"><b>${esc(x[1])}</b><div class="muted">${esc(x[0])}</div></div>`).join('');
+$('#bans').innerHTML=d.bans.length?d.bans.map(x=>`<div class="row"><div><div class="who">@${esc(x.username)}</div><div class="reason">До: ${fmt(x.expires_at)} · Причина: ${esc(x.reason||'не указана')}</div></div><div class="actions"><button class="btn gray" onclick="unban('${esc(x.username)}')">Снять бан</button></div></div>`).join(''):'<div class="empty">Активных блокировок нет</div>';
+$('#reports').innerHTML=d.reports.length?d.reports.map(x=>`<div class="row"><div><div class="who">#${x.id} · @${esc(x.reporter)} → @${esc(x.target)}</div><div class="reason">${esc(x.reason)} · ${fmt(x.created_at)} · ${esc(x.status)}</div></div><div class="actions">${x.status==='new'?`<button class="btn gray" onclick="closeReport(${x.id})">Рассмотрено</button>`:''}</div></div>`).join(''):'<div class="empty">Жалоб пока нет</div>';
+$('#audit').innerHTML=d.audit.length?d.audit.map(x=>`<div class="row"><div><div class="who">${esc(x.action)} · ${esc(x.target)}</div><div class="reason">${esc(x.details)} · ${fmt(x.ts)} · @${esc(x.admin)}</div></div></div>`).join(''):'<div class="empty">История пока пуста</div>';
+}catch(e){$('#status').textContent=e.message}}
+let searchTimer=null;$('#userSearch').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchUsers,250)});
+async function searchUsers(){const q=$('#userSearch').value.trim();if(q.length<2){$('#userResults').textContent='Введите не менее двух символов.';return}try{const d=await api('/api/admin/search?q='+encodeURIComponent(q));$('#userResults').innerHTML=d.users.length?d.users.map(x=>`<div class="row"><div><div class="who">@${esc(x.username)} · ${esc(x.name||'')}</div><div class="reason">${x.banned?'Заблокирован':'Активен'}</div></div><div class="actions"><button class="btn gray" onclick="document.querySelector('#user').value='${esc(x.username)}';document.querySelector('#user').scrollIntoView({behavior:'smooth'})">Выбрать</button></div></div>`).join(''):'Пользователи не найдены';}catch(e){$('#userResults').textContent=e.message}}
+async function closeReport(id){if(!confirm('Отметить жалобу #'+id+' как рассмотренную?'))return;try{await api('/api/admin/report/'+id+'/close',{});await load()}catch(e){$('#status').textContent=e.message}}
+function backupDb(){location.href='/api/admin/backup'}
+async function banUser(){const username=$('#user').value.trim().toLowerCase(),v=$('#duration').value;let days=v==='custom'?Number($('#days').value):v==='permanent'?null:Number(v);if(!username){$('#status').textContent='Укажи юзернейм';return}if(v==='custom'&&(!Number.isInteger(days)||days<1||days>36500)){$('#status').textContent='Укажи от 1 до 36500 дней';return}if(!confirm('Подтвердить блокировку @'+username+'?'))return;try{await api('/api/admin/ban',{username,days,reason:$('#reason').value.trim()});$('#status').textContent='Блокировка применена';$('#user').value='';$('#reason').value='';await load()}catch(e){$('#status').textContent=e.message}}
 async function unban(username){if(!confirm('Снять блокировку с @'+username+'?'))return;try{await api('/api/admin/unban',{username});$('#status').textContent='Блокировка снята';await load()}catch(e){$('#status').textContent=e.message}}
 load();
 </script></html>"""
@@ -957,8 +1246,59 @@ def admin_data():
     with db() as c:
         c.execute("DELETE FROM user_bans WHERE expires_at IS NOT NULL AND expires_at<=?", (now,))
         bans = [dict(r) for r in c.execute("SELECT username,reason,created_by,created_at,expires_at FROM user_bans ORDER BY created_at DESC")]
-        audit = [dict(r) for r in c.execute("SELECT admin,action,target,details,ts FROM admin_audit ORDER BY id DESC LIMIT 30")]
-    return jsonify(ok=True, bans=bans, audit=audit)
+        audit = [dict(r) for r in c.execute("SELECT admin,action,target,details,ts FROM admin_audit ORDER BY id DESC LIMIT 50")]
+        reports = [dict(r) for r in c.execute("SELECT id,reporter,target,reason,created_at,status FROM reports ORDER BY id DESC LIMIT 50")]
+        stats = {
+            "users": c.execute("SELECT COUNT(*) FROM users").fetchone()[0],
+            "messages": c.execute("SELECT COUNT(*) FROM messages").fetchone()[0],
+            "reports": c.execute("SELECT COUNT(*) FROM reports WHERE status='new'").fetchone()[0],
+            "banned": c.execute("SELECT COUNT(*) FROM user_bans").fetchone()[0],
+        }
+    return jsonify(ok=True, bans=bans, audit=audit, reports=reports, stats=stats)
+
+
+@app.route("/api/admin/search")
+def admin_search():
+    denied = require_admin()
+    if denied: return denied
+    q = (request.args.get("q") or "").strip().lower()[:40]
+    if len(q) < 2: return jsonify(ok=True, users=[])
+    with db() as c:
+        rows = c.execute("SELECT username,name FROM users WHERE username LIKE ? OR lower(name) LIKE ? ORDER BY username LIMIT 30",
+                         ("%"+q+"%", "%"+q+"%")).fetchall()
+        out=[]
+        for r in rows:
+            ban=active_ban(c,r["username"])
+            out.append({"username":r["username"],"name":r["name"],"banned":bool(ban),"expires_at":ban["expires_at"] if ban else None})
+    return jsonify(ok=True, users=out)
+
+
+@app.route("/api/admin/report/<int:report_id>/close", methods=["POST"])
+def admin_close_report(report_id):
+    denied = require_admin()
+    if denied: return denied
+    with db() as c:
+        cur=c.execute("UPDATE reports SET status='reviewed' WHERE id=?",(report_id,))
+        if not cur.rowcount: return jsonify(ok=False,error="Жалоба не найдена"),404
+        c.execute("INSERT INTO admin_audit(admin,action,target,details,ts) VALUES(?,?,?,?,?)",
+                  (me(),"Рассмотрение жалобы",str(report_id),"Жалоба отмечена как рассмотренная",int(time.time())))
+    return jsonify(ok=True)
+
+
+@app.route("/api/admin/backup")
+def admin_backup():
+    denied = require_admin()
+    if denied: return denied
+    try:
+        source = sqlite3.connect(DB)
+        target = sqlite3.connect(":memory:")
+        source.backup(target)
+        data = target.serialize()
+        target.close(); source.close()
+        filename = "ramplez-backup-%s.db" % time.strftime("%Y%m%d-%H%M%S")
+        return send_file(io.BytesIO(data), mimetype="application/x-sqlite3", as_attachment=True, download_name=filename)
+    except Exception:
+        return jsonify(ok=False,error="Не удалось создать резервную копию базы данных"),500
 
 
 @app.route("/api/admin/ban", methods=["POST"])
@@ -985,7 +1325,8 @@ def admin_ban():
         if not c.execute("SELECT 1 FROM users WHERE username=?", (target,)).fetchone():
             return jsonify(ok=False, error="Пользователь не найден"), 404
         c.execute("INSERT OR REPLACE INTO user_bans(username,reason,created_by,created_at,expires_at) VALUES(?,?,?,?,?)", (target, reason, me(), now, expires))
-        c.execute("INSERT INTO admin_audit(admin,action,target,details,ts) VALUES(?,?,?,?,?)", (me(), "Блокировка", target, f"Срок: {label}. Причина: {reason or 'не указана'}", now))
+        lock_devices_for_banned_user(c, target, reason)
+        c.execute("INSERT INTO admin_audit(admin,action,target,details,ts) VALUES(?,?,?,?,?)", (me(), "Блокировка", target, f"Срок: {label}. Причина: {reason or 'не указана'}. Регистрация с привязанных устройств закрыта минимум на 40 дней.", now))
     socketio.emit("account_banned", {"reason": reason or "Нарушение правил Ramplez", "expires_at": expires}, room=target)
     return jsonify(ok=True)
 
@@ -1023,6 +1364,26 @@ def on_connect():
         emit("call", p["offer"])
         for x in p["ice"]:
             emit("call", x)
+
+
+@socketio.on("typing")
+def on_typing(d):
+    m = me()
+    if not m: return
+    with db() as c:
+        if active_ban(c, m): return
+        chat = (d.get("to") or "").lower()
+        gid = parse_gid(chat)
+        if gid is not None:
+            if not is_member(c, gid, m): return
+            recipients = [u for u in members_of(c, gid) if u != m]
+        else:
+            if not c.execute("SELECT 1 FROM users WHERE username=?", (chat,)).fetchone(): return
+            if is_blocked(c, chat, m) or is_blocked(c, m, chat): return
+            recipients = [chat]
+    payload = {"from": m, "to": chat}
+    for recipient in recipients:
+        socketio.emit("typing", payload, room=recipient)
 
 
 @socketio.on("send")
