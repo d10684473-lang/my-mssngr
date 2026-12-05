@@ -431,6 +431,7 @@ const $$=s=>[...document.querySelectorAll(s)];
 const me=document.body.dataset.me;
 let myName=document.body.dataset.name,myAv=+document.body.dataset.av||0;
 const socket=io();
+socket.on('force_logout',async d=>{try{await post('/api/logout')}catch(e){};toast((d&&d.reason)||'Доступ к аккаунту ограничен');setTimeout(()=>location.href='/login',350)});
 const isMobile=()=>matchMedia('(max-width:760px)').matches;
 const isTouch=()=>!matchMedia('(hover:hover) and (pointer:fine)').matches;
 const J=(u,o)=>fetch(u,o).then(r=>r.json());
@@ -1271,6 +1272,8 @@ function renderSettings(){
     sRow('clock','История звонков','',callHistoryModal)
   ));
   if(isCreatorAccount(me)){
+    pg.append(sec('Управление проектом'));
+    pg.append(card(sRow('shield','Админ-панель','Блокировки и управление аккаунтами',()=>{location.href='/admin'})));
     const creatorState=el('div','creator-card');
     const creatorTop=el('div','creator-card-top');
     const creatorAvatar=mkAv(me,myName,myAv);
