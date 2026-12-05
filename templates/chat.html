@@ -136,6 +136,7 @@ main.loading #msgs:empty:after{content:"";align-self:center;margin-top:40px;widt
 .bt{white-space:pre-wrap}.bt.del{opacity:.6;font-style:italic}
 .bm{display:flex;gap:5px;justify-content:flex-end;align-items:center;font-size:11px;opacity:.62;margin-top:2px}
 .bm svg{width:12px;height:12px}
+.receipt{display:inline-flex;align-items:center;margin-left:1px;opacity:.9}.receipt svg{width:17px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.receipt.sent{color:currentColor;opacity:.65}.receipt.delivered{color:currentColor}.receipt.read{color:#42a5ff;opacity:1}
 .who{font-size:12.5px;font-weight:700;color:var(--ac);margin-bottom:2px}
 .replyquote{border-left:3px solid var(--c);padding:4px 8px;margin-bottom:6px;border-radius:6px;background:rgba(127,145,155,.15);font-size:12.5px;cursor:pointer;overflow:hidden}
 .b.me .replyquote{border-left-color:#fff;background:rgba(255,255,255,.16)}
@@ -279,6 +280,7 @@ main.loading #msgs:empty:after{content:"";align-self:center;margin-top:40px;widt
 .quick button:hover{background:var(--in)}.quick svg{width:19px;height:19px;color:var(--ac)}
 
 /* ---------- звонок и прочее ---------- */
+#ra{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 #call{position:fixed;inset:0;background:radial-gradient(circle at 50% 28%,#21505d,#091219 72%);z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #call.open{display:flex}
 #rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#091219}
@@ -406,7 +408,8 @@ main.loading #msgs:empty:after{content:"";align-self:center;margin-top:40px;widt
 <div id="ctxShade"></div>
 <div id="modal"><div class="box"><div class="mh"><b id="mtitle"></b><button class="ic" id="mx"><i data-i="x"></i></button></div><div id="mbody"></div></div></div>
 <div id="call">
-  <video id="rv" autoplay playsinline></video>
+  <video id="rv" autoplay playsinline muted></video>
+  <audio id="ra" autoplay playsinline></audio>
   <video id="lv" autoplay playsinline muted></video>
   <div id="cinfo"><div class="av" id="cav"></div><div id="cname"></div><div id="cstat"></div></div>
   <div id="cbtns">
@@ -563,7 +566,7 @@ function renderList(arr,emptyHtml){
   if(!arr.length){const e=el('div','empty');e.innerHTML=emptyHtml||'Пока пусто.<br>Найдите человека по юзернейму в поиске.';l.append(e);return}
   arr.forEach(x=>{
     const d=el('div','item'+(x.key===cur?' act':''));
-    const mid=el('div','mid');const sub=el('div','sub',x.sub||'');if(x.sub==='@'+x.key)addCreatorBadge(sub,x.key);mid.append(el('div','nm',x.name),sub);
+    const mid=el('div','mid');const sub=el('div','sub',x.sub||'');if(x.sub==='@'+x.key)addCreatorBadge(sub,x.key);const title=el('div','nm',x.name);addCreatorBadge(title,x.key);mid.append(title,sub);
     const meta=el('div','meta');
     if(x.ts)meta.append(el('div','tm',fmtTime(x.ts)));
     if(x.unread)meta.append(el('div','bdg',x.unread>99?'99+':String(x.unread)));
@@ -707,6 +710,12 @@ function buildMsg(m,f){
   if(m.pinned){const p=el('span');p.innerHTML=I('pin');meta.append(p)}
   if(m.edited&&!m.deleted)meta.append(el('span','','изменено'));
   meta.append(el('span','',new Date(m.ts*1000).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})));
+  if(mine&&curType==='dm'){
+    const ticks=el('span','receipt '+(m.read?'read':m.delivered?'delivered':'sent'));
+    ticks.title=m.read?'Прочитано':m.delivered?'Доставлено':'Отправлено';
+    ticks.innerHTML=m.delivered||m.read?'<svg viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6l3.2 3.2L10 3"/><path d="M7 6l3.2 3.2L17 2"/></svg>':'<svg viewBox="0 0 18 12" aria-hidden="true"><path d="M2 6l3.2 3.2L12 2"/></svg>';
+    meta.append(ticks);
+  }
   d.append(meta);
   if(m.reactions&&m.reactions.length){
     const rr=el('div','reacts');
@@ -951,12 +960,20 @@ $('#rsend').onclick=()=>{recCancel=false;if(rec&&rec.state!=='inactive')rec.stop
 
 /* ---------- события сокета ---------- */
 socket.on('message',async m=>{
+  if(m.sender!==me&&!String(m.receiver||'').startsWith('g:'))socket.emit('delivered',{id:m.id});
   const key=m.receiver.startsWith('g:')?m.receiver:(m.sender===me?m.receiver:m.sender);
   if(key===cur){
     const stick=pinnedBottom||m.sender===me;
     appendMsg(m,{live:true});
     if(stick)scrollBottom(true);else $('#toBottom').classList.add('show');
     if(m.sender!==me)post('/api/read/'+encodeURIComponent(key)).catch(()=>{});
+  }
+  loadChatsSoon();
+});
+socket.on('receipt',async d=>{
+  if(cur&&curType==='dm'&&cur===d.chat){
+    const rows=await J('/api/messages/'+encodeURIComponent(cur));
+    if(Array.isArray(rows))rows.forEach(m=>{if(m.sender===me&&msgMap.has(m.id))refreshMessage(m)});
   }
   loadChatsSoon();
 });
@@ -1329,7 +1346,11 @@ function showCall(name,status,mode,key,av){
 function makePC(){
   pc=new RTCPeerConnection(ICE);
   pc.onicecandidate=e=>{if(e.candidate)sig('ice',{data:e.candidate})};
-  pc.ontrack=e=>{$('#rv').srcObject=e.streams[0]};
+  pc.ontrack=e=>{
+    const stream=e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]);
+    $('#rv').srcObject=stream;$('#ra').srcObject=stream;
+    $('#rv').play().catch(()=>{});$('#ra').play().catch(()=>toast('Нажмите на экран звонка, чтобы включить звук'));
+  };
   pc.onconnectionstatechange=()=>{
     if(!pc)return;
     if(pc.connectionState==='connected'){
@@ -1364,7 +1385,7 @@ function cleanupCall(msg){
   stopRing();clearTimeout(ringTimer);clearInterval(callTick);
   if(pc){pc.close();pc=null}
   if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
-  $('#rv').srcObject=null;$('#lv').srcObject=null;$('#lv').classList.remove('rear');
+  $('#rv').srcObject=null;$('#ra').srcObject=null;$('#lv').srcObject=null;$('#lv').classList.remove('rear');
   selectedOutputId='default';$('#cspeaker').classList.remove('active');$('#cspeaker').title='Громкая связь / выбрать динамик';
   pendingOffer=null;pendingIce=[];callPeer=null;
   $('#call').classList.remove('open','live','vid');
@@ -1377,33 +1398,35 @@ $('#cend').onclick=()=>endCall(true);
 $('#cmute').onclick=()=>{if(!localStream)return;const t=localStream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;$('#cmute').classList.toggle('off',!t.enabled)};
 $('#ccam').onclick=()=>{if(!localStream)return;const t=localStream.getVideoTracks()[0];if(!t)return;t.enabled=!t.enabled;$('#ccam').classList.toggle('off',!t.enabled)};
 async function toggleSpeaker(){
-  const remote=$('#rv'),media=navigator.mediaDevices;
-  if(typeof remote.setSinkId!=='function'){
-    toast('Браузер не умеет переключать динамик. Включи «Громкую связь» в панели звонка телефона.');
-    return;
-  }
-  if(selectedOutputId!=='default'){
-    try{
-      await remote.setSinkId('default');selectedOutputId='default';
-      $('#cspeaker').classList.remove('active');$('#cspeaker').title='Громкая связь / выбрать динамик';
-      toast('Возвращён стандартный вывод звука');
-    }catch(e){toast('Не удалось вернуть стандартный динамик')}
-    return;
-  }
-  if(!media||typeof media.selectAudioOutput!=='function'){
-    toast('Браузер не даёт выбрать динамик отдельно. Включи «Громкую связь» в панели телефона.');
+  const remote=$('#ra'),media=navigator.mediaDevices;
+  const sinkTarget=typeof remote.setSinkId==='function'?remote:($('#rv').setSinkId?$('#rv'):null);
+  if(!sinkTarget){
+    toast('Этот браузер не позволяет сайту переключать динамик. Используйте кнопку вывода звука в панели телефона.');
     return;
   }
   try{
-    const device=await media.selectAudioOutput();
-    await remote.setSinkId(device.deviceId);
-    selectedOutputId=device.deviceId;
-    $('#cspeaker').classList.add('active');
-    $('#cspeaker').title=device.label?('Вывод звука: '+device.label):'Выбран аудиовыход';
-    toast(device.label?('Звук выводится через: '+device.label):'Аудиовыход выбран');
-  }catch(e){
-    if(e.name!=='NotAllowedError'&&e.name!=='AbortError')toast('Не удалось выбрать аудиовыход');
-  }
+    if(selectedOutputId!=='default'){
+      await sinkTarget.setSinkId('default');selectedOutputId='default';
+      $('#cspeaker').classList.remove('active');toast('Возвращён стандартный аудиовыход');return;
+    }
+    let devices=[];
+    if(media&&media.enumerateDevices)devices=(await media.enumerateDevices()).filter(x=>x.kind==='audiooutput');
+    if(media&&typeof media.selectAudioOutput==='function'){
+      try{const chosen=await media.selectAudioOutput();if(chosen&&chosen.deviceId)devices=[chosen,...devices.filter(x=>x.deviceId!==chosen.deviceId)]}catch(e){if(e.name==='AbortError')return}
+    }
+    if(!devices.length){toast('Аудиовыходы не найдены. Проверьте разрешения браузера.');return}
+    const usable=devices.filter(x=>x.deviceId&&x.deviceId!=='default');
+    if(!usable.length){toast('Доступен только стандартный аудиовыход. Переключите громкую связь на устройстве.');return}
+    let chosen=usable[0];
+    if(usable.length>1){
+      const labels=usable.map((x,i)=>(i+1)+'. '+(x.label||'Аудиоустройство '+(i+1))).join('\n');
+      const answer=prompt('Выберите аудиовыход по номеру:\n'+labels,'1');
+      if(answer===null)return;const idx=Number(answer)-1;if(!Number.isInteger(idx)||idx<0||idx>=usable.length){toast('Неверный номер устройства');return}chosen=usable[idx];
+    }
+    await sinkTarget.setSinkId(chosen.deviceId);selectedOutputId=chosen.deviceId;
+    $('#cspeaker').classList.add('active');$('#cspeaker').title='Вывод звука: '+(chosen.label||'выбранное устройство');
+    toast('Аудиовыход изменён: '+(chosen.label||'устройство '+(usable.indexOf(chosen)+1)));
+  }catch(e){toast('Не удалось переключить звук. Используйте настройки вывода звука телефона или компьютера.');}
 }
 $('#cspeaker').onclick=toggleSpeaker;
 async function switchCamera(){
