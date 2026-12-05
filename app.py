@@ -1,6 +1,6 @@
-import base64, io, json, os, re, sqlite3, threading, time, logging
+import base64, io, json, os, re, sqlite3, threading, time
 from flask import (Flask, request, session, jsonify, render_template, redirect,
-                   send_file, send_from_directory, Response)
+                   send_file, send_from_directory, render_template_string)
 from flask_socketio import SocketIO, join_room, emit
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -11,26 +11,18 @@ except Exception:  # без библиотеки всё работает, про
     WebPushException = Exception
 
 app = Flask(__name__)
-# Render: задайте SECRET_KEY в Environment. Локальный fallback нужен только для разработки.
 app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
-if not os.environ.get("SECRET_KEY"):
-    logging.warning("SECRET_KEY is not set. Configure a long random SECRET_KEY in Render.")
-app.config.update(
-    SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
-)
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 MAX_FILE = 10 * 1024 * 1024
 socketio = SocketIO(app, async_mode="threading", cors_allowed_origins="*")
 DB = os.environ.get("DB_PATH", "ramplez.db")
 USER_RE = re.compile(r"^[a-z0-9_]{3,20}$")
+ADMIN_USERNAME = (os.environ.get("ADMIN_USERNAME") or "ramplez").strip().lower()
 PENDING = {}  # звонки, которые пришли, пока человек был не в сети
 
 
 def db():
-    c = sqlite3.connect(DB, timeout=20)
-    c.execute("PRAGMA busy_timeout=20000")
+    c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
     return c
 
@@ -56,13 +48,18 @@ with db() as c:
     c.execute("CREATE TABLE IF NOT EXISTS chat_groups(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, owner TEXT)")
     c.execute("CREATE TABLE IF NOT EXISTS members(gid INTEGER, username TEXT, PRIMARY KEY(gid, username))")
     c.execute("CREATE TABLE IF NOT EXISTS reads(username TEXT, chat TEXT, last_id INTEGER, PRIMARY KEY(username, chat))")
-    c.execute("CREATE TABLE IF NOT EXISTS message_delivery(message_id INTEGER, username TEXT, ts INTEGER, PRIMARY KEY(message_id, username))")
     c.execute("CREATE TABLE IF NOT EXISTS cleared(owner TEXT, chat TEXT, last_id INTEGER, PRIMARY KEY(owner, chat))")
     c.execute("""CREATE TABLE IF NOT EXISTS files(
         id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, chat TEXT, name TEXT, mime TEXT, data BLOB)""")
     c.execute("CREATE TABLE IF NOT EXISTS avatars(username TEXT PRIMARY KEY, mime TEXT, data BLOB)")
     c.execute("CREATE TABLE IF NOT EXISTS push_subs(endpoint TEXT PRIMARY KEY, username TEXT, sub TEXT)")
     c.execute("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)")
+    c.execute("""CREATE TABLE IF NOT EXISTS user_bans(
+        username TEXT PRIMARY KEY, reason TEXT DEFAULT '', created_by TEXT NOT NULL,
+        created_at INTEGER NOT NULL, expires_at INTEGER)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS admin_audit(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, admin TEXT NOT NULL, action TEXT NOT NULL,
+        target TEXT NOT NULL, details TEXT DEFAULT '', ts INTEGER NOT NULL)""")
     for col in ("reply_to INTEGER", "edited INTEGER DEFAULT 0", "deleted INTEGER DEFAULT 0"):
         try: c.execute("ALTER TABLE messages ADD COLUMN " + col)
         except sqlite3.OperationalError: pass
@@ -72,7 +69,6 @@ with db() as c:
     c.execute("CREATE INDEX IF NOT EXISTS idx_messages_sender_receiver_id ON messages(sender, receiver, id)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_messages_receiver_id ON messages(receiver, id)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_messages_receiver_sender_id ON messages(receiver, sender, id)")
-    c.execute("CREATE INDEX IF NOT EXISTS idx_messages_id_sender_receiver ON messages(id, sender, receiver)")
 
 MSG_COLS = "id, sender, receiver, text, ts, kind, file_id, mime, reply_to, edited, deleted"
 
@@ -85,6 +81,35 @@ def me():
 def exists(u):
     with db() as c:
         return c.execute("SELECT 1 FROM users WHERE username=?", (u,)).fetchone() is not None
+
+
+def is_admin(u=None):
+    return bool(u and u == ADMIN_USERNAME)
+
+
+def active_ban(c, u):
+    row = c.execute("SELECT * FROM user_bans WHERE username=?", (u,)).fetchone()
+    if not row:
+        return None
+    if row["expires_at"] is not None and row["expires_at"] <= int(time.time()):
+        c.execute("DELETE FROM user_bans WHERE username=?", (u,))
+        return None
+    return row
+
+
+@app.before_request
+def enforce_account_ban():
+    u = me()
+    if not u or request.endpoint in ("login_page", "login", "register", "logout", "static", "sw"):
+        return None
+    with db() as c:
+        ban = active_ban(c, u)
+    if ban:
+        session.clear()
+        if request.path.startswith("/api/"):
+            return jsonify(ok=False, banned=True, error="Аккаунт заблокирован", reason=ban["reason"] or "Не указана", expires_at=ban["expires_at"]), 403
+        return redirect("/login?banned=1")
+    return None
 
 
 def parse_gid(k):
@@ -214,17 +239,8 @@ def deliver(m, to, text, kind="text", mime=None, data=None, fname=None, reply_to
             fid = c.execute("INSERT INTO files(owner, chat, name, mime, data) VALUES(?,?,?,?,?)",
                             (m, to, fname, mime, data)).lastrowid
         if reply_to:
-            try:
-                reply_id = int(reply_to)
-            except (TypeError, ValueError):
-                reply_id = 0
-            if gid is not None:
-                rr = c.execute("SELECT id FROM messages WHERE id=? AND receiver=?", (reply_id, to)).fetchone()
-            else:
-                rr = c.execute("""SELECT id FROM messages WHERE id=? AND
-                    ((sender=? AND receiver=?) OR (sender=? AND receiver=?))""",
-                    (reply_id, m, to, to, m)).fetchone()
-            reply_to = reply_id if rr else None
+            rr = c.execute("SELECT id FROM messages WHERE id=?", (int(reply_to),)).fetchone()
+            if not rr: reply_to = None
         mid = c.execute("INSERT INTO messages(sender, receiver, text, ts, kind, file_id, mime, reply_to) VALUES(?,?,?,?,?,?,?,?)",
                         (m, to, text, ts, kind, fid, mime, reply_to)).lastrowid
         reply_info = None
@@ -266,13 +282,6 @@ def decorate_messages(c, rows, chat, viewer):
     pins = {r["message_id"] for r in c.execute(f"SELECT message_id FROM pins WHERE chat=? AND owner=? AND message_id IN ({marks})", [chat,viewer]+ids)}
     for x in items:
         x["reactions"] = reacts.get(x["id"], [])
-        x["delivered"] = False
-        x["read"] = False
-        if x.get("sender") == viewer and parse_gid(x.get("receiver", "")) is None:
-            recipient = x.get("receiver")
-            x["delivered"] = c.execute("SELECT 1 FROM message_delivery WHERE message_id=? AND username=?", (x["id"], recipient)).fetchone() is not None
-            rr = c.execute("SELECT last_id FROM reads WHERE username=? AND chat=?", (recipient, viewer)).fetchone()
-            x["read"] = bool(rr and (rr["last_id"] or 0) >= x["id"])
         x["pinned"] = x["id"] in pins
         if x.get("deleted"):
             x["text"] = "Сообщение удалено"
@@ -290,17 +299,6 @@ def can_access_message(c, mid, user):
         if not is_member(c,gid,user): return None
     elif user not in (r["sender"],r["receiver"]): return None
     return r
-
-@app.after_request
-def prevent_stale_app_shell(response):
-    if request.path in ("/", "/login", "/sw.js") or request.path.startswith("/api/"):
-        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-        response.headers["Pragma"] = "no-cache"
-        response.headers["Expires"] = "0"
-    response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    return response
-
 
 # ---------------------------------------------------------------- страницы
 @app.route("/")
@@ -324,52 +322,10 @@ def login_page():
 
 @app.route("/sw.js")
 def sw():
-    # Network-only shell: do not let an old service worker keep stale chat HTML/CSS.
-    source = r'''self.addEventListener("install", event => { self.skipWaiting(); });
-self.addEventListener("activate", event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.map(key => caches.delete(key)));
-    await self.clients.claim();
-  })());
-});
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
-  if (event.request.mode === "navigate" || url.pathname === "/" || url.pathname === "/login") {
-    event.respondWith(fetch(event.request, { cache: "no-store" }));
-  }
-});
-self.addEventListener("push", event => {
-  let data = {};
-  try { data = event.data ? event.data.json() : {}; } catch (_) {}
-  event.waitUntil(self.registration.showNotification(data.title || "Ramplez", {
-    body: data.body || "Новое уведомление",
-    tag: data.tag || "ramplez",
-    data: { url: data.url || "/" },
-    icon: "/static/icon.png",
-    badge: "/static/icon.png"
-  }));
-});
-self.addEventListener("notificationclick", event => {
-  event.notification.close();
-  const target = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
-  event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const client of windows) {
-      if (client.url.startsWith(self.location.origin) && "focus" in client) {
-        await client.navigate(target); return client.focus();
-      }
-    }
-    return self.clients.openWindow(target);
-  })());
-});
-'''
-    response = Response(source, mimetype="application/javascript")
-    response.headers["Service-Worker-Allowed"] = "/"
-    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    return response
+    r = send_from_directory(app.static_folder, "sw.js")
+    r.headers["Service-Worker-Allowed"] = "/"
+    r.headers["Cache-Control"] = "no-cache"
+    return r
 
 
 # ---------------------------------------------------------------- аккаунт
@@ -406,6 +362,11 @@ def login():
         row = c.execute("SELECT * FROM users WHERE username=?", (u,)).fetchone()
     if not row or not check_password_hash(row["pw"], d.get("password") or ""):
         return jsonify(ok=False, error="Неверный юзернейм или пароль")
+    with db() as c:
+        ban = active_ban(c, u)
+    if ban:
+        until = "навсегда" if ban["expires_at"] is None else time.strftime("%d.%m.%Y %H:%M", time.localtime(ban["expires_at"]))
+        return jsonify(ok=False, banned=True, error="Аккаунт заблокирован до " + until, reason=ban["reason"] or "Не указана")
     session["u"] = u
     return jsonify(ok=True)
 
@@ -489,6 +450,8 @@ def change_username():
     if not m:
         return jsonify(ok=False), 401
     new = (request.get_json(force=True).get("username") or "").strip().lower()
+    if is_admin(m) and new != ADMIN_USERNAME:
+        return jsonify(ok=False, error="Юзернейм главного аккаунта создателя нельзя менять")
     if not USER_RE.match(new):
         return jsonify(ok=False, error="Юзернейм: 3–20 символов, a-z, 0-9, _")
     if new == m:
@@ -513,6 +476,8 @@ def delete_account():
     m = me()
     if not m:
         return jsonify(ok=False), 401
+    if is_admin(m):
+        return jsonify(ok=False, error="Главный аккаунт создателя нельзя удалить")
     pw = request.get_json(force=True).get("password") or ""
     with db() as c:
         row = c.execute("SELECT pw FROM users WHERE username=?", (m,)).fetchone()
@@ -635,14 +600,9 @@ def messages(k):
             out = decorate_messages(c, rows, k, m)
             for x in out: x["name"] = display(c, m, x["sender"]) if x["sender"] else ""
             return jsonify(out)
-        incoming = c.execute("SELECT id,sender FROM messages WHERE sender=? AND receiver=?", (k, m)).fetchall()
-        for item in incoming:
-            c.execute("INSERT OR IGNORE INTO message_delivery(message_id,username,ts) VALUES(?,?,?)", (item["id"], m, int(time.time())))
         rows = c.execute("SELECT * FROM (SELECT " + MSG_COLS + """ FROM messages
             WHERE id>? AND ((sender=? AND receiver=?) OR (sender=? AND receiver=?))
             ORDER BY id DESC LIMIT 500) ORDER BY id""", (cleared(c, m, k), m, k, k, m)).fetchall()
-    for item in incoming:
-        socketio.emit("receipt", {"chat": m, "id": item["id"], "status": "delivered"}, room=item["sender"])
     return jsonify(decorate_messages(c, rows, k, m))
 
 
@@ -660,8 +620,6 @@ def mark_read(k):
                 WHERE (sender=? AND receiver=?) OR (sender=? AND receiver=?)""", (m, k, k, m)).fetchone()[0]
         if mid:
             c.execute("INSERT OR REPLACE INTO reads VALUES(?,?,?)", (m, k, mid))
-    if parse_gid(k) is None and mid:
-        socketio.emit("receipt", {"chat": m, "id": mid, "status": "read"}, room=k)
     return jsonify(ok=True)
 
 
@@ -892,7 +850,7 @@ def search_chat(chat):
             rows=c.execute("SELECT * FROM messages WHERE receiver=? AND text LIKE ? AND deleted=0 ORDER BY id DESC LIMIT 50",(chat,"%"+q+"%")).fetchall()
         else:
             if not exists(chat):return jsonify([]),404
-            rows=c.execute("SELECT * FROM messages WHERE id>? AND ((sender=? AND receiver=?) OR (sender=? AND receiver=?)) AND text LIKE ? AND deleted=0 ORDER BY id DESC LIMIT 50",(cleared(c,m,chat),m,chat,chat,m,"%"+q+"%")).fetchall()
+            rows=c.execute("SELECT * FROM messages WHERE ((sender=? AND receiver=?) OR (sender=? AND receiver=?)) AND text LIKE ? AND deleted=0 ORDER BY id DESC LIMIT 50",(m,chat,chat,m,"%"+q+"%")).fetchall()
         return jsonify(decorate_messages(c,rows,chat,m))
 
 @app.route("/api/upload", methods=["POST"])
@@ -941,12 +899,109 @@ def get_file(fid):
     return resp
 
 
+# ---------------------------------------------------------------- админ-панель создателя
+ADMIN_PAGE = r"""<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ramplez · Админ-панель</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial;background:#0b1117;color:#edf3f7}*{box-sizing:border-box}body{margin:0;padding:28px;background:radial-gradient(circle at 10% 0,#173b43 0,transparent 35%),#0b1117}.wrap{max-width:1050px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:24px}.brand{font-size:24px;font-weight:800}.tag{color:#6db7ff;font-size:13px}.panel{background:#111c25;border:1px solid #263946;border-radius:20px;padding:22px;margin:16px 0;box-shadow:0 12px 40px #0003}h1{font-size:27px;margin:0 0 5px}h2{font-size:18px;margin:0 0 16px}.muted{color:#91a5b3;font-size:13px}label{display:block;font-size:13px;color:#b6c7d1;margin:12px 0 6px}input,select,button{font:inherit;border-radius:11px;border:1px solid #344b59;padding:12px;background:#0c151c;color:#f3f7fa}input,select{width:100%}.grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px}.btn{cursor:pointer;background:#1769aa;border:0;font-weight:700}.btn.red{background:#b93845}.btn.gray{background:#263946}.row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #263946}.row:last-child{border:0}.who{font-weight:700}.reason{font-size:13px;color:#9eb1bd;margin-top:4px}.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{padding:8px 10px;font-size:12px;cursor:pointer}.empty{color:#91a5b3;padding:18px 0}.notice{padding:12px;border-radius:12px;background:#102c3b;color:#a9dcff;margin-top:12px}#status{min-height:20px;color:#91c8ee;font-size:13px;margin-top:10px}@media(max-width:680px){body{padding:14px}.panel{padding:16px}.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}.top{align-items:flex-start}}
+</style><div class="wrap"><div class="top"><div><div class="brand">Ramplez <span class="tag">CREATOR CONSOLE</span></div><div class="muted">Панель управления аккаунтами</div></div><button class="btn gray" onclick="location.href='/'">Вернуться в мессенджер</button></div>
+<div class="panel"><h1>Админ-панель</h1><div class="muted">Вы вошли как @{{ admin }}. Управление доступно только главному аккаунту создателя.</div></div>
+<div class="panel"><h2>Заблокировать аккаунт</h2><div class="grid"><div><label>Юзернейм</label><input id="user" placeholder="например, username" maxlength="20"></div><div><label>Срок блокировки</label><select id="duration"><option value="1">1 день</option><option value="30">1 месяц (30 дней)</option><option value="custom">Указать дни</option><option value="permanent">Навсегда</option></select></div><div><label>Количество дней</label><input id="days" type="number" min="1" max="36500" placeholder="Например, 14" disabled></div></div><label>Причина блокировки</label><input id="reason" maxlength="300" placeholder="Причина (необязательно)"><div style="margin-top:14px"><button class="btn red" onclick="banUser()">Подтвердить блокировку</button></div><div id="status"></div></div>
+<div class="panel"><h2>Активные блокировки</h2><div id="bans" class="empty">Загрузка…</div></div><div class="panel"><h2>Последние действия</h2><div id="audit" class="empty">Загрузка…</div></div></div>
+<script>
+const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('#duration').onchange=()=>{$('#days').disabled=$('#duration').value!=='custom'};
+async function api(url,body){const r=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw Error(d.error||'Ошибка запроса');return d}
+function fmt(t){return t?new Date(t*1000).toLocaleString('ru-RU'):'Навсегда'}
+async function load(){try{const d=await api('/api/admin/data');$('#bans').innerHTML=d.bans.length?d.bans.map(x=>`<div class="row"><div><div class="who">@${esc(x.username)}</div><div class="reason">До: ${fmt(x.expires_at)} · Причина: ${esc(x.reason||'не указана')}</div></div><div class="actions"><button class="btn gray" onclick="unban('${esc(x.username)}')">Снять бан</button></div></div>`).join(''):'<div class="empty">Активных блокировок нет</div>';
+$('#audit').innerHTML=d.audit.length?d.audit.map(x=>`<div class="row"><div><div class="who">${esc(x.action)} · @${esc(x.target)}</div><div class="reason">${esc(x.details)} · ${fmt(x.ts)} · @${esc(x.admin)}</div></div></div>`).join(''):'<div class="empty">История пока пуста</div>';}catch(e){$('#status').textContent=e.message}}
+async function banUser(){const username=$('#user').value.trim().toLowerCase(),v=$('#duration').value;let days=v==='custom'?Number($('#days').value):v==='permanent'?null:Number(v);if(!username){$('#status').textContent='Укажи юзернейм';return}if(v==='custom'&&(!Number.isInteger(days)||days<1||days>36500)){$('#status').textContent='Укажи от 1 до 36500 дней';return}try{await api('/api/admin/ban',{username,days,reason:$('#reason').value.trim()});$('#status').textContent='Блокировка применена';$('#user').value='';$('#reason').value='';await load()}catch(e){$('#status').textContent=e.message}}
+async function unban(username){if(!confirm('Снять блокировку с @'+username+'?'))return;try{await api('/api/admin/unban',{username});$('#status').textContent='Блокировка снята';await load()}catch(e){$('#status').textContent=e.message}}
+load();
+</script></html>"""
+
+
+def require_admin():
+    if not me():
+        return jsonify(ok=False, error="Требуется вход"), 401
+    if not is_admin(me()):
+        return jsonify(ok=False, error="Доступ запрещён"), 403
+    return None
+
+
+@app.route("/admin")
+def admin_page():
+    if not me():
+        return redirect("/login")
+    if not is_admin(me()):
+        return "Доступ запрещён", 403
+    return render_template_string(ADMIN_PAGE, admin=me())
+
+
+@app.route("/api/admin/data")
+def admin_data():
+    denied = require_admin()
+    if denied: return denied
+    now = int(time.time())
+    with db() as c:
+        c.execute("DELETE FROM user_bans WHERE expires_at IS NOT NULL AND expires_at<=?", (now,))
+        bans = [dict(r) for r in c.execute("SELECT username,reason,created_by,created_at,expires_at FROM user_bans ORDER BY created_at DESC")]
+        audit = [dict(r) for r in c.execute("SELECT admin,action,target,details,ts FROM admin_audit ORDER BY id DESC LIMIT 30")]
+    return jsonify(ok=True, bans=bans, audit=audit)
+
+
+@app.route("/api/admin/ban", methods=["POST"])
+def admin_ban():
+    denied = require_admin()
+    if denied: return denied
+    d = request.get_json(silent=True) or {}
+    target = (d.get("username") or "").strip().lower()
+    if not USER_RE.fullmatch(target): return jsonify(ok=False, error="Некорректный юзернейм"), 400
+    if target == ADMIN_USERNAME: return jsonify(ok=False, error="Нельзя заблокировать главный аккаунт создателя"), 400
+    days = d.get("days")
+    if days is None:
+        expires = None
+        label = "навсегда"
+    else:
+        try: days = int(days)
+        except (TypeError, ValueError): return jsonify(ok=False, error="Количество дней должно быть целым числом"), 400
+        if days < 1 or days > 36500: return jsonify(ok=False, error="Допустимо от 1 до 36500 дней"), 400
+        expires = int(time.time()) + days * 86400
+        label = f"{days} дн."
+    reason = str(d.get("reason") or "").strip()[:300]
+    now = int(time.time())
+    with db() as c:
+        if not c.execute("SELECT 1 FROM users WHERE username=?", (target,)).fetchone():
+            return jsonify(ok=False, error="Пользователь не найден"), 404
+        c.execute("INSERT OR REPLACE INTO user_bans(username,reason,created_by,created_at,expires_at) VALUES(?,?,?,?,?)", (target, reason, me(), now, expires))
+        c.execute("INSERT INTO admin_audit(admin,action,target,details,ts) VALUES(?,?,?,?,?)", (me(), "Блокировка", target, f"Срок: {label}. Причина: {reason or 'не указана'}", now))
+    socketio.emit("force_logout", {"reason":"Аккаунт заблокирован"}, room=target)
+    return jsonify(ok=True)
+
+
+@app.route("/api/admin/unban", methods=["POST"])
+def admin_unban():
+    denied = require_admin()
+    if denied: return denied
+    d = request.get_json(silent=True) or {}
+    target = (d.get("username") or "").strip().lower()
+    if not USER_RE.fullmatch(target): return jsonify(ok=False, error="Некорректный юзернейм"), 400
+    now = int(time.time())
+    with db() as c:
+        cur = c.execute("DELETE FROM user_bans WHERE username=?", (target,))
+        if not cur.rowcount: return jsonify(ok=False, error="Активная блокировка не найдена"), 404
+        c.execute("INSERT INTO admin_audit(admin,action,target,details,ts) VALUES(?,?,?,?,?)", (me(), "Разблокировка", target, "Блокировка снята вручную", now))
+    return jsonify(ok=True)
+
+
 # ---------------------------------------------------------------- сокеты
 @socketio.on("connect")
 def on_connect():
     m = me()
     if not m:
-        return
+        return False
+    with db() as c:
+        if active_ban(c, m):
+            return False
     join_room(m)
     p = PENDING.get(m)  # звонок, пришедший, пока человек был не в сети
     if p and time.time() - p["ts"] < 40:
@@ -955,46 +1010,30 @@ def on_connect():
             emit("call", x)
 
 
-@socketio.on("delivered")
-def on_delivered(d):
-    m = me()
-    if not m:
-        return
-    try:
-        mid = int((d or {}).get("id"))
-    except (TypeError, ValueError):
-        return
-    with db() as c:
-        row = c.execute("SELECT sender,receiver FROM messages WHERE id=?", (mid,)).fetchone()
-        if not row or row["receiver"] != m or not row["sender"] or parse_gid(row["receiver"]) is not None:
-            return
-        c.execute("INSERT OR IGNORE INTO message_delivery(message_id,username,ts) VALUES(?,?,?)", (mid, m, int(time.time())))
-        sender = row["sender"]
-    socketio.emit("receipt", {"chat": m, "id": mid, "status": "delivered"}, room=sender)
-
-
 @socketio.on("send")
 def on_send(d):
-    d = d or {}
     m = me()
+    if not m:
+        return
+    with db() as c:
+        if active_ban(c, m):
+            return
     to = (d.get("to") or "").lower()
     text = (d.get("text") or "").strip()[:4000]
-    if not m:
-        return {"ok": False, "error": "Сессия закончилась. Войдите снова."}
-    if not text:
-        return {"ok": False, "error": "Пустое сообщение."}
-    error = deliver(m, to, text, reply_to=d.get("reply_to"))
-    if error == "blocked":
+    if not m or not text:
+        return
+    if deliver(m, to, text, reply_to=d.get("reply_to")) == "blocked":
         emit("blocked", {"key": to})
-        return {"ok": False, "error": "Нельзя отправить сообщение: пользователь заблокирован."}
-    if error:
-        return {"ok": False, "error": error}
-    return {"ok": True}
 
 
 @socketio.on("call")
 def on_call(d):
     m = me()
+    if not m:
+        return
+    with db() as c:
+        if active_ban(c, m):
+            return
     to = (d.get("to") or "").lower()
     kind = d.get("kind")
     if not m or to == m or kind not in ("offer", "answer", "ice", "end", "decline"):
