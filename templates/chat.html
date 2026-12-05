@@ -584,7 +584,7 @@ function renderBar(){
 }
 async function delChat(){
   if(!cur||curType!=='dm')return;
-  if(!confirm('Удалить чат? Переписка исчезнет только у вас.'))return;
+  if(!confirm('Удалить чат? Переписка исчезнет только у вас, а человек уберётся из сохранённых контактов.'))return;
   await post('/api/clear/'+cur);closeChat();loadChats();
 }
 
@@ -689,6 +689,7 @@ function appendMsg(m,o){
 }
 function refreshMessage(m){
   const old=$('#msgs [data-mid="'+m.id+'"]');if(!old)return;
+  const prev=msgMap.get(m.id);if(prev&&!m.name)m.name=prev.name;
   const nb=buildMsg(m,{first:old.classList.contains('first'),last:old.classList.contains('last')});
   old.replaceWith(nb);
 }
@@ -1177,7 +1178,7 @@ function renderSettings(){
     sRow('help','Поддержка','Написать @ramplez',()=>{setTab('chats');$('#search').value='ramplez';$('#search').dispatchEvent(new Event('input'))}),
     sRow('chat','Ramplez 2.0','Версия приложения',()=>{},{noChev:true})
   ));
-  pg.append(el('div')).style.height='14px';
+  const gap=el('div');gap.style.height='14px';pg.append(gap);
   pg.append(card(sRow('logout','Выйти из аккаунта','',async()=>{if(confirm('Выйти из Ramplez?')){await post('/api/logout');location.href='/login'}},{danger:true,noChev:true})));
 }
 async function renderProfile(){
