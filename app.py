@@ -594,6 +594,7 @@ def clear_chat(k):
             WHERE (sender=? AND receiver=?) OR (sender=? AND receiver=?)""", (m, k, k, m)).fetchone()[0]
         if mid:
             c.execute("INSERT OR REPLACE INTO cleared VALUES(?,?,?)", (m, k, mid))
+        c.execute("DELETE FROM contacts WHERE owner=? AND username=?", (m, k))
     return jsonify(ok=True)
 
 
