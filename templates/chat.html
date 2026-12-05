@@ -1051,7 +1051,16 @@ function peerModal(){
   const bl=el('button','go ghost',peer.blocked?'Разблокировать':'Заблокировать');
   bl.onclick=async()=>{await post('/api/block',{username:peer.username,block:!peer.blocked});peer=await J('/api/peer/'+peer.username);renderBar();closeModal();loadChats()};
   const dl=el('button','go red','Удалить чат');dl.onclick=()=>{closeModal();delChat()};
-  b.append(i,sv,bl,dl);
+  b.append(i,sv,bl);
+  if(peer.saved){
+    const rc=el('button','go ghost','Убрать из контактов');
+    rc.onclick=async()=>{
+      await fetch('/api/contacts/'+encodeURIComponent(peer.username),{method:'DELETE'});
+      peer=await J('/api/peer/'+peer.username);renderBar();loadChats();closeModal();
+    };
+    b.append(rc);
+  }
+  b.append(dl);
 }
 $('#hinfo').onclick=()=>{if(!cur)return;if(curType==='group')groupInfoModal();else peerModal()};
 async function savedMessagesModal(){
