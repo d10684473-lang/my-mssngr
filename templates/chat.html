@@ -1114,7 +1114,16 @@ async function renderAccounts(){
   if(!Array.isArray(rows)||!rows.length){const e=el('div','empty');e.innerHTML='Контактов пока нет.<br>Откройте чат с человеком и нажмите «Сохранить контакт».';list.append(e);return}
   rows.forEach(c=>{
     const d=el('div','item');const mid=el('div','mid');mid.append(el('div','nm',c.name),el('div','sub','@'+c.username));
-    d.append(mkAv(c.username,c.name,c.av),mid);d.onclick=()=>openChat(c.username,'dm',c.name,c.av);list.append(d);
+    const rm=el('button','ic');rm.title='Убрать из контактов';rm.innerHTML=I('trash');
+    rm.onclick=async e=>{
+      e.stopPropagation();
+      if(!confirm('Убрать «'+c.name+'» из контактов?'))return;
+      await fetch('/api/contacts/'+encodeURIComponent(c.username),{method:'DELETE'});
+      d.remove();
+      if(peer&&peer.username===c.username){peer.saved=false;renderBar()}
+      toast('Убрано из контактов');
+    };
+    d.append(mkAv(c.username,c.name,c.av),mid,rm);d.onclick=()=>openChat(c.username,'dm',c.name,c.av);list.append(d);
   });
 }
 function renderSettings(){
