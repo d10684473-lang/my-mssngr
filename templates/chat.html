@@ -245,6 +245,31 @@ main.loading #msgs:empty:after{content:"";align-self:center;margin-top:40px;widt
 .pcard .av{width:104px;height:104px;font-size:40px;margin:-52px auto 10px;border:4px solid var(--pn);box-shadow:var(--sh)}
 .pcard h2{font-size:23px;font-weight:800;letter-spacing:-.5px}
 .pun{color:var(--ac);font-weight:600;margin-top:2px;font-size:14px;display:inline-block;padding:4px 10px;border-radius:10px}
+.creator-badge{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;vertical-align:-3px;border-radius:50%;background:#2488f5;color:#fff;box-shadow:0 1px 4px rgba(36,136,245,.28);flex:none}
+.creator-badge svg{width:10px;height:10px;stroke:currentColor;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.creator-card{margin-top:10px;padding:16px;border-radius:20px;border:1px solid color-mix(in srgb,#2488f5 24%,var(--ln));background:linear-gradient(145deg,color-mix(in srgb,#2488f5 10%,var(--pn)),var(--pn));}
+.creator-card-top{display:flex;align-items:center;gap:12px}
+.creator-card .av{width:54px;height:54px;font-size:20px;border:2px solid var(--pn);box-shadow:var(--sh)}
+.creator-info{min-width:0;flex:1}
+.creator-name{font-weight:800;font-size:17px;letter-spacing:-.3px}
+.creator-handle{margin-top:3px;font-size:13px;color:var(--mu)}
+.creator-description{font-size:13px;line-height:1.55;color:var(--mu);margin-top:14px}
+.creator-status{display:inline-flex;align-items:center;gap:7px;margin-top:13px;padding:7px 10px;border-radius:99px;background:color-mix(in srgb,#2488f5 12%,var(--pn));color:#2488f5;font-size:11px;font-weight:800;letter-spacing:.35px;text-transform:uppercase}
+.creator-status i{width:6px;height:6px;border-radius:50%;background:#2488f5}
+.support-hero{padding:17px;border-radius:20px;background:linear-gradient(135deg,var(--c),var(--c2));color:white;margin-bottom:14px;overflow:hidden;position:relative}
+.support-hero:after{content:"";position:absolute;width:150px;height:150px;border:1px solid rgba(255,255,255,.16);border-radius:50%;right:-42px;top:-68px;box-shadow:0 0 0 22px rgba(255,255,255,.05),0 0 0 44px rgba(255,255,255,.035)}
+.support-hero .mark{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.18);box-shadow:none;font-size:21px}
+.support-hero h3{font-size:19px;font-weight:800;margin-top:12px;letter-spacing:-.4px}
+.support-hero p{font-size:12.5px;line-height:1.5;opacity:.86;margin-top:5px;max-width:290px}
+.support-account{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--ln);border-radius:16px;text-align:left;background:var(--pn)}
+.support-account:hover{background:var(--hv)}
+.support-account .av{width:44px;height:44px;font-size:16px}
+.support-account .stx{flex:1;min-width:0}
+.support-account .stx b{display:block;font-size:14px}
+.support-account .stx small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+.support-action{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--in);color:var(--tx);font-size:13px;font-weight:700}
+.support-action:hover{filter:brightness(.98)}
+.support-action svg{width:17px;height:17px}
 .pbio{margin:10px 22px 0;color:var(--mu);line-height:1.5;white-space:pre-wrap;font-size:14px}
 .pmeta{margin-top:10px;font-size:13px;color:var(--mu)}
 .pbtn{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:12px 22px;border-radius:14px;background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;font-weight:600}
@@ -258,6 +283,7 @@ main.loading #msgs:empty:after{content:"";align-self:center;margin-top:40px;widt
 #call.open{display:flex}
 #rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#091219}
 #lv{position:absolute;right:16px;bottom:130px;width:120px;height:170px;object-fit:cover;border-radius:16px;background:#000;display:none;transform:scaleX(-1);z-index:2;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#lv.rear{transform:none}
 #call.vid #lv{display:block}
 #cinfo{position:relative;z-index:2;text-align:center}
 #cinfo .av{width:124px;height:124px;font-size:48px;margin:0 auto 20px}
@@ -269,7 +295,7 @@ main.loading #msgs:empty:after{content:"";align-self:center;margin-top:40px;widt
 #cbtns{position:absolute;bottom:max(34px,env(safe-area-inset-bottom));display:flex;gap:18px;z-index:3;padding:14px 20px;border-radius:32px;background:rgba(8,16,22,.42);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .cb{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;transition:transform .1s}
 .cb:active{transform:scale(.92)}.cb svg{width:26px;height:26px}
-.cb.off{background:#fff;color:#111}.cb.red{background:#ef4444}.cb.green{background:#22c55e}
+.cb.off{background:#fff;color:#111}.cb.active{background:#22c55e}.cb.red{background:#ef4444}.cb.green{background:#22c55e}
 #cend svg{transform:rotate(135deg)}
 #photoViewer{display:none;position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.94);align-items:center;justify-content:center;padding:20px}
 #photoViewer.open{display:flex}#photoViewer img{max-width:100%;max-height:90dvh;object-fit:contain;border-radius:10px}
@@ -302,6 +328,9 @@ main.loading #msgs:empty:after{content:"";align-self:center;margin-top:40px;widt
  @keyframes sheetIn{from{transform:translateY(40px);opacity:0}}
  .ctx .er button{width:44px;height:44px;font-size:27px}.ctx .ai{padding:15px 12px;font-size:16px}
  #lv{width:100px;height:140px;bottom:120px}
+ #cbtns{gap:8px;padding:10px 12px;max-width:calc(100vw - 16px)}
+ #cbtns .cb{width:50px;height:50px}
+ #cbtns .cb svg{width:22px;height:22px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style></head>
@@ -382,9 +411,11 @@ main.loading #msgs:empty:after{content:"";align-self:center;margin-top:40px;widt
   <div id="cinfo"><div class="av" id="cav"></div><div id="cname"></div><div id="cstat"></div></div>
   <div id="cbtns">
     <button class="cb green" id="cacc"><i data-i="phone"></i></button>
-    <button class="cb" id="cmute"><i data-i="mic"></i></button>
-    <button class="cb" id="ccam"><i data-i="video"></i></button>
-    <button class="cb red" id="cend"><i data-i="phone"></i></button>
+    <button class="cb" id="cmute" title="Включить/выключить микрофон"><i data-i="mic"></i></button>
+    <button class="cb" id="ccam" title="Включить/выключить камеру"><i data-i="video"></i></button>
+    <button class="cb" id="cspeaker" title="Громкая связь / выбрать динамик"><i data-i="speaker"></i></button>
+    <button class="cb" id="cflip" title="Переключить фронтальную/основную камеру"><i data-i="flip"></i></button>
+    <button class="cb red" id="cend" title="Завершить звонок"><i data-i="phone"></i></button>
   </div>
 </div>
 <div id="photoViewer"><button id="photoClose"><i data-i="x"></i></button><img id="photoFull" alt=""></div>
@@ -403,6 +434,22 @@ const J=(u,o)=>fetch(u,o).then(r=>r.json());
 const post=(u,b)=>J(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
 const L=s=>((s||'?')[0]).toUpperCase();
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const CREATOR_USERNAME='ramplez';
+function isCreatorAccount(username){return String(username||'').replace(/^@/,'').toLowerCase()===CREATOR_USERNAME}
+function addCreatorBadge(target,username){
+  if(!target||!isCreatorAccount(username)||target.querySelector('.creator-badge'))return target;
+  const badge=el('span','creator-badge');
+  badge.title='Аккаунт создателя Ramplez';
+  badge.setAttribute('aria-label','Аккаунт создателя Ramplez');
+  badge.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.2 8.2 3.1 3.1 6.5-6.6"/></svg>';
+  target.append(badge);
+  return target;
+}
+function usernameSub(username,cls='sub'){
+  const node=el('div',cls,'@'+username);
+  addCreatorBadge(node,username);
+  return node;
+}
 let toastT;
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>x.classList.remove('show'),3200)}
 
@@ -426,6 +473,8 @@ const P={
  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
  chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
  camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+ speaker:'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+ flip:'<path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15 21 21"/><path d="M4 4l5 5"/>',
  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
  play:'<polygon points="6 3 20 12 6 21 6 3"/>',
@@ -514,7 +563,7 @@ function renderList(arr,emptyHtml){
   if(!arr.length){const e=el('div','empty');e.innerHTML=emptyHtml||'Пока пусто.<br>Найдите человека по юзернейму в поиске.';l.append(e);return}
   arr.forEach(x=>{
     const d=el('div','item'+(x.key===cur?' act':''));
-    const mid=el('div','mid');mid.append(el('div','nm',x.name),el('div','sub',x.sub||''));
+    const mid=el('div','mid');const sub=el('div','sub',x.sub||'');if(x.sub==='@'+x.key)addCreatorBadge(sub,x.key);mid.append(el('div','nm',x.name),sub);
     const meta=el('div','meta');
     if(x.ts)meta.append(el('div','tm',fmtTime(x.ts)));
     if(x.unread)meta.append(el('div','bdg',x.unread>99?'99+':String(x.unread)));
@@ -551,7 +600,7 @@ $('#search').addEventListener('input',()=>{
 });
 
 /* ---------- шапка и панель действий ---------- */
-function setHead(name,sub,key,av){paint($('#hav'),key||'?',name,av||0);$('#hnm').textContent=name;$('#hun').textContent=sub}
+function setHead(name,sub,key,av){paint($('#hav'),key||'?',name,av||0);$('#hnm').textContent=name;$('#hun').textContent=sub||'';if(sub==='@'+key)addCreatorBadge($('#hun'),key)}
 function updateHeadBtns(){
   const ok=curType==='dm'&&peer&&peer.username!==me&&!peer.blocked&&!peer.blocked_me;
   $('#callBtn').style.display=$('#vidBtn').style.display=ok?'inline-flex':'none';
@@ -1003,7 +1052,7 @@ async function groupModal(){
   if(!Array.isArray(cs)||!cs.length)b.append(el('div','empty','Сначала сохраните контакты: откройте чат с человеком и нажмите «Сохранить контакт».'));
   else cs.forEach(c=>{
     const r=el('label','row');const cb=document.createElement('input');cb.type='checkbox';cb.value=c.username;
-    const mid=el('div','mid');mid.append(el('div','nm',c.name),el('div','sub','@'+c.username));
+    const mid=el('div','mid');mid.append(el('div','nm',c.name),usernameSub(c.username));
     r.append(cb,mkAv(c.username,c.name,c.av),mid);b.append(r);
   });
   const go=el('button','go','Создать группу');b.append(go);
@@ -1030,7 +1079,7 @@ async function groupInfoModal(){
   b.append(el('div','lbl','Участники'));
   g.members.forEach(u=>{
     const r=el('div','row');const mid=el('div','mid');
-    mid.append(el('div','nm',u.name+(u.username===me?' (вы)':'')+(u.username===g.owner?' ★':'')),el('div','sub','@'+u.username));
+    mid.append(el('div','nm',u.name+(u.username===me?' (вы)':'')+(u.username===g.owner?' ★':'')),usernameSub(u.username));
     r.append(mkAv(u.username,u.name,u.av),mid);
     if(u.username!==me)r.onclick=()=>{closeModal();openChat(u.username,'dm',u.name,u.av)};
     b.append(r);
@@ -1042,7 +1091,7 @@ async function groupInfoModal(){
 function peerModal(){
   if(!peer||peer.username===me)return;
   const b=openModal('Профиль');
-  const top=el('div','center');top.append(mkAv(peer.username,peer.name,peer.av),el('div','nm',peer.name),el('div','sub','@'+peer.username));
+  const top=el('div','center');top.append(mkAv(peer.username,peer.name,peer.av),el('div','nm',peer.name),usernameSub(peer.username));
   top.firstChild.style.cssText+=';width:84px;height:84px;font-size:32px';b.append(top);
   if(peer.name!==peer.real)b.append(el('div','sub center','Имя в Ramplez: '+peer.real));
   if(peer.bio){b.append(el('div','lbl','О себе'));b.append(el('div','sub wrap',peer.bio))}
@@ -1123,7 +1172,7 @@ async function renderAccounts(){
   if(activeTab!=='accounts')return;
   if(!Array.isArray(rows)||!rows.length){const e=el('div','empty');e.innerHTML='Контактов пока нет.<br>Откройте чат с человеком и нажмите «Сохранить контакт».';list.append(e);return}
   rows.forEach(c=>{
-    const d=el('div','item');const mid=el('div','mid');mid.append(el('div','nm',c.name),el('div','sub','@'+c.username));
+    const d=el('div','item');const mid=el('div','mid');mid.append(el('div','nm',c.name),usernameSub(c.username));
     const rm=el('button','ic');rm.title='Убрать из контактов';rm.innerHTML=I('trash');
     rm.onclick=async e=>{
       e.stopPropagation();
@@ -1136,12 +1185,45 @@ async function renderAccounts(){
     d.append(mkAv(c.username,c.name,c.av),mid,rm);d.onclick=()=>openChat(c.username,'dm',c.name,c.av);list.append(d);
   });
 }
+function creatorStatus(){const status=el('div','creator-status');status.append(el('i'),el('span','','Создатель Ramplez'));return status}
+function supportCenterModal(){
+  const b=openModal('Служба поддержки');
+  const hero=el('div','support-hero');
+  hero.append(el('div','mark','R'),el('h3','','Центр поддержки Ramplez'),el('p','','Управление аккаунтом, информация о проекте и связь с командой.'));
+  b.append(hero);
+
+  const account=el('button','support-account');
+  account.append(mkAv(me,myName,myAv));
+  const accountText=el('span','stx');
+  const accountHandle=el('small','','@'+me);addCreatorBadge(accountHandle,me);
+  accountText.append(el('b','','Мой аккаунт'),accountHandle);
+  account.append(accountText);const chev=el('span','chev');chev.innerHTML=I('chev');account.append(chev);
+  account.onclick=()=>{closeModal();setTab('profile')};
+  b.append(account);
+
+  b.append(el('div','lbl','Аккаунт создателя'));
+  const creator=el('div','creator-card');
+  const top=el('div','creator-card-top');
+  const avatar=mkAv(CREATOR_USERNAME,'Ramplez',0);
+  const info=el('div','creator-info');
+  const name=el('div','creator-name','Ramplez');
+  const handle=usernameSub(CREATOR_USERNAME,'creator-handle');
+  info.append(name,handle);top.append(avatar,info);
+  creator.append(top,el('div','creator-description','Главный профиль проекта Ramplez. Через него пользователи смогут узнавать о проекте и находить аккаунт создателя.'),creatorStatus());
+  b.append(creator);
+
+  const open=el('button','support-action');open.innerHTML=I('user')+'<span>Найти аккаунт создателя</span>';
+  open.onclick=()=>{closeModal();if(isCreatorAccount(me)){setTab('profile');return}setTab('chats');const input=$('#search');input.value=CREATOR_USERNAME;input.dispatchEvent(new Event('input'))};
+  b.append(open);
+  const note=el('div','sub wrap');note.style.margin='12px 4px 2px';note.textContent='Значок создателя — внутренняя отметка Ramplez, а не подтверждение от Meta, Microsoft или другой компании.';
+  b.append(note);
+}
 function renderSettings(){
   $('#otherTitle').textContent='Настройки';
   const pg=el('div','pg');$('#otherBody').replaceChildren(pg);
   const me1=el('button','srow card');
   me1.append(mkAv(me,myName,myAv));
-  const tx=el('span','stx');tx.append(el('b','',myName),el('small','','@'+me));
+  const tx=el('span','stx');const meHandle=el('small','','@'+me);addCreatorBadge(meHandle,me);tx.append(el('b','',myName),meHandle);
   const ch=el('span','chev');ch.innerHTML=I('chev');me1.append(tx,ch);me1.onclick=()=>setTab('profile');pg.append(me1);
 
   pg.append(sec('Внешний вид'));
@@ -1171,11 +1253,22 @@ function renderSettings(){
     sRow('star','Избранные сообщения','',savedMessagesModal),
     sRow('clock','История звонков','',callHistoryModal)
   ));
+  if(isCreatorAccount(me)){
+    const creatorState=el('div','creator-card');
+    const creatorTop=el('div','creator-card-top');
+    const creatorAvatar=mkAv(me,myName,myAv);
+    const creatorInfo=el('div','creator-info');
+    const creatorName=el('div','creator-name',myName);
+    const creatorHandle=usernameSub(me,'creator-handle');
+    creatorInfo.append(creatorName,creatorHandle);creatorTop.append(creatorAvatar,creatorInfo);
+    creatorState.append(creatorTop,el('div','creator-description','Этот профиль отмечен в Ramplez как главный аккаунт проекта и аккаунт его создателя.'),creatorStatus());
+    pg.append(creatorState);
+  }
 
   pg.append(sec('О приложении'));
   pg.append(card(
     sRow('shield','Конфиденциальность','Как мы работаем с данными',()=>{const b=openModal('Конфиденциальность');b.append(el('p','sub wrap','Ramplez использует данные аккаунта и сообщения только для работы мессенджера. Для входа не нужен номер телефона, достаточно юзернейма. Не передавайте пароль другим людям.'))}),
-    sRow('help','Поддержка','Написать @ramplez',()=>{setTab('chats');$('#search').value='ramplez';$('#search').dispatchEvent(new Event('input'))}),
+    sRow('help','Служба поддержки','Мой аккаунт и аккаунт создателя',supportCenterModal),
     sRow('chat','Ramplez 2.0','Версия приложения',()=>{},{noChev:true})
   ));
   const gap=el('div');gap.style.height='14px';pg.append(gap);
@@ -1189,7 +1282,7 @@ async function renderProfile(){
   if(!p.ok){pg.append(el('div','empty','Не удалось загрузить профиль'));return}
   const c=el('div','pcard');
   c.append(el('div','pban'),mkAv(me,p.name,p.av),el('h2','',p.name));
-  const un=el('button','pun','@'+me);un.onclick=()=>copyText('@'+me);c.append(un);
+  const un=el('button','pun','@'+me);addCreatorBadge(un,me);un.onclick=()=>copyText('@'+me);c.append(un);
   c.append(el('div','pbio',p.bio||'Расскажите о себе'));
   c.append(el('div','pmeta',p.birthday?('День рождения: '+p.birthday.split('-').reverse().join('.')):'День рождения не указан'));
   const eb=el('button','pbtn');eb.innerHTML=I('edit')+'<span>Редактировать</span>';eb.onclick=myProfileModal;c.append(eb);
@@ -1212,6 +1305,7 @@ $('#menu').onclick=()=>{
 /* ---------- звонки (WebRTC) ---------- */
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
 let pc=null,localStream=null,callPeer=null,callVideo=false,pendingOffer=null,pendingIce=[],ringTimer=null,callTick=null,callT0=0;
+let cameraFacing='user',cameraSwitching=false,selectedOutputId='default';
 const sig=(kind,extra)=>socket.emit('call',Object.assign({to:callPeer,kind},extra||{}));
 let ringCtx=null,ringInt=null;
 function startRing(){
@@ -1228,6 +1322,8 @@ function showCall(name,status,mode,key,av){
   $('#cacc').style.display=mode==='in'?'':'none';
   $('#cmute').style.display=mode==='in'?'none':'';
   $('#ccam').style.display=(mode!=='in'&&callVideo)?'':'none';
+  $('#cflip').style.display=(mode!=='in'&&callVideo)?'':'none';
+  $('#cspeaker').style.display=mode==='in'?'none':'';
   $('#cmute').classList.remove('off');$('#ccam').classList.remove('off');
 }
 function makePC(){
@@ -1244,13 +1340,20 @@ function makePC(){
   };
 }
 async function flushIce(){for(const c of pendingIce){try{await pc.addIceCandidate(c)}catch(e){}}pendingIce=[]}
+function setLocalPreview(){
+  const track=localStream&&localStream.getVideoTracks()[0];
+  const facing=track&&track.getSettings?track.getSettings().facingMode:null;
+  if(facing==='environment'||facing==='user')cameraFacing=facing;
+  $('#lv').srcObject=localStream;
+  $('#lv').classList.toggle('rear',cameraFacing==='environment');
+}
 async function startCall(video){
   if(pc||pendingOffer||curType!=='dm'||!peer)return;
   if(!navigator.mediaDevices){toast('Звонки работают только по https');return}
   callPeer=cur;callVideo=video;
-  try{localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:video})}
+  try{localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:{ideal:'user'}}:false})}
   catch(e){toast('Нет доступа к микрофону/камере');callPeer=null;return}
-  $('#lv').srcObject=localStream;makePC();
+  setLocalPreview();makePC();
   localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
   const offer=await pc.createOffer();await pc.setLocalDescription(offer);
   sig('offer',{data:pc.localDescription,video});
@@ -1261,7 +1364,8 @@ function cleanupCall(msg){
   stopRing();clearTimeout(ringTimer);clearInterval(callTick);
   if(pc){pc.close();pc=null}
   if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
-  $('#rv').srcObject=null;$('#lv').srcObject=null;
+  $('#rv').srcObject=null;$('#lv').srcObject=null;$('#lv').classList.remove('rear');
+  selectedOutputId='default';$('#cspeaker').classList.remove('active');$('#cspeaker').title='Громкая связь / выбрать динамик';
   pendingOffer=null;pendingIce=[];callPeer=null;
   $('#call').classList.remove('open','live','vid');
   if(msg)toast(msg);
@@ -1272,11 +1376,93 @@ $('#vidBtn').onclick=()=>startCall(true);
 $('#cend').onclick=()=>endCall(true);
 $('#cmute').onclick=()=>{if(!localStream)return;const t=localStream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;$('#cmute').classList.toggle('off',!t.enabled)};
 $('#ccam').onclick=()=>{if(!localStream)return;const t=localStream.getVideoTracks()[0];if(!t)return;t.enabled=!t.enabled;$('#ccam').classList.toggle('off',!t.enabled)};
+async function toggleSpeaker(){
+  const remote=$('#rv'),media=navigator.mediaDevices;
+  if(typeof remote.setSinkId!=='function'){
+    toast('Браузер не умеет переключать динамик. Включи «Громкую связь» в панели звонка телефона.');
+    return;
+  }
+  if(selectedOutputId!=='default'){
+    try{
+      await remote.setSinkId('default');selectedOutputId='default';
+      $('#cspeaker').classList.remove('active');$('#cspeaker').title='Громкая связь / выбрать динамик';
+      toast('Возвращён стандартный вывод звука');
+    }catch(e){toast('Не удалось вернуть стандартный динамик')}
+    return;
+  }
+  if(!media||typeof media.selectAudioOutput!=='function'){
+    toast('Браузер не даёт выбрать динамик отдельно. Включи «Громкую связь» в панели телефона.');
+    return;
+  }
+  try{
+    const device=await media.selectAudioOutput();
+    await remote.setSinkId(device.deviceId);
+    selectedOutputId=device.deviceId;
+    $('#cspeaker').classList.add('active');
+    $('#cspeaker').title=device.label?('Вывод звука: '+device.label):'Выбран аудиовыход';
+    toast(device.label?('Звук выводится через: '+device.label):'Аудиовыход выбран');
+  }catch(e){
+    if(e.name!=='NotAllowedError'&&e.name!=='AbortError')toast('Не удалось выбрать аудиовыход');
+  }
+}
+$('#cspeaker').onclick=toggleSpeaker;
+async function switchCamera(){
+  if(cameraSwitching||!callVideo||!localStream||!pc)return;
+  const oldTrack=localStream.getVideoTracks()[0];
+  if(!oldTrack)return;
+  const sender=pc.getSenders().find(x=>x.track&&x.track.kind==='video');
+  if(!sender){toast('Камера сейчас недоступна');return}
+  cameraSwitching=true;
+  const settings=oldTrack.getSettings?oldTrack.getSettings():{};
+  const current=settings.facingMode||cameraFacing;
+  const next=current==='environment'?'user':'environment';
+  const wasEnabled=oldTrack.enabled;
+  let cameraStream=null,oldReleased=false;
+  try{
+    try{
+      cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:next}}});
+    }catch(firstError){
+      // Some phones can open only one camera at a time, so release the old track and retry.
+      oldTrack.stop();localStream.removeTrack(oldTrack);oldReleased=true;
+      try{
+        cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:next}}});
+      }catch(secondError){
+        cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next}}});
+      }
+    }
+    const newTrack=cameraStream.getVideoTracks()[0];
+    if(!newTrack)throw new Error('Camera track unavailable');
+    await sender.replaceTrack(newTrack);
+    newTrack.enabled=wasEnabled;
+    if(!oldReleased){localStream.removeTrack(oldTrack);oldTrack.stop()}
+    localStream.addTrack(newTrack);
+    const actualFacing=newTrack.getSettings?newTrack.getSettings().facingMode:null;
+    cameraFacing=(actualFacing==='environment'||actualFacing==='user')?actualFacing:next;
+    setLocalPreview();
+    $('#ccam').classList.toggle('off',!newTrack.enabled);
+    toast(cameraFacing==='environment'?'Включена основная камера':'Включена фронтальная камера');
+  }catch(e){
+    if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
+    if(oldReleased){
+      try{
+        const restore=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:current}}});
+        const restoredTrack=restore.getVideoTracks()[0];
+        if(restoredTrack){
+          restoredTrack.enabled=wasEnabled;await sender.replaceTrack(restoredTrack);
+          localStream.addTrack(restoredTrack);cameraFacing=current;setLocalPreview();
+          $('#ccam').classList.toggle('off',!restoredTrack.enabled);
+        }
+      }catch(restoreError){}
+    }
+    toast('Не удалось переключить камеру. Проверь доступ к камере и наличие второй камеры.');
+  }finally{cameraSwitching=false}
+}
+$('#cflip').onclick=switchCamera;
 $('#cacc').onclick=async()=>{
   const d=pendingOffer;if(!d)return;pendingOffer=null;stopRing();
-  try{localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:callVideo})}
+  try{localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:callVideo?{facingMode:{ideal:'user'}}:false})}
   catch(e){toast('Нет доступа к микрофону/камере');sig('decline');cleanupCall();return}
-  $('#lv').srcObject=localStream;makePC();
+  setLocalPreview();makePC();
   localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
   await pc.setRemoteDescription(d.data);await flushIce();
   const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
