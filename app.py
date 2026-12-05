@@ -100,15 +100,14 @@ def active_ban(c, u):
 @app.before_request
 def enforce_account_ban():
     u = me()
-    if not u or request.endpoint in ("login_page", "login", "register", "logout", "static", "sw"):
+    if not u or request.endpoint in ("login_page", "login", "register", "logout", "static", "sw", "index", "ban_status"):
         return None
     with db() as c:
         ban = active_ban(c, u)
     if ban:
-        session.clear()
         if request.path.startswith("/api/"):
             return jsonify(ok=False, banned=True, error="Аккаунт заблокирован", reason=ban["reason"] or "Не указана", expires_at=ban["expires_at"]), 403
-        return redirect("/login?banned=1")
+        return redirect("/")
     return None
 
 
@@ -310,7 +309,21 @@ def index():
     if not r:
         session.clear()
         return redirect("/login")
-    return render_template("chat.html", username=me(), name=r["name"], av=r["av"] or 0)
+    with db() as c:
+        ban = active_ban(c, me())
+        ban_info = ({"reason": ban["reason"] or "Причина не указана", "expires_at": ban["expires_at"]} if ban else None)
+    return render_template("chat.html", username=me(), name=r["name"], av=r["av"] or 0, ban_info=ban_info)
+
+
+@app.route("/api/ban_status")
+def ban_status():
+    if not me():
+        return jsonify(ok=False), 401
+    with db() as c:
+        ban = active_ban(c, me())
+        if not ban:
+            return jsonify(ok=True, banned=False)
+        return jsonify(ok=True, banned=True, reason=ban["reason"] or "Причина не указана", expires_at=ban["expires_at"])
 
 
 @app.route("/login")
@@ -362,12 +375,11 @@ def login():
         row = c.execute("SELECT * FROM users WHERE username=?", (u,)).fetchone()
     if not row or not check_password_hash(row["pw"], d.get("password") or ""):
         return jsonify(ok=False, error="Неверный юзернейм или пароль")
+    session["u"] = u
     with db() as c:
         ban = active_ban(c, u)
     if ban:
-        until = "навсегда" if ban["expires_at"] is None else time.strftime("%d.%m.%Y %H:%M", time.localtime(ban["expires_at"]))
-        return jsonify(ok=False, banned=True, error="Аккаунт заблокирован до " + until, reason=ban["reason"] or "Не указана")
-    session["u"] = u
+        return jsonify(ok=True, banned=True, reason=ban["reason"] or "Причина не указана", expires_at=ban["expires_at"])
     return jsonify(ok=True)
 
 
@@ -974,7 +986,7 @@ def admin_ban():
             return jsonify(ok=False, error="Пользователь не найден"), 404
         c.execute("INSERT OR REPLACE INTO user_bans(username,reason,created_by,created_at,expires_at) VALUES(?,?,?,?,?)", (target, reason, me(), now, expires))
         c.execute("INSERT INTO admin_audit(admin,action,target,details,ts) VALUES(?,?,?,?,?)", (me(), "Блокировка", target, f"Срок: {label}. Причина: {reason or 'не указана'}", now))
-    socketio.emit("force_logout", {"reason":"Аккаунт заблокирован"}, room=target)
+    socketio.emit("account_banned", {"reason": reason or "Нарушение правил Ramplez", "expires_at": expires}, room=target)
     return jsonify(ok=True)
 
 
@@ -1070,3 +1082,4 @@ def on_call(d):
 if __name__ == "__main__":
     socketio.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 5000)),
                  allow_unsafe_werkzeug=True)
+
