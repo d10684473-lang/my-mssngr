@@ -1,4 +1,4 @@
-яimport base64, io, json, os, re, sqlite3, threading, time
+import base64, io, json, os, re, sqlite3, threading, time
 from flask import (Flask, request, session, jsonify, render_template, redirect,
                    send_file, send_from_directory)
 from flask_socketio import SocketIO, join_room, emit
@@ -594,6 +594,7 @@ def clear_chat(k):
             WHERE (sender=? AND receiver=?) OR (sender=? AND receiver=?)""", (m, k, k, m)).fetchone()[0]
         if mid:
             c.execute("INSERT OR REPLACE INTO cleared VALUES(?,?,?)", (m, k, mid))
+        # при удалении чата человек убирается и из сохранённых контактов
         c.execute("DELETE FROM contacts WHERE owner=? AND username=?", (m, k))
     return jsonify(ok=True)
 
@@ -642,6 +643,22 @@ def delete_contact(u):
         return jsonify(ok=False), 401
     with db() as c:
         c.execute("DELETE FROM contacts WHERE owner=? AND username=?", (m, u.lower()))
+    return jsonify(ok=True)
+
+
+@app.route("/api/block", methods=["POST"])
+def block():
+    m = me()
+    if not m:
+        return jsonify(ok=False), 401
+    d = request.get_json(force=True)
+    u = (d.get("username") or "").lower()
+    with db() as c:
+        if d.get("block"):
+            c.execute("INSERT OR REPLACE INTO blocks VALUES(?,?)", (m, u))
+        else:
+            c.execute("DELETE FROM blocks WHERE owner=? AND username=?", (m, u))
+    socketio.emit("peer", {"u": m}, room=u)
     return jsonify(ok=True)
 
 
