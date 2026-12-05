@@ -1002,6 +1002,9 @@ def admin_unban():
         cur = c.execute("DELETE FROM user_bans WHERE username=?", (target,))
         if not cur.rowcount: return jsonify(ok=False, error="Активная блокировка не найдена"), 404
         c.execute("INSERT INTO admin_audit(admin,action,target,details,ts) VALUES(?,?,?,?,?)", (me(), "Разблокировка", target, "Блокировка снята вручную", now))
+    # Notify an already-open banned session immediately; the client also polls
+    # /api/ban_status in case its socket was disconnected while the ban was active.
+    socketio.emit("account_unbanned", {"username": target}, room=target)
     return jsonify(ok=True)
 
 
@@ -1082,4 +1085,3 @@ def on_call(d):
 if __name__ == "__main__":
     socketio.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 5000)),
                  allow_unsafe_werkzeug=True)
-
