@@ -2065,7 +2065,12 @@ def on_call(d):
         if p and p["from"] == to:
             PENDING.pop(m, None)
     emit("call", payload, room=to)
+@app.route('/google8847eb4b50761aa2.html')
+def google_verification():
+    return 'google-site-verification: google8847eb4b50761aa2.html'
 
+if __name__ == '__main__':
+    app.run(debug=True)
 
 if __name__ == "__main__":
     socketio.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 5000)),
