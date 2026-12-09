@@ -478,15 +478,18 @@ button:active,.ic:active{transform:scale(.97)}
 
   <aside id="side">
     <div id="paneChats">
-      <div class="side-head">
-        <div class="brand"><div class="mark">R</div><b>Ramplez</b></div>
-        <div class="side-actions">
-          <span id="connectionState" class="connection-state offline"><i></i><span>Нет связи</span></span>
-          <button class="ic" id="archiveToggle" title="Архив чатов"><i data-i="archive"></i></button>
-          <button class="ic" id="newGroup" title="Создать группу"><i data-i="users"></i></button>
-          <button class="ic" id="menu" title="Меню"><i data-i="dots"></i></button>
-        </div>
-      </div>
+     <div class="side-head">
+  <div class="brand">
+    <b>Ramplez</b>
+    <span id="connectionState" class="connection-state offline"><i></i><span>Нет связи</span></span>
+  </div>
+  <div class="side-actions">
+    <button class="ic" id="focusBtn" title="Тихий час"><i data-i="clock"></i></button>
+    <button class="ic" id="archiveToggle" title="Архив чатов"><i data-i="archive"></i></button>
+    <button class="ic" id="newGroup" title="Создать группу"><i data-i="users"></i></button>
+    <button class="ic" id="menu" title="Меню"><i data-i="dots"></i></button>
+  </div>
+</div>
       <div class="sbox"><i data-i="search"></i><input id="search" placeholder="Поиск людей и чатов" autocomplete="off"></div>
       <div class="chat-filters" id="chatFilters">
         <button class="filter-chip active" data-filter="all">Все</button>
