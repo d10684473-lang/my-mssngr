@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a27">
+<title>Вход — Ramplez Beta</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/static/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080e18;--panel:#111c29;--line:#2a3b50;--text:#f2f7fc;--muted:#98aabd;--accent:#49bdc4;--accent2:#7485ff;--danger:#ff707d;--good:#5be0ad;--ease:cubic-bezier(.2,.75,.25,1)}
+*{box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 12%,#17414d 0,transparent 38%),radial-gradient(ellipse at 92% 90%,#29264f 0,transparent 40%),linear-gradient(145deg,#080e18,#0b1421 55%,#101326);color:var(--text);display:grid;place-items:center;padding:24px;overflow-x:hidden}
+button,input{font:inherit}
+.shell{width:min(100%,1000px);display:grid;grid-template-columns:1.05fr .95fr;background:rgba(17,28,41,.94);border:1px solid rgba(154,181,202,.2);border-radius:30px;overflow:hidden;box-shadow:0 32px 100px #0009,0 1px 0 #ffffff0b inset;backdrop-filter:blur(22px);animation:shellIn .65s var(--ease) both}
+@keyframes shellIn{from{opacity:0;transform:translateY(12px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
+.brand-side{padding:54px 48px;display:flex;flex-direction:column;justify-content:space-between;min-height:620px;background:linear-gradient(145deg,#163b49,#17243a 65%,#282449);position:relative;overflow:hidden}
+.brand-side:after{content:"";position:absolute;width:330px;height:330px;border:1px solid #ffffff19;border-radius:50%;right:-120px;bottom:-110px;box-shadow:0 0 0 38px #ffffff08,0 0 0 78px #ffffff06}
+.logo{display:flex;align-items:center;gap:13px;font-size:24px;font-weight:800;letter-spacing:-1px}
+.mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#4cc2c9,#5d6ee8);font-size:28px;font-weight:800;color:white;box-shadow:0 10px 26px #0004}
+.brand-copy{position:relative;z-index:1;margin:65px 0}
+.brand-copy h1{font-size:clamp(34px,4.2vw,52px);line-height:1.06;letter-spacing:-2px;margin:0 0 18px}
+.brand-copy p{font-size:15px;line-height:1.7;color:#c0d0dc;max-width:390px;margin:0}
+.features{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;z-index:1}
+.feature{display:flex;gap:10px;align-items:center;color:#d8e7ef;font-size:12px;padding:12px;border:1px solid #ffffff18;background:#ffffff0b;border-radius:14px;min-height:58px}
+.feature i{font-style:normal;width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:10px;background:#ffffff16}
+.brand-foot{color:#a8bdca;font-size:11px;position:relative;z-index:1}
+.form-side{padding:46px 46px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.form-head h2{font-size:27px;letter-spacing:-.8px;margin:0 0 8px}
+.form-head p{color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 25px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#0b1420;border:1px solid var(--line);border-radius:13px;margin-bottom:24px}
+.tabs button{padding:11px;border-radius:10px;color:var(--muted);font-weight:700;border:0;background:transparent;cursor:pointer;transition:background .28s cubic-bezier(.22,.8,.25,1),color .28s ease,box-shadow .28s ease,transform .28s ease}
+.tabs button.active{background:#24384b;color:white;box-shadow:0 2px 8px #0003}
+.tabs button:active{transform:scale(.985)}
+.field{display:block;margin:15px 0}
+.field span{display:block;font-size:12px;color:#c2d0db;font-weight:600;margin:0 0 8px}
+.field input{width:100%;height:50px;padding:0 14px;border:1px solid var(--line);border-radius:13px;background:#0b1420;color:var(--text);outline:none;transition:border-color .22s var(--ease),box-shadow .22s var(--ease),background .22s var(--ease),transform .22s var(--ease)}
+.field input:hover{border-color:#405873;background:#0d1826}
+.field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #42a5b51e}
+.field input::placeholder{color:#64798b}
+.username-wrap{position:relative}
+.username-wrap input{padding-right:52px}
+.username-wrap .username-state{position:absolute;right:13px;top:50%;transform:translateY(-50%);width:22px;height:22px;margin:0!important;padding:0!important;border:0;border-radius:0;background:transparent!important;display:flex!important;align-items:center;justify-content:center;font-family:Arial,sans-serif;font-size:20px;font-weight:700;line-height:1;opacity:0;transition:opacity .2s var(--ease),color .2s var(--ease);pointer-events:none;z-index:2}
+.username-state.show{opacity:1}
+.username-state.free{color:var(--good);background:#51d6a21a}
+.username-state.taken{color:var(--danger);background:#ff6d781a}
+.username-wrap .username-state.invalid{color:#e0a45a;background:#e0a45a18;font-size:15px}
+.username-wrap .username-state.checking{color:var(--muted);background:#91a3b418;font-size:14px}
+.hint{font-size:11px;color:var(--muted);margin-top:7px;min-height:15px}
+.hint.good{color:var(--good)}.hint.bad{color:var(--danger)}
+.primary{width:100%;height:51px;border:1px solid #ffffff18;border-radius:14px;background:linear-gradient(105deg,#35aeb8 0%,#527fe7 55%,#7775ee 100%);color:white;font-weight:800;letter-spacing:.1px;cursor:pointer;margin-top:13px;box-shadow:0 10px 26px #334fae38,0 1px 0 #ffffff26 inset;transition:transform .22s var(--ease),filter .22s var(--ease),box-shadow .22s var(--ease)}
+.primary:hover{filter:brightness(1.09);transform:translateY(-2px);box-shadow:0 14px 30px #334fae50,0 1px 0 #ffffff26 inset}.primary:active{transform:translateY(0) scale(.992)}.primary:disabled{opacity:.58;cursor:wait;transform:none}
+button:focus-visible{outline:2px solid #8de4e7;outline-offset:3px}
+.link{display:block;margin:18px auto 0;background:none;border:0;color:#7fcbd3;font-size:12px;cursor:pointer}
+.message{display:none;padding:11px 13px;border-radius:11px;background:#3b222b;color:#ffb7be;font-size:12px;line-height:1.5;margin:13px 0}
+.message.show{display:block}
+.recovery{display:none;margin-top:15px;padding:16px;border:1px solid #397666;background:linear-gradient(145deg,#10332f,#102822);border-radius:15px;box-shadow:0 14px 34px #0002;animation:recoveryIn .32s var(--ease) both}
+@keyframes recoveryIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.recovery.show{display:block}.recovery b{display:block;font-size:12px;margin-bottom:7px}.recovery code{display:block;font-size:18px;letter-spacing:2px;color:#8df0c4;overflow-wrap:anywhere}
+.recovery p{font-size:11px;line-height:1.5;color:#b2c9c2;margin:8px 0}
+.recovery button{border:1px solid #4b8374;background:#1b4940;color:#e1fff3;border-radius:10px;padding:10px 13px;font-size:12px;font-weight:750;cursor:pointer;transition:transform .2s var(--ease),background .2s var(--ease),border-color .2s var(--ease)}
+.recovery button:hover{background:#235b4e;border-color:#65a894;transform:translateY(-1px)}
+.recovery .continue{margin-left:7px;background:linear-gradient(105deg,#329e9f,#5575dc);border-color:#ffffff20;color:#fff}
+.recovery .recovery-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.recovery .recovery-actions button{margin:0}
+#recoveryCode{user-select:all;-webkit-user-select:all;cursor:text;padding:9px 10px;border-radius:9px;background:#071c19;border:1px dashed #4b8374;letter-spacing:2px}
+.admin-code{display:none}.admin-code.show{display:block}
+.field[hidden]{display:none!important}
+.beta-notice{display:flex;gap:11px;align-items:flex-start;padding:12px 13px;margin:0 0 20px;border:1px solid #b58a443d;border-radius:13px;background:linear-gradient(120deg,#9b702018,#d7a34d0b);color:#e8d5b2;font-size:11px;line-height:1.55}
+.beta-notice .beta-icon{width:27px;height:27px;flex:none;display:grid;place-items:center;border-radius:9px;background:#d5a34a20;color:#f1c46f;font-size:15px}
+.beta-notice strong{display:block;color:#f4d69b;font-size:12px;margin-bottom:2px}
+.form-side .form-head,.form-side .tabs,.form-side #authForm,.form-side #recoverBtn,.form-side #recoverDialog{opacity:1;transform:translateY(0);filter:blur(0);transition:opacity .28s var(--ease),transform .34s var(--ease),filter .28s var(--ease)}
+.form-side.mode-changing .form-head,.form-side.mode-changing .tabs,.form-side.mode-changing #authForm,.form-side.mode-changing #recoverBtn,.form-side.mode-changing #recoverDialog{opacity:0;transform:translateY(11px);filter:blur(1px);pointer-events:none}
+#nameField:not([hidden]),#confirmField:not([hidden]){animation:fieldAppear .34s cubic-bezier(.22,.8,.25,1) both}
+@keyframes fieldAppear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.recovery{box-shadow:0 12px 30px #0002}
+@media(max-width:760px){.features{display:none}}
+.legal{font-size:10px;color:#718497;line-height:1.5;margin-top:20px;text-align:center}
+@media(max-width:760px){body{padding:12px}.shell{grid-template-columns:1fr;border-radius:22px;max-width:480px}.brand-side{min-height:auto;padding:22px 24px 18px}.brand-copy{margin:27px 0 18px}.brand-copy h1{font-size:30px}.brand-copy p{font-size:12px}.features{display:none}.brand-foot{display:none}.logo{font-size:20px}.mark{width:40px;height:40px}.form-side{padding:28px 24px 30px}.form-head h2{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <section class="brand-side">
+    <div class="logo"><span class="mark">R</span><span>ramplez <small style="font-size:11px;letter-spacing:.2px;color:#a9dce0;font-weight:700">BETA</small></span></div>
+    <div class="brand-copy">
+      <h1>Твои люди.<br>Твой Ramplez.</h1>
+      <p>Общайся. Создавай своё. Оставайся на связи.</p>
+    </div>
+    <div class="features">
+      <div class="feature"><i>✦</i><span>Личные чаты и групповые беседы</span></div>
+      <div class="feature"><i>◉</i><span>Голосовые и видеозвонки</span></div>
+      <div class="feature"><i>⌁</i><span>Контакты и быстрый поиск</span></div>
+    </div>
+    <div class="brand-foot">Ramplez Beta · Пространство для общения</div>
+  </section>
+  <section class="form-side">
+    <div class="form-head">
+      <h2 id="title">С возвращением</h2>
+      <p id="subtitle">Войдите, чтобы продолжить общение.</p>
+    </div>
+    <div class="beta-notice" role="status" aria-label="Бета-тестирование"><span class="beta-icon">⚗</span><div><strong>Ramplez Beta — идёт тестирование</strong>Мессенджер находится в стадии бета-тестирования. Некоторые функции могут работать нестабильно, возможны ошибки и временные сбои. Спасибо, что помогаете нам улучшать Ramplez!</div></div>
+    <div class="tabs">
+      <button id="loginTab" class="active" type="button">Войти</button>
+      <button id="registerTab" type="button">Создать аккаунт</button>
+    </div>
+    <form id="authForm">
+      <label class="field"><span>Юзернейм</span><div class="username-wrap"><input id="username" autocomplete="username" placeholder="например, ilya_123" minlength="3" maxlength="20" required><span class="username-state" id="usernameState" aria-hidden="true"></span></div><div class="hint" id="userHint">Латинские буквы, цифры и _</div></label>
+      <label class="field" id="nameField" hidden><span>Имя в Ramplez</span><input id="displayName" maxlength="40" autocomplete="name" placeholder="Как вас называть?"></label>
+      <label class="field"><span>Пароль</span><input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="Не менее 8 символов" required></label>
+      <label class="field" id="confirmField" hidden><span>Повторите пароль</span><input id="confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Повторите пароль"></label>
+      <label class="field admin-code" id="adminCodeField"><span>Код создателя · только для регистрации @ramplez</span><input id="adminCode" type="password" autocomplete="off" placeholder="Секретный код из настроек Render"><div class="hint">Обычным пользователям это поле не требуется. Не сообщайте код никому.</div></label>
+      <div class="message" id="message" role="alert"></div>
+      <button class="primary" id="submit" type="submit">Войти</button>
+    </form>
+    <button class="link" id="recoverBtn" type="button">Восстановить доступ</button>
+    <div class="recovery" id="recoverDialog" aria-label="Восстановление доступа">
+      <b>Восстановление аккаунта</b>
+      <label class="field"><span>Юзернейм</span><input id="recoverUser" autocomplete="username" placeholder="Ваш юзернейм"></label>
+      <label class="field"><span>Код восстановления</span><input id="recoverCode" autocomplete="off" placeholder="16 символов"></label>
+      <label class="field"><span>Новый пароль</span><input id="recoverPassword" type="password" minlength="8" placeholder="Не менее 8 символов"></label>
+      <button id="recoverSubmit" type="button">Обновить пароль</button>
+    </div>
+    <div class="recovery" id="recovery">
+      <b>Ваш код восстановления</b><code id="recoveryCode"></code>
+      <p>Сохраните его в безопасном месте. Он показывается только после входа или регистрации и поможет восстановить доступ.</p>
+      <div class="recovery-actions"><button id="copyRecovery" type="button">Скопировать код</button><button id="continueAfterRecovery" class="continue" type="button">Продолжить в Ramplez</button></div>
+      <p id="copyRecoveryHint" aria-live="polite">Сначала сохраните код: после закрытия этого окна посмотреть его снова не получится.</p>
+    </div>
+    <div class="legal">Создавая аккаунт, используйте надёжный пароль и не передавайте его другим людям.</div>
+  </section>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+let mode='login',checkTimer=null,lastCheck='',recoveryNeedsLogin=false;
+function showMessage(text){const m=$('#message');m.textContent=text||'';m.classList.toggle('show',!!text)}
+let checkSequence=0;
+function setUsernameState(kind,symbol){
+  const state=$('#usernameState');
+  state.className='username-state'+(kind?' show '+kind:'');
+  state.textContent=symbol||'';
+  state.title=kind==='free'?'Юзернейм свободен':kind==='taken'?'Юзернейм занят':kind==='invalid'?'Некорректный юзернейм':kind==='checking'?'Проверяем юзернейм':'';
+}
+function checkUsername(){
+  clearTimeout(checkTimer);
+  const seq=++checkSequence;
+  const u=$('#username').value.trim().toLowerCase();
+  const isCreator=u==='ramplez';
+  $('#adminCodeField').classList.toggle('show',mode==='register'&&isCreator);
+  if(mode!=='register'){
+    setUsernameState('', '');
+    $('#userHint').textContent='Латинские буквы, цифры и _';$('#userHint').className='hint';
+    return;
+  }
+  if(!u){
+    setUsernameState('', '');
+    $('#userHint').textContent='Латинские буквы, цифры и _';$('#userHint').className='hint';
+    return;
+  }
+  if(!/^[a-z0-9_]{3,20}$/.test(u)){
+    setUsernameState('invalid','!');
+    $('#userHint').textContent='3–20 символов: a-z, 0-9, _';$('#userHint').className='hint bad';
+    return;
+  }
+  setUsernameState('checking','…');
+  $('#userHint').textContent='Проверяем юзернейм…';$('#userHint').className='hint';
+  checkTimer=setTimeout(async()=>{
+    if(mode!=='register'||seq!==checkSequence||u!==$('#username').value.trim().toLowerCase())return;
+    try{
+      const r=await fetch('/api/check?u='+encodeURIComponent(u),{cache:'no-store'});
+      const d=await r.json();
+      if(seq!==checkSequence||u!==$('#username').value.trim().toLowerCase())return;
+      lastCheck=u;
+      if(!d.valid){setUsernameState('invalid','!');$('#userHint').textContent='3–20 символов: a-z, 0-9, _';$('#userHint').className='hint bad'}
+      else if(d.free){setUsernameState('free','✓');$('#userHint').textContent='Юзернейм свободен';$('#userHint').className='hint good'}
+      else{setUsernameState('taken','×');$('#userHint').textContent='Этот юзернейм уже занят';$('#userHint').className='hint bad'}
+      $('#adminCodeField').classList.toggle('show',!!d.admin_code_required);
+    }catch(e){
+      if(seq!==checkSequence)return;
+      setUsernameState('invalid','!');
+      $('#adminCodeField').classList.toggle('show',isCreator);
+      $('#userHint').textContent='Не удалось проверить юзернейм';$('#userHint').className='hint bad';
+    }
+  },280);
+}
+let modeTransition=0;
+function setMode(next){
+  if(next===mode)return;
+  mode=next;
+  const token=++modeTransition;
+  const panel=document.querySelector('.form-side');
+  panel.classList.add('mode-changing');
+  showMessage('');$('#recovery').classList.remove('show');
+  window.setTimeout(()=>{
+    if(token!==modeTransition)return;
+    $('#loginTab').classList.toggle('active',mode==='login');$('#registerTab').classList.toggle('active',mode==='register');
+    $('#title').textContent=mode==='login'?'С возвращением':'Создать аккаунт';
+    $('#subtitle').textContent=mode==='login'?'Войдите, чтобы продолжить общение.':'Присоединяйтесь к Ramplez — регистрация займёт минуту.';
+    $('#nameField').hidden=mode!=='register';$('#confirmField').hidden=mode!=='register';
+    $('#password').autocomplete=mode==='login'?'current-password':'new-password';
+    $('#submit').textContent=mode==='login'?'Войти':'Зарегистрироваться';
+    $('#recoverBtn').hidden=mode!=='login';
+    $('#adminCodeField').classList.remove('show');
+    $('#userHint').textContent='Латинские буквы, цифры и _';$('#userHint').className='hint';
+    setUsernameState('', '');
+    checkUsername();
+    requestAnimationFrame(()=>panel.classList.remove('mode-changing'));
+  },130);
+}
+$('#loginTab').onclick=()=>setMode('login');$('#registerTab').onclick=()=>setMode('register');
+$('#username').addEventListener('input',checkUsername);
+$('#authForm').addEventListener('submit',async e=>{
+  e.preventDefault();showMessage('');
+  const username=$('#username').value.trim().toLowerCase(),password=$('#password').value;
+  const btn=$('#submit');btn.disabled=true;btn.textContent='Подождите…';
+  try{
+    let url,body;
+    if(mode==='login'){url='/api/login';body={username,password}}
+    else{
+      if(password.length<8)throw new Error('Пароль должен содержать минимум 8 символов.');
+      if(password!==$('#confirm').value)throw new Error('Пароли не совпадают.');
+      url='/api/register';body={username,password,name:$('#displayName').value.trim(),admin_code:$('#adminCode').value};
+    }
+    const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.ok)throw new Error(data.error||'Не удалось выполнить запрос.');
+    if(data.recovery_code){$('#recoveryCode').textContent=data.recovery_code;$('#recovery').classList.add('show');$('#copyRecovery').textContent='Скопировать код';$('#copyRecoveryHint').textContent='Сохраните код в безопасном месте. После ухода с этой страницы он больше не будет показан.'}
+    if(data.banned){throw new Error('Аккаунт ограничен: '+(data.reason||'причина не указана'))}
+    if(mode==='register'&&data.recovery_code){
+      btn.textContent='Аккаунт создан';btn.disabled=true;
+      $('#message').textContent='Аккаунт создан! Сначала скопируйте код восстановления. В чаты перейдёте только после нажатия отдельной кнопки.';
+      $('#message').classList.add('show');
+      $('#recovery').scrollIntoView({behavior:'smooth',block:'nearest'});
+    }else if(data.recovery_code){
+      $('#message').textContent='Для вашего аккаунта создан новый код восстановления. Сохраните его перед продолжением.';
+      $('#message').classList.add('show');
+      $('#submit').disabled=true;
+    }else location.href='/';
+  }catch(err){showMessage(err.message||'Ошибка соединения')}
+  finally{if(!$('#recovery').classList.contains('show')){btn.disabled=false;btn.textContent=mode==='login'?'Войти':'Зарегистрироваться'}}
+});
+$('#recoverBtn').onclick=()=>$('#recoverDialog').classList.toggle('show');
+$('#recoverSubmit').onclick=async()=>{
+  const username=$('#recoverUser').value.trim().toLowerCase(),code=$('#recoverCode').value.trim(),password=$('#recoverPassword').value;
+  if(!username||!code||password.length<8){showMessage('Заполните поля. Новый пароль — минимум 8 символов.');return}
+  try{
+    const r=await fetch('/api/recover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,recovery_code:code,new_password:password})});
+    const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Не удалось восстановить аккаунт');
+    $('#recoverDialog').classList.remove('show');$('#recoveryCode').textContent=d.recovery_code||'';if(d.recovery_code){recoveryNeedsLogin=true;$('#recovery').classList.add('show');$('#copyRecovery').textContent='Скопировать код';$('#copyRecoveryHint').textContent='Пароль обновлён. Сохраните новый код восстановления, затем вернитесь ко входу.';$('#continueAfterRecovery').textContent='Вернуться ко входу';}showMessage('Пароль обновлён. Сохраните новый код восстановления, затем войдите с новым паролем.');$('#username').value=username;$('#password').focus();
+  }catch(e){showMessage(e.message)}
+};
+async function copyRecoveryCode(){
+  const code=$('#recoveryCode').textContent.trim(),hint=$('#copyRecoveryHint'),button=$('#copyRecovery');
+  if(!code)return;
+  try{
+    if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(code)}
+    else{
+      const helper=document.createElement('textarea');helper.value=code;helper.setAttribute('readonly','');helper.style.position='fixed';helper.style.opacity='0';helper.style.pointerEvents='none';document.body.appendChild(helper);helper.select();helper.setSelectionRange(0,helper.value.length);
+      const copied=document.execCommand('copy');helper.remove();if(!copied)throw new Error('copy unavailable');
+    }
+    button.textContent='✓ Скопировано';hint.textContent='Код скопирован. Сохраните его в надёжном месте.';
+  }catch(e){
+    const range=document.createRange();range.selectNodeContents($('#recoveryCode'));const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+    hint.textContent='Автокопирование недоступно. Код выделен — нажмите Ctrl+C, чтобы скопировать его.';
+    button.textContent='Выделить код';
+  }
+}
+$('#copyRecovery').onclick=copyRecoveryCode;
+$('#continueAfterRecovery').onclick=()=>{if(recoveryNeedsLogin){recoveryNeedsLogin=false;$('#recovery').classList.remove('show');$('#continueAfterRecovery').textContent='Продолжить в Ramplez';$('#submit').disabled=false;showMessage('Введите новый пароль и войдите в аккаунт.');$('#password').focus();}else{location.href='/'}};
+</script>
+</body></html>
