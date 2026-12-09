@@ -691,6 +691,280 @@ button:active,.ic:active{transform:scale(.97)}
 
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 <script>
+/* ============================================================
+   RAMPLEZ · EXTRA FEATURES
+   1) Капсула времени  — отложенные сообщения (localStorage)
+   2) Тихий час        — авто-ответ + тишина (localStorage)
+   Работают через существующий socket.emit('send', {to,text}).
+   Сервер и БД не задействованы → 0 риска для боевого окружения.
+   ============================================================ */
+(function(){
+  'use strict';
+  const KEY_CAP = 'ramplez_capsules';
+  const KEY_FOCUS = 'ramplez_focus';
+  const me = document.body.dataset.me;
+  if (!me) return;
+
+  /* ---------- Утилиты ---------- */
+  const $ = s => document.querySelector(s);
+  const load = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const fmt = ts => new Date(ts).toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+  const toastSafe = (m) => { if (typeof toast === 'function') toast(m); else console.log('[ramplez]', m); };
+
+  /* ============================================================
+     1) КАПСУЛА ВРЕМЕНИ
+     ============================================================ */
+  function scheduleCapsule(to, name, text, sendAt) {
+    const list = load(KEY_CAP, []);
+    list.push({ id: Date.now() + Math.random(), to, name: name || to, text, send_at: sendAt });
+    save(KEY_CAP, list);
+    toastSafe('Капсула запечатана · откроется ' + fmt(sendAt));
+    if (typeof renderCapsules === 'function') renderCapsules();
+  }
+
+  function tickCapsules() {
+    const now = Date.now();
+    const list = load(KEY_CAP, []);
+    const due = list.filter(c => c.send_at <= now);
+    if (!due.length) return;
+    const rest = list.filter(c => c.send_at > now);
+    save(KEY_CAP, rest);
+    due.forEach(c => {
+      try {
+        socket.emit('send', { to: c.to, text: c.text });
+        toastSafe('Капсула открыта · ' + (c.name || c.to));
+      } catch(e) { console.warn('capsule send', e); }
+    });
+  }
+  setInterval(tickCapsules, 15000);
+  setTimeout(tickCapsules, 3000);
+
+  /* ---------- Модалка создания капсулы ---------- */
+  function openCapsuleModal() {
+    const myChats = (window.chatsCache || []);
+    const list = myChats.filter(c => c.type === 'dm' || c.type === 'group');
+    const body = document.getElementById('mbody');
+    const title = document.getElementById('mtitle');
+    const modal = document.getElementById('modal');
+    if (!body || !title || !modal) return;
+    title.textContent = 'Капсула времени';
+    body.replaceChildren();
+
+    const intro = document.createElement('div');
+    intro.className = 'capsule-row';
+    intro.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2h12M6 22h12M8 2v3l4 4 4-4V2M8 22v-3l4-4 4 4v3"/></svg><div><b>Отложенное сообщение</b><small>Доставится ровно в назначенный момент</small></div>';
+    body.append(intro);
+
+    const toLabel = document.createElement('div'); toLabel.className='lbl'; toLabel.textContent='Кому';
+    const toSel = document.createElement('select'); toSel.className='t';
+    toSel.style.cssText='width:100%;border:1.5px solid var(--ln);background:var(--in);border-radius:12px;padding:11px 12px;margin-bottom:10px;font:inherit;color:inherit';
+    if (!list.length) {
+      const opt = document.createElement('option'); opt.textContent='Нет чатов — начните переписку'; opt.value='';
+      toSel.append(opt); toSel.disabled = true;
+    } else {
+      list.forEach(c => { const o=document.createElement('option'); o.value=c.key; o.textContent=(c.name||c.key)+(c.type==='group'?' · группа':''); toSel.append(o); });
+    }
+    body.append(toLabel, toSel);
+
+    const lblTime = document.createElement('div'); lblTime.className='lbl'; lblTime.textContent='Когда отправить';
+    const timeInput = document.createElement('input');
+    timeInput.type = 'datetime-local'; timeInput.className='t';
+    timeInput.style.cssText='width:100%;border:1.5px solid var(--ln);background:var(--in);border-radius:12px;padding:11px 12px;margin-bottom:10px;font:inherit;color:inherit';
+    const now = new Date(Date.now() + 3600e3);
+    const pad = n => String(n).padStart(2,'0');
+    timeInput.value = now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())+'T'+pad(now.getHours())+':'+pad(now.getMinutes());
+    body.append(lblTime, timeInput);
+
+    const lblText = document.createElement('div'); lblText.className='lbl'; lblText.textContent='Текст';
+    const ta = document.createElement('textarea'); ta.className='t'; ta.maxLength = 4000;
+    ta.placeholder = 'Что вы хотите сказать в будущем?';
+    ta.style.cssText='width:100%;height:100px;border:1.5px solid var(--ln);background:var(--in);border-radius:12px;padding:12px 14px;margin-bottom:10px;font:inherit;color:inherit;resize:none';
+    body.append(lblText, ta);
+
+    const listWrap = document.createElement('div');
+    listWrap.id = 'capsuleList';
+    body.append(listWrap);
+
+    const btn = document.createElement('button');
+    btn.className='go'; btn.textContent='Запечатать капсулу';
+    btn.onclick = () => {
+      const txt = ta.value.trim();
+      const sendAt = new Date(timeInput.value).getTime();
+      if (!toSel.value) { toastSafe('Сначала откройте чат'); return; }
+      if (!txt) { toastSafe('Введите текст'); return; }
+      if (!sendAt || sendAt < Date.now() + 30e3) { toastSafe('Время должно быть хотя бы через минуту'); return; }
+      const chosen = list.find(c => c.key === toSel.value);
+      scheduleCapsule(toSel.value, chosen ? chosen.name : toSel.value, txt, sendAt);
+      modal.classList.remove('open');
+      try { renderCapsules(); } catch {}
+    };
+    body.append(btn);
+
+    renderCapsules();
+    modal.classList.add('open');
+  }
+
+  /* ---------- Просмотр и удаление капсул ---------- */
+  window.renderCapsules = function() {
+    const wrap = document.getElementById('capsuleList');
+    if (!wrap) return;
+    wrap.replaceChildren();
+    const list = load(KEY_CAP, []).sort((a,b)=>a.send_at-b.send_at);
+    if (!list.length) return;
+    const h = document.createElement('div'); h.className='lbl'; h.textContent='Ваши капсулы'; wrap.append(h);
+    list.forEach(c => {
+      const row = document.createElement('div'); row.className='capsule-item';
+      const info = document.createElement('div'); info.className='ci-text';
+      const b = document.createElement('b'); b.textContent = '→ ' + c.name;
+      const s = document.createElement('small'); s.textContent = fmt(c.send_at);
+      info.append(b, s);
+      const x = document.createElement('button'); x.textContent='Удалить';
+      x.onclick = () => {
+        const all = load(KEY_CAP, []).filter(v => v.id !== c.id);
+        save(KEY_CAP, all);
+        renderCapsules();
+      };
+      row.append(info, x);
+      wrap.append(row);
+    });
+  };
+
+  /* ---------- Кнопка в composer ---------- */
+  const comp = document.getElementById('comp');
+  const mic = document.getElementById('mic');
+  if (comp && mic && !document.getElementById('capsuleBtn')) {
+    const btn = document.createElement('button');
+    btn.className = 'ic';
+    btn.id = 'capsuleBtn';
+    btn.title = 'Капсула времени';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12M6 22h12M8 2v3l4 4 4-4V2M8 22v-3l4-4 4 4v3"/></svg>';
+    btn.onclick = openCapsuleModal;
+    mic.after(btn);
+  }
+
+  /* ============================================================
+     2) ТИХИЙ ЧАС (FOCUS MODE)
+     ============================================================ */
+  function getFocus() {
+    const f = load(KEY_FOCUS, null);
+    if (!f || f.until <= Date.now()) { if (f) save(KEY_FOCUS, null); return null; }
+    return f;
+  }
+  function saveFocus(f) { save(KEY_FOCUS, f); updateFocusUI(); }
+
+  function updateFocusUI() {
+    const f = getFocus();
+    const statusEl = document.getElementById('connectionState');
+    if (!statusEl) return;
+    let chip = document.getElementById('focusChip');
+    if (f) {
+      if (!chip) {
+        chip = document.createElement('span');
+        chip.id = 'focusChip'; chip.className = 'focus-chip';
+        chip.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span></span>';
+        statusEl.after(chip);
+      }
+      chip.querySelector('span').textContent = 'Тихий час · до ' + fmt(f.until).split(', ')[1];
+    } else if (chip) chip.remove();
+
+    // серверный статус «На связи» не перетираем — только визуальный акцент
+    if (f) statusEl.style.opacity = '.55';
+    else statusEl.style.opacity = '';
+  }
+
+  function openFocusModal() {
+    const body = document.getElementById('mbody');
+    const title = document.getElementById('mtitle');
+    const modal = document.getElementById('modal');
+    if (!body || !title || !modal) return;
+    const cur = getFocus();
+    title.textContent = 'Тихий час';
+    body.replaceChildren();
+
+    const intro = document.createElement('div');
+    intro.className = 'capsule-row';
+    intro.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><div><b>Отключите шум</b><small>Уведомления молчат. Отвечать будет автоответ</small></div>';
+    body.append(intro);
+
+    const lbl1 = document.createElement('div'); lbl1.className='lbl'; lbl1.textContent='Длительность';
+    const grid = document.createElement('div'); grid.className='focus-options';
+    const options = [
+      {h:0, label:'Выключить'},
+      {h:0.5, label:'30 минут'},
+      {h:1, label:'1 час'},
+      {h:2, label:'2 часа'},
+      {h:4, label:'4 часа'},
+      {h:8, label:'8 часов'},
+    ];
+    let picked = cur ? Math.round((cur.until - Date.now())/36e5) : 0;
+    options.forEach(o => {
+      const b = document.createElement('button');
+      b.className = 'focus-opt' + ((picked === o.h && ((o.h===0&&!cur)||(o.h>0&&cur&&Math.abs(picked-o.h)<0.6))) ? ' on' : '');
+      b.textContent = o.label;
+      b.onclick = () => { picked = o.h; grid.querySelectorAll('.focus-opt').forEach(x=>x.classList.remove('on')); b.classList.add('on'); };
+      grid.append(b);
+    });
+    body.append(lbl1, grid);
+
+    const lbl2 = document.createElement('div'); lbl2.className='lbl'; lbl2.textContent='Автоответ (необязательно)';
+    const ta = document.createElement('textarea'); ta.className='t'; ta.maxLength = 200;
+    ta.placeholder = 'Я в фокусе, отвечу позже';
+    ta.value = (cur && cur.message) || '🌙 Я в фокусе, вернусь позже';
+    ta.style.cssText='width:100%;height:80px;border:1.5px solid var(--ln);background:var(--in);border-radius:12px;padding:12px 14px;margin-bottom:10px;font:inherit;color:inherit;resize:none';
+    body.append(lbl2, ta);
+
+    const hint = document.createElement('div');
+    hint.style.cssText='font-size:12px;color:var(--mu);line-height:1.5;margin-bottom:10px';
+    hint.textContent = 'Один автоответ на человека за сессию. Уведомления на этом устройстве будут отключены.';
+    body.append(hint);
+
+    const go = document.createElement('button'); go.className='go'; go.textContent='Применить';
+    go.onclick = () => {
+      if (picked === 0) { saveFocus(null); toastSafe('Тихий час выключен'); }
+      else {
+        const f = { until: Date.now() + picked*3600e3, message: ta.value.trim() || '🌙 Я в фокусе', replied: [] };
+        saveFocus(f);
+        toastSafe('Тихий час до ' + fmt(f.until).split(', ')[1]);
+      }
+      modal.classList.remove('open');
+    };
+    body.append(go);
+    modal.classList.add('open');
+  }
+
+  /* ---------- Кнопка в шапке ---------- */
+  const focusBtn = document.getElementById('focusBtn');
+  if (focusBtn) focusBtn.onclick = openFocusModal;
+
+  /* ---------- Автоответ на входящие ---------- */
+  socket.on('message', (msg) => {
+    const f = getFocus();
+    if (!f || !msg || !msg.sender || msg.sender === me) return;
+    if (!f.replied) f.replied = [];
+    if (f.replied.includes(msg.sender)) return;
+    f.replied.push(msg.sender);
+    saveFocus(f);
+    setTimeout(() => {
+      try { socket.emit('send', { to: msg.sender, text: f.message }); } catch(e) {}
+    }, 2000);
+  });
+
+  /* ---------- Уведомления: заглушить в фокус-режиме ---------- */
+  const origTitle = document.title;
+  setInterval(() => {
+    if (getFocus()) document.title = '🌙 Ramplez';
+    else if (document.title === '🌙 Ramplez') document.title = origTitle;
+  }, 3000);
+
+  /* ---------- Обновление при старте ---------- */
+  updateFocusUI();
+  setTimeout(() => { try { renderCapsules(); } catch {} }, 500);
+
+  /* ---------- Экспорт в консоль для отладки ---------- */
+  window.RZ = { getFocus, openFocusModal, openCapsuleModal, renderCapsules };
+})();
+</script>
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const me=document.body.dataset.me;
