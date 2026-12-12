@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ramplez — нет связи</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f7;--fg:#1b1f23;--mu:#667;--c:#2879c7}
+@media(prefers-color-scheme:dark){:root{--bg:#10151a;--fg:#eef1f4;--mu:#98a3ad}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;padding:24px}
+main{max-width:360px}h1{font-size:22px;margin:0 0 8px}p{color:var(--mu);line-height:1.5;margin:0 0 20px}
+button{border:0;border-radius:99px;padding:12px 22px;font:inherit;font-weight:700;background:var(--c);color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+</style></head><body><main>
+<h1>Нет подключения к интернету</h1>
+<p>Сообщения, которые вы уже написали, сохранены на этом устройстве и отправятся сами, как только появится связь.</p>
+<button onclick="location.reload()">Повторить</button>
+</main>
+<script>addEventListener('online',()=>location.reload())</script>
+</body></html>
