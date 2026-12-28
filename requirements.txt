@@ -1,0 +1,5 @@
+Flask>=3.1,<4
+Flask-SocketIO>=5.5,<6
+simple-websocket>=1.1,<2
+gunicorn>=23,<24
+pywebpush>=2.1,<3

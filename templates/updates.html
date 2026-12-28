@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#F5F6F7">
+  <title>Обновления — Ramplez</title>
+  <style>
+    :root{color-scheme:light dark;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f5f6f7;color:#17212b}
+    *{box-sizing:border-box}body{margin:0;padding:28px 16px;min-height:100vh}
+    main{width:min(100%,760px);margin:0 auto}.brand{display:flex;align-items:center;gap:12px;margin:8px 0 30px}
+    .mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#2879c7;color:white;font-size:24px;font-weight:850}
+    .muted{color:#687582;font-size:13px}.hero,.release{background:#fff;border:1px solid #dde2e7;border-radius:18px;padding:22px;margin:14px 0}
+    .hero h1{margin:0 0 8px;font-size:clamp(28px,7vw,42px);letter-spacing:-1.4px}.hero p{margin:0;color:#52606c;line-height:1.6}
+    .tag{display:inline-block;padding:5px 9px;border-radius:99px;background:#e8ebef;color:#2879c7;font-size:11px;font-weight:800;margin-bottom:12px}
+    h2{font-size:19px;margin:0 0 8px}ul{padding-left:20px;margin:12px 0 0;line-height:1.75;color:#33414d}
+    .note{border-left:3px solid #2879c7;padding:10px 13px;margin-top:14px;background:#f5f6f7;color:#52606c;line-height:1.55;font-size:13px}
+    a{display:inline-block;margin-top:18px;color:#2879c7;text-decoration:none;font-weight:700}
+    @media(prefers-color-scheme:dark){:root{background:#111418;color:#e9edf2}.muted{color:#9aa6b2}.hero,.release{background:#191e24;border-color:#2b333c}.hero p,ul{color:#c4ced8}.tag{background:#252d35;color:#78b8f3}.note{background:#202831;color:#c4ced8}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand"><div class="mark">R</div><div><b>Ramplez</b><div class="muted">Журнал обновлений</div></div></div>
+  <section class="hero">
+    <h1>Ramplez Web 2.4.2</h1>
+    <p>Обновление подготовки к передаче: улучшена конфигурация хранения, защита изменяющих запросов и инструкции развёртывания.</p>
+  </section>
+  <article class="release">
+    <span class="tag">2.4.2 · ПОДГОТОВКА РЕЛИЗА</span>
+    <h2>Что обновлено</h2>
+    <div class="muted">Декабрь 2026</div>
+    <ul>
+      <li>Пути базы данных и вложений теперь корректно разрешаются для локального запуска и постоянного диска.</li>
+      <li>Добавлена защита от cross-site изменяющих запросов и дополнительные HTTP-заголовки.</li>
+      <li>Добавлена обработка слишком больших API-запросов с понятным ответом.</li>
+      <li>Добавлены инструкции Render, переменные окружения и чек-лист передачи проекта.</li>
+      <li>Подготовлены редактируемые шаблоны пользовательских условий и политики конфиденциальности.</li>
+      <li>Обновлена версия кеша PWA, чтобы клиенты получили новые статические ресурсы.</li>
+      <li>В предыдущем обновлении 2.4.1 добавлена миграция поля автоудаления сообщений.</li>
+      <li>На телефонах вкладка «Мир» открывает ленту, а нижняя навигация остаётся доступной.</li>
+      <li>Настройки профиля теперь одинаково применяются к публикациям, медиа, комментариям, реакциям и историям.</li>
+      <li>Смена username сохраняет связи с каналами, историями, опросами и социальными публикациями.</li>
+      <li>Удаление аккаунта и сообщений очищает связанные файлы, опросы, реакции и записи.</li>
+      <li>При выходе последнего участника группа и её связанные данные удаляются корректно.</li>
+      <li>Изменения групп и аккаунтов обновляют открытый чат у других участников.</li>
+    </ul>
+    <div class="note">Сквозное шифрование (E2EE), нативные приложения Android/iOS, APNs/FCM и полноценное горизонтальное масштабирование не входят в эту веб-сборку. Перед публичным запуском обязательны приёмочные тесты на собственной инфраструктуре.</div>
+  </article>
+  <a href="/">← Вернуться в Ramplez</a>
+</main>
+</body>
+</html>
